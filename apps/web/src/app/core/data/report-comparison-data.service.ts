@@ -1,12 +1,9 @@
-// A run's raw reports and how each one compares with what the platform counted, plus the raw bytes
-// of one report behind the artifact download gate.
+// A run's raw reports and how each one compares with what the platform counted.
 
 import { inject, Injectable } from '@angular/core';
 import {
-  getArtifactDownloadUrl,
   getReportComparison,
   listRunReports,
-  type DownloadUrlResponse,
   type GetReportComparisonData,
   type ListRunReportsData,
   type ReportComparison,
@@ -35,13 +32,6 @@ export class ReportComparisonDataService {
   ): Promise<ReportComparison> {
     return this.gateway.call((client) =>
       getReportComparison({ client, path: { r: runId, report_id: reportId }, query }),
-    );
-  }
-
-  /** A short-lived storage URL; the server applies the permission and the sensitivity gate. */
-  getDownloadUrl(artifactId: string): Promise<DownloadUrlResponse> {
-    return this.gateway.call((client) =>
-      getArtifactDownloadUrl({ client, path: { a: artifactId } }),
     );
   }
 }

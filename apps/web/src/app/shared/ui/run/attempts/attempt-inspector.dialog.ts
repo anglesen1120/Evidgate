@@ -9,6 +9,7 @@ import {
 import { type BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { CopyableIdentifierComponent } from '../../values/copyable-identifier.component';
 import { escapeFormatChars } from '../../values/ref-name-display';
+import { RunFilesComponent } from '../../../run-files/run-files.component';
 import { runValueLabel } from '../../../run/run-value-label';
 import { preHealingFailureFor } from '../../../run/attempt-groups';
 import type { AttemptRow } from '../../../run/attempt-summary';
@@ -87,6 +88,7 @@ export class AttemptInspectorHandle {
     HlmDialogTitle,
     CopyableIdentifierComponent,
     NgComponentOutlet,
+    RunFilesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0 wrap-anywhere' },
@@ -98,7 +100,8 @@ class AttemptInspectorDialog {
   protected readonly footer = this.context.action?.offered(this.attempt)
     ? this.context.action.footer
     : null;
-  protected readonly footerInputs = { runId: this.context.runId, attempt: this.attempt };
+  protected readonly runId = this.context.runId;
+  protected readonly footerInputs = { runId: this.runId, attempt: this.attempt };
   // The endpoint pages attempts, so these are only the retries known on the current page.
   protected readonly chain = this.context.attempts
     .filter((row) => row.executionKey === this.attempt.executionKey)
@@ -118,5 +121,6 @@ class AttemptInspectorDialog {
     candidate: $localize`:@@shared.run.attempts.candidate:Healing candidate`,
     shadow: $localize`:@@shared.run.attempts.shadow:Shadow evaluation`,
     official: $localize`:@@shared.run.attempts.official:Official evaluation`,
+    files: $localize`:@@shared.run.attempts.files:Files`,
   };
 }

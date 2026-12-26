@@ -32,7 +32,8 @@ import {
   extractionFailureText,
   uploadFailureText,
 } from './generation-attachment-messages';
-import { canRetry, formatBytes, typeLabel } from './generation-attachment-models';
+import { formatBytes } from '../../../shared/ui/values/format-bytes';
+import { canRetry, typeLabel } from './generation-attachment-models';
 import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
 import { GenerationRemoveDialogComponent } from './generation-remove-dialog.component';

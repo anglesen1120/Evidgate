@@ -1,0 +1,190 @@
+<app-live-status [text]="announcement()" />
+
+@if (!store.hasPage()) {
+  @if (store.loadError(); as failure) {
+    @if (failure.kind === 'forbidden') {
+      <app-forbidden-pattern />
+    } @else {
+      <app-error-pattern
+        [bare]="true"
+        [headingLevel]="headingLevel()"
+        [error]="failure"
+        [retryDisabled]="!store.listReady()"
+        (retry)="store.retryList()"
+      />
+    }
+  } @else {
+    <app-loading-pattern [layout]="'table'" [busy]="true" [label]="copy.loading" />
+  }
+} @else if (!store.files().length && store.pageNumber() === 1 && !store.loadError()) {
+  <app-empty-pattern
+    [bare]="true"
+    [title]="copy.empty"
+    [description]="oneAttempt() ? copy.emptyAttempt : copy.emptyRun"
+  />
+} @else {
+  <app-data-table
+    class="[&_.caption]:sr-only"
+    [caption]="copy.caption"
+    [columns]="columns()"
+    [rows]="store.files()"
+    [rowId]="rowId"
+    [fitToContainer]="true"
+    [busy]="store.loading()"
+    [progressAtPager]="true"
+  />
+  @if (store.loadError(); as failure) {
+    <app-error-pattern
+      [bare]="true"
+      [headingLevel]="headingLevel()"
+      [error]="failure"
+      [retryDisabled]="!store.listReady()"
+      (retry)="store.retryList()"
+    />
+  }
+  <app-data-table-pager
+    [page]="store.pageNumber()"
+    [pageSize]="store.pageSize()"
+    [count]="store.files().length"
+    [hasNext]="store.hasNext()"
+    [busy]="store.loading()"
+    (previous)="store.previous()"
+    (next)="store.next()"
+    (pageSizeChange)="store.setPageSize($event)"
+  />
+}
+
+<ng-template #fileCell let-file>
+  <div class="grid min-w-0 gap-(--eg-space-1)">
+    <span class="font-medium">{{ kindLabel(file) }}</span>
+    <bdi class="min-w-0 text-xs text-muted-foreground wrap-anywhere">{{ file.media_type }}</bdi>
+    <app-copyable-identifier
+      [value]="file.artifact_id"
+      [label]="copy.fileId"
+      [compact]="true"
+      [iconOnlyCopy]="true"
+    />
+    @if (file.sensitivity === 'sensitive') {
+      <app-status-pill [tone]="'warning'" [label]="copy.sensitive" />
+    }
+  </div>
+</ng-template>
+
+<ng-template #attemptCell let-file>
+  @if (file.execution_key; as executionKey) {
+    <div class="grid min-w-0 gap-(--eg-space-1)">
+      <app-copyable-identifier
+        [value]="executionKey"
+        [label]="copy.execution"
+        [compact]="true"
+        [iconOnlyCopy]="true"
+      />
+      @if (file.attempt_no !== null) {
+        <span
+          class="text-xs text-muted-foreground tabular-nums"
+          i18n="@@shared.run-files.attempt-no"
+        >
+          Attempt {{ file.attempt_no }}
+        </span>
+      }
+    </div>
+  } @else {
+    <span class="text-muted-foreground">{{ copy.runLevel }}</span>
+  }
+</ng-template>
+
+<ng-template #stateCell let-file>
+  @let state = stateOf(file);
+  <app-status-pill [tone]="state.tone" [label]="state.label" />
+</ng-template>
+
+<ng-template #accessCell let-file>
+  @let row = store.rows()[file.artifact_id];
+  @let gatedId = (oneAttempt() ? 'attempt' : 'run') + '-file-gated-' + file.artifact_id;
+  <!-- Inline children follow the cell's alignment: end in the table, start when stacked. -->
+  <div class="grid min-w-0 gap-(--eg-space-2)" data-file-access>
+    @if (file.unavailable_reason !== null) {
+      <p class="m-0 text-muted-foreground" data-file-reason>{{ reason(file) }}</p>
+    } @else {
+      <div>
+        <div class="inline-flex max-w-full flex-wrap gap-(--eg-space-3)">
+          @if (file.view) {
+            @let openLabel = file.view === 'report' ? copy.openReport : copy.openTrace;
+            <button
+              hlmBtn
+              type="button"
+              [variant]="'outline'"
+              [size]="'sm'"
+              class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default"
+              data-file-view
+              [disabled]="file.content_gated"
+              [attr.aria-disabled]="
+                file.content_gated || (row?.busy && row.action === 'view') || !store.actionsReady()
+              "
+              [attr.aria-busy]="!!row?.busy && row.action === 'view'"
+              [attr.aria-label]="actionName(openLabel, file)"
+              [attr.aria-describedby]="file.content_gated ? gatedId : null"
+              (click)="store.request(file, 'view')"
+            >
+              {{ openLabel }}
+            </button>
+          }
+          <button
+            hlmBtn
+            type="button"
+            [variant]="'outline'"
+            [size]="'sm'"
+            class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default"
+            data-file-download
+            [disabled]="file.content_gated"
+            [attr.aria-disabled]="
+              file.content_gated ||
+              (row?.busy && row.action === 'download') ||
+              !store.actionsReady()
+            "
+            [attr.aria-busy]="!!row?.busy && row.action === 'download'"
+            [attr.aria-label]="actionName(copy.download, file)"
+            [attr.aria-describedby]="file.content_gated ? gatedId : null"
+            (click)="store.request(file, 'download')"
+          >
+            {{ copy.download }}
+          </button>
+        </div>
+      </div>
+      @if (file.content_gated) {
+        <p class="m-0 text-muted-foreground" [id]="gatedId" data-file-gated>{{ copy.gated }}</p>
+      }
+      @switch (row?.notice) {
+        @case ('unopenable') {
+          <app-inline-feedback
+            data-file-notice
+            [tone]="'warning'"
+            [title]="copy.unopenable"
+            [description]="copy.unopenableHint"
+          />
+        }
+        @case ('download-failed') {
+          <app-inline-feedback data-file-notice [tone]="'warning'" [title]="copy.downloadFailed" />
+        }
+        @case ('blocked') {
+          <app-inline-feedback
+            data-file-notice
+            [tone]="'warning'"
+            [title]="copy.blocked"
+            [description]="copy.blockedHint"
+          />
+        }
+      }
+      @if (row?.error; as failure) {
+        <app-error-pattern
+          data-file-error
+          [bare]="true"
+          [headingLevel]="headingLevel()"
+          [error]="failure"
+          [retryDisabled]="!store.actionsReady()"
+          (retry)="store.retry(file)"
+        />
+      }
+    }
+  </div>
+</ng-template>

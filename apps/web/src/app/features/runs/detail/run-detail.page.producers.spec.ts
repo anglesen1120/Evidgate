@@ -14,6 +14,7 @@ import { routes } from '../runs.routes';
 import { attemptAnchorId, producerAnchorId } from '../../../shared/run/run-evidence-anchors';
 import { deferred, pendingBody, run } from './run-detail-store.fixtures';
 import { RunDetailPage } from './run-detail.page';
+import { provideNoRunFiles } from '../../../shared/testing/run-files.testing';
 
 const attemptPage = attemptsOk.body as RunAttemptPage;
 
@@ -34,6 +35,7 @@ describe('RunDetailPage producer region', () => {
     getDecision.mockReset().mockResolvedValue(pendingBody());
     TestBed.configureTestingModule({
       providers: [
+        provideNoRunFiles(),
         DENY_CANCEL_SESSION,
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'projects/:projectId/runs', children: routes }]),

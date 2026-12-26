@@ -22,6 +22,7 @@ import { selectTab } from '../run-detail.page.test-support';
 import { stubScopeBrowserApis } from '../../../../shell/layout/scope.fixture';
 import { DENY_CANCEL_SESSION } from '../../actions/cancel/cancel-run.test-support';
 import { EvidenceRevisionSelectorHarness } from './evidence-revision-selector.test-support';
+import { provideNoRunFiles } from '../../../../shared/testing/run-files.testing';
 
 const newest = revision({
   revision_no: 4,
@@ -58,6 +59,7 @@ describe('Run detail evidence revision', () => {
     getDecision.mockReset().mockResolvedValue(liveBody({ evidence_revision: 4 }));
     TestBed.configureTestingModule({
       providers: [
+        provideNoRunFiles(),
         DENY_CANCEL_SESSION,
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'projects/:projectId/runs', children: routes }]),
