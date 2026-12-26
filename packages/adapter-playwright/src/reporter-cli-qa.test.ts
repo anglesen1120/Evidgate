@@ -10,7 +10,7 @@ import ajvFormats from 'ajv-formats';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { EventEnvelope } from './envelope.js';
-import { computeExecutionKey } from './executionKey.js';
+import { computeExecutionKey } from '@evidgate/variant';
 import type { WarningPayload } from './identity.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');

@@ -302,6 +302,7 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | `manifest_report_invalid`               | 3    | the Playwright list report has invalid JSON or an unsupported/malformed report shape                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `manifest_variant_invalid`              | 3    | local variant metadata or parameters cannot produce a valid canonical variant identity; refused while the report is parsed                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `manifest_variant_unrepresentable`      | 3    | the variant identity is valid but its parameters cannot be carried in a manifest (keys must be lowercase, values strings only); refused after the plan is read, naming the test                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `manifest_variant_unsupported`          | 3    | `manifests build --all-members` and the execution plan lists a member with parameters; no file is written (§14.6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `manifest_invalid`                      | 3    | the built document fails the packaged `manifest.v1` validation before any write (local guard; the same code coming from a server is still passed through verbatim, §8) ; also refused before the document is built when the exact size of its `planned_executions` array (members × target environments) is already over the 32 MiB `manifest.v1` cap (§14.4)                                                                                                                                                                                                                                     |
 | `response_too_large`                    | 3    | a server answer, success or error, is larger than the response cap (§5.1); raised while the body is read, never retried; the message and hint name no URL, token or body byte                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `response_read_failed`                  | 3    | the body of a server answer ended or failed (abort, timeout, socket) before the end, on a 2xx answer or while the CLI reads it; never retried by the command's own call path (`callApi`) on a 2xx, with two deliberate exceptions: `events send` retries a cut 2xx acknowledgement as a transport failure under its send deadline (§11), and `gate` keeps its own decision reader, where a cut body is a retryable transient that ends as `request_failed` when the `--wait` runs out; the text names no URL, token or body byte; distinct from `response_too_large` and a complete non-JSON body |
@@ -665,7 +666,8 @@ refused too. The manifest content is never echoed, not even under `--verbose`.
 ## 9. Run create
 
 `evidgate runs create --manifest-id <uuid> --manifest-hash <sha256:64hex>
-[--release <name>] [--ci-ref <ref>] [--idempotency-key <k>]
+[--release <name>] [--ci-ref <ref>] [--commit <sha>]
+[--component <name>=<sha256:64hex> ...] [--idempotency-key <k>]
 [--capture-config-out <path>] [--origin <ci|local>] [--scripts <dir>] [--json]`
 (04.2.2-T2) creates one run for an already-uploaded manifest at
 `POST /v1/projects/{p}/runs` (openapi `createRun`, 00 §9.3, 05.2.1) and prints the
@@ -677,6 +679,8 @@ refused too. The manifest content is never echoed, not even under `--verbose`.
 | `--manifest-hash <sha256:64hex>` | yes      | not sent — the derived key and `manifest_hash` output only | `^sha256:[0-9a-f]{64}$`                                                                                     |
 | `--release <name>`               | no       | body `release`                                             | trimmed, 1..128 code points                                                                                 |
 | `--ci-ref <ref>`                 | no       | body `ref`                                                 | a full git ref (below)                                                                                      |
+| `--commit <sha>`                 | no       | body `ref.head_sha`                                        | `^[0-9a-f]{40}([0-9a-f]{24})?$`                                                                             |
+| `--component <name>=<digest>`    | no       | body `components`                                          | repeatable; see "Build identity" below                                                                      |
 | `--idempotency-key <k>`          | no       | header `Idempotency-Key`                                   | 1..128 printable ASCII (0x21–0x7E)                                                                          |
 | `--capture-config-out <path>`    | no       | not sent — validates and writes the 201 `config` member    | a non-empty path with no control character; replaced atomically, mode 0600                                  |
 | `--origin <ci\|local>`           | no       | body `origin`                                              | `ci` or `local`                                                                                             |
@@ -703,6 +707,11 @@ Order of operations (observable):
      step 4.
    - `--ci-ref` must be a full git ref (below), else exit 3 `usage` with the
      one-line help pointer.
+   - `--commit` must be 40 or 64 lowercase hex characters, else exit 3 `usage`.
+   - Each `--component` must be `<name>=sha256:<64 lowercase hex>` with a name
+     matching `^[a-z0-9][a-z0-9_-]{0,63}$`; a repeated name, more than 100
+     components, or a `components` object over 8192 bytes of JSON is exit 3
+     `usage`. The message never echoes the value.
    - `--idempotency-key` must be 1..128 printable ASCII characters (0x21–0x7E,
      no whitespace or control), else exit 3 `usage`.
    - `--capture-config-out` must be a non-empty path with no control character,
@@ -710,15 +719,15 @@ Order of operations (observable):
    - `--origin` other than `ci` or `local`, or `--scripts` without `--origin`, is
      exit 3 `usage`. The `--scripts` directory is then checked as `scripts verify`
      does (§18); a refusal exits 3 with its code before any request.
-   - Every option may be given only once: a repeated option (e.g. `--release`
-     twice) is exit 3 `usage` with `--<flag> may be given only once`, before any
-     request.
+   - Every option except `--component` may be given only once: a repeated option
+     (e.g. `--release` twice) is exit 3 `usage` with
+     `--<flag> may be given only once`, before any request.
 2. `getToken()` (04.2.1) supplies the bearer and `createApiClient` builds the
    redirect-refusing client; the generated `createRun` operation is called with
    that client explicitly (§6). The request carries `{p: <project>}`, the
    `Idempotency-Key` header and the body
-   `{manifest_id, release?, ref?, origin?, script_revisions?}` —
-   absent members are omitted and `manifest_hash`, `purpose`, `components` and
+   `{manifest_id, release?, ref?, components?, origin?, script_revisions?}` —
+   absent members are omitted and `manifest_hash`, `purpose` and
    `replay_grant_id` are never sent. `--manifest-hash` feeds only the derived
    key and the output. The call has a 30 s timeout
    (`AbortSignal.timeout(30_000)`) and no retry.
@@ -750,9 +759,9 @@ failed (HTTP <status>)`.
    does not. A transport failure, a timeout or a refused redirect is exit 3
    `transport` with a fixed message.
 
-Identity (`--ci-ref`): it is the only identity input — the CLI never reads
-`GITHUB_*` or any other CI environment variable — and one full git ref maps to
-the request's `ref` member:
+Identity (`--ci-ref`, `--commit`, `--component`): flags are the only identity
+input — the CLI never reads `GITHUB_*` or any other CI environment variable —
+and one full git ref maps to the request's `ref` member:
 
 - `refs/heads/<name>` → `{kind: "branch", name: "<name>"}`.
 - `refs/tags/<name>` → `{kind: "tag", name: "<name>"}`.
@@ -765,6 +774,27 @@ the request's `ref` member:
 
 A `ref` in the body marks the run `unverified_ref=true` server side: the ref is
 recorded as declared by the producer and is never verified.
+
+Build identity (`--commit`, `--component`):
+
+- `--commit <sha>` is sent as `ref.head_sha`, beside the `--ci-ref` members, or
+  as the only member of `ref` without `--ci-ref`. Pass the commit whose files the
+  tested build was made from. On GitHub Actions, `GITHUB_SHA` of a
+  `pull_request` event is the merge commit of the pull request into its base, not
+  the head commit: pass it only when the job built that merge commit, else pass
+  the commit the job checked out.
+- `--component <name>=<digest>` names one build artifact the tests ran against
+  and its content digest. It is sent as `components`, an object
+  `{"<name>": "sha256:…"}`; flag order changes neither the bytes nor the derived
+  key. The names are those of the release
+  component set: a release binds the run only when every release component has
+  the same digest here (extra run components are ignored).
+- Script stability (§18) needs both, on a run created with `--origin ci` (a run
+  without it has origin `unknown` and is excluded as `origin_not_ci`): a pinned
+  `ci` run without a commit or without components is excluded as
+  `build_incomplete`, and runs count as one build only when commit, environment
+  revision and components are equal.
+- The CLI computes no digest; the job states what its own build step produced.
 
 Derived key (AC4): when `--idempotency-key` is omitted the CLI derives the key
 as the lowercase SHA-256 hex of the UTF-8 JSON encoding of this five-element
@@ -782,7 +812,11 @@ array, in this fixed order:
   restarts;
 - with `--origin`, two elements are appended: the origin, then the pins as
   `[[<script_id>, <content_hash>], …]` in script id order (`[]` without `--scripts`);
-  without `--origin` the pre-image and the request body are byte-identical to earlier versions;
+- with `--commit` or `--component`, one last element is appended:
+  `{"commit": <sha ?? null>, "components": [[<name>, <digest>], …]}` in name
+  order (`[]` without `--component`);
+- without `--origin`, `--commit` and `--component` the pre-image and the request
+  body are byte-identical to earlier versions;
 - three CI runs of one build need three different `--idempotency-key` values, or they are one
   run;
 - `deriveRunIdempotencyKey(input)` is exported from the command module, so a
@@ -806,7 +840,7 @@ server error. The command emits no other code.
 addition to `--manifest-hash`: the server resolves the manifest by id, and the
 hash is only the derived key's input and an echoed value.
 
-`[DECISION]` (D-S47-Q1) the flag set is exactly the table above; the
+`[DECISION]` (D-S47-Q1) the flag set is the table above; the
 `--policy`, `--suite` and `--env` flags and a `--manifest-hash` request member
 are dropped, because `CreateRunRequest` has no such member
 (`additionalProperties: false`) and the server pins the suite and environment
@@ -863,27 +897,38 @@ GitHub template (`--format github`, YAML):
   configuration variables, not secrets; `EVIDGATE_PROJECT: "<project>"` is rendered literal;
 - steps: `actions/checkout` (with `persist-credentials: false`) and
   `actions/setup-node` pinned by commit SHA (the same SHAs as the repo
-  `ci.yml`), `node-version: "22"`, then
+  `ci.yml`), `node-version: "22"`, then a build step (id `build`, marked as the
+  part to replace) that runs `set -euo pipefail`, refuses a missing or empty
+  `dist`, and writes the masked `app_digest=sha256:<64 hex>` of its files to
+  `$GITHUB_OUTPUT`, then
   `npx --yes --package @evidgate/cli@<version> -- evidgate auth login` (the
   project ingest token is exchanged at `POST /v1/ci/token`; the producer token
   goes only to the 0600 cache, never printed),
   `npx … -- evidgate manifests upload --file evidgate-manifest.json --json`
   (its `manifest_id`/`manifest_hash` are captured into `$MANIFEST_ID` and
   `$MANIFEST_HASH`) and `npx … -- evidgate runs create --manifest-id
-"$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --json`
-  (04.2.2-T2, §9; the step id is `run` and it writes the masked `run_id` to
-  `$GITHUB_OUTPUT` for the spool steps), then the two spool steps of §11 —
+"$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF"
+--commit "$GITHUB_SHA" --component app="$APP_DIGEST" --origin ci --json`
+  (04.2.2-T2, §9, "Build identity"; the step id is `run` and it writes the masked
+  `run_id` to `$GITHUB_OUTPUT` for the spool steps), then the suite step (id
+  `suite`, `npm test` as the command to replace) with `EVIDGATE_RUN_ID`,
+  `EVIDGATE_SPOOL_DIR` and `EVIDGATE_TARGET_ENV: default` for the reporter, then
+  the two spool steps of §11 —
   `npx … -- evidgate events send --run "$RUN_ID"` and
   `npx … -- evidgate runs finalize --run "$RUN_ID" --producer shard-1 --shard 1
 --manifest-hash "$MANIFEST_HASH"` — with
   `EVIDGATE_SPOOL_DIR: ${{ github.workspace }}/.evidgate-spool` in both, the
-  directory the reporter writes (04.3.1-T1/04.3.3-T1, named in a comment where
-  the reporter step belongs);
+  directory the reporter writes. The spool and upload steps run whenever the suite
+  step ran, also after it failed;
 - every step is a real command, never a fake one: `runs create` (04.2.2-T2), the
   two spool commands (04.2.3-T1/T2) and `artifacts upload` (04.2.4-T1), which
   runs twice in the template — a trace and the HTML report, each with
   `--execution-key "$EVIDGATE_EXECUTION"` — because one invocation ships one
-  file (§12).
+  file (§12);
+- a commented `manifests build … --environment-revision-id <uuid>` line: a
+  manifest without an environment revision makes `runs create` fail with
+  `unknown_environment_revision`, and only an administrator creates the revision
+  (`POST /v1/projects/{p}/environments/{e}/revisions`, `environment:write`).
 
 The only `secrets.` reference is the environment-scoped ingest token; no literal
 token or secret value appears in the template.
@@ -893,17 +938,29 @@ Generic template (`--format generic`, POSIX `sh`): `#!/bin/sh` with `set -eu`.
 GitHub Actions, and other CIs are per-project configuration (00 §1, 2026-10-02).
 The script expects `EVIDGATE_API_URL` from the CI's non-secret variables, guards
 it with `: "${EVIDGATE_API_URL:?…}"` and then `export`s it, so the pinned `npx`
-steps inherit it, and renders `EVIDGATE_PROJECT='<project>'`. The credential is
+steps inherit it, and renders `EVIDGATE_PROJECT='<project>'`. It refuses to start
+without `APP_DIGEST` (`: "${APP_DIGEST:?…}"`, the digest of the build the tests
+run against). The credential is
 named only:
 `EVIDGATE_INGEST_TOKEN` injected by the CI's masked secret store — a
 project-scoped, revocable, rotatable ingest token created with an
 expiry (02.4.2), never committed and never echoed. It then runs the same pinned
-`npx` lines for `auth login`, `manifests upload`, `runs create` (the last without
+`npx` lines for `auth login`, `manifests upload` and `runs create` — with
+`--commit` (the checked-out `HEAD`), `--component app="$APP_DIGEST"` and
+`--origin ci`, without
 `--ci-ref`, which needs the GitHub ref; a comment shows the form for a CI that
-has one) and the two spool steps of §11, and exports
-`EVIDGATE_SPOOL_DIR="${EVIDGATE_SPOOL_DIR:-$PWD/.evidgate-spool}"` before them
-so the reporter and the CLI share one directory. `artifacts upload` is a real
-step here too (04.2.4-T1), as in the GitHub template.
+has one — then exports
+`EVIDGATE_SPOOL_DIR="${EVIDGATE_SPOOL_DIR:-$PWD/.evidgate-spool}"` so the
+reporter and the CLI share one directory, runs the suite with `EVIDGATE_RUN_ID`
+and `EVIDGATE_TARGET_ENV=default`, and runs the two spool steps of §11. A failing
+suite does not stop the script; it exits with the suite's status after the
+uploads. `artifacts upload` is a real step here too (04.2.4-T1), as in the GitHub
+template.
+
+A project whose tests report through a JUnit XML file (pytest) follows
+[docs/quickstart/pytest-junit.md](../docs/quickstart/pytest-junit.md)
+([Tiếng Việt](../docs/quickstart/pytest-junit.vi.md)); no template renders that
+flow.
 
 `--write <path>`:
 
@@ -1705,13 +1762,15 @@ execution plan and a Playwright list report, then pass that file to
 `manifests upload` (§8). Building does not upload a manifest or create a run.
 
 ```text
-evidgate manifests build --suite-revision <uuid> --playwright-list <file> --out <file> [--target-env <name> ...] [--environment-revision-id <uuid>] [--shards <N|per-execution>] [--shard-max-duration <duration>] [--json]
+evidgate manifests build --suite-revision <uuid> (--playwright-list <file> | --all-members) --out <file> [--target-env <name> ...] [--environment-revision-id <uuid>] [--shards <N|per-execution>] [--shard-max-duration <duration>] [--producer-kind <word>] [--json]
 ```
 
 | Flag                               | Required | Meaning                                                                                                                                                                                                                                  |
 | ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--suite-revision <uuid>`          | yes      | Suite revision whose complete execution plan must be exercised; a value that is not a UUID is a `usage` error.                                                                                                                           |
-| `--playwright-list <file>`         | yes      | Bounded JSON report produced by Playwright list mode; not a test-results report or an identity sidecar.                                                                                                                                  |
+| `--playwright-list <file>`         | one of   | Bounded JSON report produced by Playwright list mode; not a test-results report or an identity sidecar.                                                                                                                                  |
+| `--all-members`                    | one of   | Plan every member of the suite revision's execution plan, without a local test list (§14.6). Exactly one of this and `--playwright-list`; both, neither or a repeated `--all-members` is a `usage` error.                                |
+| `--producer-kind <word>`           | no       | Written as `producer_hint` on every shard; the server picks the parser of a raw report from it (`pytest-junitxml` for pytest `--junitxml`). Must match `^[a-z][a-z0-9-]{0,63}$`, else `usage` before any request.                        |
 | `--out <file>`                     | yes      | New manifest file to create; an existing file or symlink is refused.                                                                                                                                                                     |
 | `--target-env <name>`              | no       | Repeatable, at most 32 unique names matching `^[a-z0-9][a-z0-9_-]{0,63}$`; defaults to one `default` target. Duplicates are refused.                                                                                                     |
 | `--environment-revision-id <uuid>` | no       | Optional UUID, normalized to lowercase and emitted as `environment_revision_id`; omitted by default.                                                                                                                                     |
@@ -1855,7 +1914,9 @@ shape contains:
   the document and its bytes are unchanged from before the flag existed;
 - `env_needs.target_envs` with one `{ target_env }` entry per requested target
   and no secret references;
-- `environment_revision_id` only when supplied, normalized to lowercase.
+- `environment_revision_id` only when supplied, normalized to lowercase. A run
+  cannot be created from a manifest without it (§9, `unknown_environment_revision`);
+- `shard_plan.shards[].producer_hint` only when `--producer-kind` is given.
 
 Defaults are unchanged: one target named `default`, one shard named `shard-1`
 spanning all executions, and no `environment_revision_id`. Targets are planning
@@ -1916,6 +1977,64 @@ project that produced it. Sidecar identity sources are not supported.
 Removing or replacing the Pilot-0 script builder is also outside this command's
 scope. The Pilot-0 live build/upload path has **not been exercised against a real
 server**; these examples do not claim that live validation.
+
+### 14.6 Every member (`--all-members`)
+
+For a suite whose tests are not listed by Playwright (their results arrive as a
+report file, for example pytest `--junitxml`), `--all-members` plans every member
+of the execution plan:
+
+```sh
+evidgate manifests build --suite-revision <uuid> --all-members \
+  --producer-kind pytest-junitxml --environment-revision-id <uuid> \
+  --out evidgate-manifest.json --json
+```
+
+The plan is read and bounded as in §14.2, and the manifest is built, sharded,
+sized, validated and written as in §14.4. §14.1's report checks and §14.3 do not
+apply: there is no local list. Differences:
+
+- Each member is planned with empty parameters. A member whose `variant_hash` is
+  not that of the empty variant `{}` refuses the whole build as
+  `manifest_variant_unsupported` (at most 20 are named as
+  `annotation=… variant=…`, the rest counted), after the plan read and before any
+  file is created: a parameterized plan needs `--playwright-list`.
+- **No local check is possible.** Nothing here proves that a test exists for a
+  member. A member that has no result when the run is reconciled is missing
+  evidence: the run is incomplete and the decision is never PASS.
+- A report result is matched to a planned execution by the test's name, so a
+  manifest with more than one target environment makes every name ambiguous and
+  no result maps. Use one `--target-env` with a report.
+
+A raw report upload needs one planned `--execution-key` (§12) although the file
+covers many tests. In this mode only, the output names keys for it: for each
+shard, the `execution_key` of every planned execution, in plan order. The key
+states which shard (and which report file) the upload belongs to; the results
+inside are matched by their own tests' `evidgate.id`.
+
+One key is one report file: give each file of a shard its own key, and upload a
+corrected copy of a file with that file's key. Two different files under one key
+would read as a file and its correction, so a good second file could hide an
+unreadable first one. A shard therefore takes at most as many report files as it
+has planned executions.
+
+Text mode adds one line per shard after the summary line, with the shard's first
+key:
+
+```text
+report_execution_key shard=shard-1 execution_key=<64hex>
+```
+
+`--json` adds a `report_keys` member after `suite_revision_id`:
+
+```json
+{
+  "manifest": "evidgate-manifest.json",
+  "executions": 2,
+  "suite_revision_id": "11111111-1111-4111-8111-111111111111",
+  "report_keys": [{ "shard_id": "shard-1", "execution_keys": ["<64hex>", "<64hex>"] }]
+}
+```
 
 ## 15. Local run
 
