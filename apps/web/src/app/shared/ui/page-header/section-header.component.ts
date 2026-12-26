@@ -29,5 +29,6 @@ export class SectionHeaderComponent {
   readonly description = input<string | undefined>();
   readonly titleId = input<string | undefined>();
   readonly headingLevel = input<2 | 3>(2);
-  readonly size = input<Extract<HlmCardTitleSize, 'section' | 'subsection'>>('section');
+  /** `page` for a screen whose only title this is. */
+  readonly size = input<Extract<HlmCardTitleSize, 'page' | 'section' | 'subsection'>>('section');
 }

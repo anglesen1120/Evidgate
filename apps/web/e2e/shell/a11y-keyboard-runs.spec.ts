@@ -193,7 +193,7 @@ test('the list, a row and the way back are keyboard-reachable and identifiable',
   await enterRunDetails(page, manifest);
   await tabThroughRunControls(page, manifest, 3);
   const copy = page.getByRole('button', { name: 'Copy full manifest hash' });
-  expect((await copy.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect((await copy.boundingBox())?.height).toBe(36);
   const release = page.locator('app-release-panel');
   await expect(release.locator('.actions button')).toHaveCount(4);
   for (const [hook, label, value] of [
@@ -218,7 +218,7 @@ test('the list, a row and the way back are keyboard-reachable and identifiable',
     await page.keyboard.press('Tab');
     await expect(copyButton).toBeFocused();
     if (hook === 'data-release-digest') {
-      expect((await copyButton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect((await copyButton.boundingBox())?.height).toBe(36);
     }
   }
   await page.keyboard.press('Tab');

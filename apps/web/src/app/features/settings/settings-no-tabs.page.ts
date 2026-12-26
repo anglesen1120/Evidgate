@@ -1,25 +1,18 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { HlmCard } from '@evidgate/ui/card';
 import { EmptyPatternComponent } from '../../shared/ui/states/empty-pattern.component';
 
 @Component({
   selector: 'app-settings-no-tabs',
-  imports: [HlmCard, EmptyPatternComponent],
+  imports: [EmptyPatternComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <section
-      hlmCard
-      class="min-w-0 min-h-60 justify-start rounded-xl p-(--eg-space-5) md:p-(--eg-space-6)"
-    >
-      <app-empty-pattern
-        [page]="true"
-        [icon]="'navSettings'"
-        [bare]="true"
-        [title]="title"
-        [description]="description"
-      />
-    </section>
+    <app-empty-pattern
+      [page]="true"
+      [icon]="'navSettings'"
+      [title]="title"
+      [description]="description"
+    />
   `,
 })
 export class SettingsNoTabsPage {

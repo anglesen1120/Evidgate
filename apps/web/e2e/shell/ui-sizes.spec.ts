@@ -11,6 +11,7 @@ import { fillParams } from './route-surfaces';
 import { dataVariants, IDS, READY, WALK } from './route-walk';
 import { REPORT_ID, reportsPath } from './report.support';
 import { PAYMENTS, PROFILES, WRITER } from './role-profiles.support';
+import { TRACKER_WRITER, trackersPath, variant } from './tracker.support';
 import {
   LOCALES,
   MEMBERS_EMPTY_LIST,
@@ -90,6 +91,11 @@ const STATES = [
     label: 'case list, empty',
     extra: ['?fixture.variant.listCases=empty'],
     minEmpty: 1,
+  },
+  {
+    path: '/orgs/:orgId/projects/:projectId/trackers',
+    label: 'integrations, connected',
+    extra: [TRACKER_WRITER, variant('listTrackerConnections', 'jira-active,linear-needs-reauth')],
   },
 ];
 
@@ -365,6 +371,20 @@ const DIALOGS: readonly DialogCase[] = [
         '?fixture.variant.listPermissions=healing-configure',
       ]),
     open: press('[data-healing-editor="project"] [data-healing-disable]'),
+  },
+  {
+    family: 'tracker disconnect',
+    widths: WIDE,
+    address: (locale) =>
+      trackersPath(locale, [TRACKER_WRITER, variant('listTrackerConnections', 'jira-active')]),
+    open: press('[data-tracker-disconnect]'),
+  },
+  {
+    family: 'tracker withdraw',
+    widths: WIDE,
+    address: (locale) =>
+      trackersPath(locale, [TRACKER_WRITER, variant('listTrackerConnections', 'jira-may-file')]),
+    open: press('[data-tracker-withdraw]'),
   },
   {
     family: 'role profile retire',

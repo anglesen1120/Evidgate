@@ -88,7 +88,7 @@ export const READY: Readonly<Record<string, string>> = {
   ManualRunCreatePage: 'app-manual-run-create-page app-page-header',
   ManualRunPage: 'app-manual-run-page > :first-child',
   SharedReportPage: 'app-shared-report-page app-empty-pattern',
-  TrackerIntegrationsPage: 'app-tracker-integrations-page [data-tracker-card]',
+  TrackerIntegrationsPage: 'app-tracker-integrations-page [data-tracker-card="jira_cloud"]',
   TrackerConnectionIncompletePage: 'app-tracker-connection-incomplete-page',
   EditorPage: 'app-authoring-editor #case-title',
   // Review-only screens fed by static view models: the host element is their ready contract.

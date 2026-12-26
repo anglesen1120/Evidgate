@@ -70,6 +70,7 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
       <app-section-header
         class="min-w-0 grow"
         tabindex="-1"
+        size="page"
         [title]="copy.title"
         [description]="subtitle()"
       >

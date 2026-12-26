@@ -165,7 +165,7 @@ for (const locale of LOCALES) {
       await expect(controls).toHaveCount(3);
       for (const width of [390, 768, 769, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        const target = width <= 768 ? 44 : 36;
+        const target = width <= 767 ? 44 : 36;
         const boxes = await controls.evaluateAll((buttons) =>
           buttons.map((button) => {
             const { top, left, right, height, width } = button.getBoundingClientRect();

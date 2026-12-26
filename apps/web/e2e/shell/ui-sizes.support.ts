@@ -11,6 +11,8 @@ const BUTTONS = '[data-slot="button"], .spartan-button';
 
 interface ButtonFacts {
   readonly label: string;
+  /** The component that draws the button, so a violation names where to fix it. */
+  readonly owner: string;
   readonly classes: string;
   readonly exception: string | null;
   readonly width: number;
@@ -83,7 +85,10 @@ function probeBoxes(elements: Element[]) {
       [el.matches('app-shell-nav nav a'), 'sidebar entry'],
     ];
     const data = Array.from(el.attributes, (a) => a.name).find((n) => /^data-(?!slot)/.test(n));
+    let host = el.parentElement;
+    while (host !== null && !host.tagName.startsWith('APP-')) host = host.parentElement;
     return {
+      owner: host?.tagName.toLowerCase() ?? 'overlay',
       // A 1px box is a visually hidden control (a skip link at rest), not a drawn button.
       visible: box.width > 1 && box.height > 1 && el.checkVisibility({ visibilityProperty: true }),
       name:
@@ -112,7 +117,14 @@ function probeLabels(elements: Element[]) {
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
       const parent = node.parentElement;
       const content = node.textContent?.trim() ?? '';
-      if (content === '' || parent === null || parent.getBoundingClientRect().width <= 1) continue;
+      if (content === '' || parent === null) continue;
+      // Screen-reader text sits in a 1px box; an inline child of that box still has its own width.
+      let spoken = false;
+      for (let box = parent; box !== el && !spoken; box = box.parentElement ?? el) {
+        spoken =
+          box.getBoundingClientRect().width <= 1 && getComputedStyle(box).display !== 'contents';
+      }
+      if (spoken) continue;
       if (!parent.checkVisibility({ visibilityProperty: true })) continue;
       text += `${content} `;
       const range = document.createRange();
@@ -161,7 +173,7 @@ async function buttonsOf(root: Locator): Promise<ButtonFacts[]> {
 
 function judgeButton(button: ButtonFacts, width: number, into: Measurement): void {
   const size = /spartan-button-size-([a-z-]+)/.exec(button.classes)?.[1] ?? 'none';
-  const who = `button "${button.label}" (size=${size})`;
+  const who = `button "${button.label}" (size=${size}, in ${button.owner})`;
   const fail = (problem: string): void => {
     into.violations.push(`${width}px ${who}: ${problem}`);
   };

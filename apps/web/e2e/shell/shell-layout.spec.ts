@@ -66,8 +66,9 @@ for (const locale of LOCALES) {
         await expect(control).toBeVisible();
         const box = await control.boundingBox();
         if (box === null) throw new Error('A toolbar control has no rendered box');
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        // Every width here is a desktop one (the phone layout starts at 767px).
+        expect(box.width).toBeGreaterThanOrEqual(36);
+        expect(box.height).toBe(36);
         boxes.push(box);
       }
       const headerBox = await header.boundingBox();

@@ -38,6 +38,8 @@
 
   .spartan-alert-title {
     margin: 0;
+    font-size: var(--eg-text-sm);
+    line-height: var(--eg-leading-sm);
     font-weight: var(--eg-weight-semibold);
   }
 

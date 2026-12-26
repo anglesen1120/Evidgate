@@ -159,7 +159,8 @@ for (const width of [1440, 390]) {
       expect(focus.ringed).not.toBe(false);
       expect(focus.ringed).not.toBe('nonenone');
       expect(focus.uncovered).toBe(true);
-      expect(focus.height).toBeGreaterThanOrEqual(44);
+      // A link reads as text: it keeps the small control height until a phone's touch target.
+      expect(focus.height).toBeGreaterThanOrEqual(width < 768 ? 44 : 32);
     }
   });
 }

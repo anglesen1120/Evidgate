@@ -65,6 +65,26 @@ function declaration(file: string, name: string): ts.Expression {
   throw new Error(`The route walk cannot resolve ${name} in ${file}`);
 }
 
+/** A top-level array's rows, following a row kept as a named constant in another module. */
+function rows(file: string, name: string): ts.Expression[] {
+  const list = declaration(file, name);
+  if (!ts.isArrayLiteralExpression(list)) throw new Error(`${name} in ${file} is not an array`);
+  return list.elements.map((element) => {
+    if (ts.isObjectLiteralExpression(element)) return element;
+    const reference = element.getText();
+    for (const statement of source(file).statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier)) {
+        continue;
+      }
+      const names = statement.importClause?.namedBindings;
+      if (names === undefined || !ts.isNamedImports(names)) continue;
+      if (!names.elements.some((imported) => imported.name.text === reference)) continue;
+      return declaration(resolve(dirname(file), `${statement.moduleSpecifier.text}.ts`), reference);
+    }
+    throw new Error(`The route walk cannot read the row ${reference} of ${name}`);
+  });
+}
+
 function objects(node: ts.Node): ts.ObjectLiteralExpression[] {
   const found: ts.ObjectLiteralExpression[] = [];
   const visit = (child: ts.Node): void => {
@@ -133,7 +153,7 @@ function requiredPermissions(node: ts.Node): string[] {
 /** The routes of one registry scope, expanded from the registry the table is built on. */
 function entrySurfaces(scope: string, prefix: string, inherited: readonly string[]): Surface[] {
   const registry = resolve(APP, 'shell/nav/nav-registry.ts');
-  return objects(declaration(registry, 'NAV_ENTRIES'))
+  return rows(registry, 'NAV_ENTRIES')
     .filter((entry) => text(property(entry, 'scope')) === scope && active(entry))
     .flatMap((entry) => {
       const id = text(property(entry, 'id'));

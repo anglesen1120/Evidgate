@@ -15,7 +15,7 @@
     (valueChange)="select('org', $event)"
     (stateChanged)="popupState('org', $event)"
   >
-    <hlm-select-trigger [buttonId]="orgId" class="min-h-(--eg-control-touch) w-full min-w-0">
+    <hlm-select-trigger [buttonId]="orgId" class="w-full min-w-0">
       <bdi class="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{{
         currentOrg()?.name || chooseOrganization
       }}</bdi>
@@ -49,7 +49,7 @@
     (valueChange)="select('project', $event)"
     (stateChanged)="popupState('project', $event)"
   >
-    <hlm-select-trigger [buttonId]="projectId" class="min-h-(--eg-control-touch) w-full min-w-0">
+    <hlm-select-trigger [buttonId]="projectId" class="w-full min-w-0">
       <bdi class="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{{
         currentProject()?.name || (projects().length === 0 ? noProjects : chooseProject)
       }}</bdi>
