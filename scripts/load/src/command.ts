@@ -4,9 +4,9 @@ import { CliError, formatCliError, redact } from '@evidgate/cli/shared';
 
 import { parseCommand, type Command } from './args.js';
 import { runBurst } from './burst.js';
-import { Refusal } from './errors.js';
-import { runRefusals } from './refusals.js';
-import { burstFailed, summaryLine } from './report.js';
+import { Refusal, StepFailure } from './errors.js';
+import { probeFailureLines, runRefusals } from './refusals.js';
+import { burstFailed, failureLines, summaryLine } from './report.js';
 import type { Runtime } from './runtime.js';
 
 export const exitOk = 0;
@@ -27,10 +27,19 @@ export async function runCommand(argv: readonly string[], runtime: Runtime): Pro
 }
 
 function describe(error: unknown): string {
+  if (error instanceof StepFailure) {
+    return `${error.message}: ${describe(error.cause)}`;
+  }
   if (error instanceof CliError) {
     return formatCliError(error).trim();
   }
   return error instanceof Error ? error.message : 'unexpected failure';
+}
+
+function printFailures(runtime: Runtime, lines: readonly string[]): void {
+  for (const line of lines) {
+    runtime.stderr(redact(`load: failed: ${line}\n`));
+  }
 }
 
 async function execute(command: Command, runtime: Runtime): Promise<number> {
@@ -39,11 +48,13 @@ async function execute(command: Command, runtime: Runtime): Promise<number> {
   if (command.name === 'burst') {
     const { result, serverErrors } = await runBurst(runtime, command);
     await write(result);
+    printFailures(runtime, failureLines(result));
     runtime.stdout(redact(`${summaryLine(result, serverErrors)}\n`));
     return burstFailed(result, serverErrors) ? exitFailed : exitOk;
   }
   const report = await runRefusals(runtime, command);
   await write(report);
+  printFailures(runtime, probeFailureLines(report));
   const verdicts = `quota=${report.quota.ok} duplicate=${report.duplicate.ok} oversize=${report.oversize.ok}`;
   runtime.stdout(redact(`${report.ok ? 'OK' : 'FAIL'} refusals: ${verdicts}\n`));
   return report.ok ? exitOk : exitFailed;

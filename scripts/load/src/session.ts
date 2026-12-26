@@ -11,6 +11,7 @@ import { resolveConfig, type ResolvedConfig } from '../../../packages/cli/dist/c
 import { deriveFinalizeIdempotencyKey } from '../../../packages/cli/dist/slotFinalize.js';
 
 import { observedFetch, type Tally } from './attempts.js';
+import { atStep, type Step } from './errors.js';
 import type { Credential } from './fixture.js';
 import { planRun, type ProducerPlan } from './plan.js';
 import { cliDeps, type Runtime } from './runtime.js';
@@ -52,16 +53,16 @@ export async function openRun(
     requireToken: true,
   });
   const deps = cliDeps(context.runtime, controlFetch(context));
-  const { token } = await exchangeToken(config, deps);
-  const manifest = await uploadManifest(config, token, plan.manifest, deps);
+  const at = <T>(step: Step, work: () => Promise<T>) => atStep(step, tenant.name, work);
+  const { token } = await at('token exchange', () => exchangeToken(config, deps));
+  const manifest = await at('manifest upload', () =>
+    uploadManifest(config, token, plan.manifest, deps),
+  );
   // A fresh key per invocation: an identical manifest replays its id, and a derived key would
   // then replay the earlier run.
-  const run = await requestRun(
-    config,
-    token,
-    { manifest_id: manifest.manifestId },
-    `load-${context.runtime.uuid()}`,
-    deps,
+  const key = `load-${context.runtime.uuid()}`;
+  const run = await at('run create', () =>
+    requestRun(config, token, { manifest_id: manifest.manifestId }, key, deps),
   );
   return {
     name: tenant.name,
@@ -97,16 +98,16 @@ export async function finalizeSlot(
     count: events,
     manifestHash: run.manifestHash,
   });
-  const result = await callApi(
-    (signal) =>
-      finalizeRun({
-        client,
-        path: { r: run.runId },
-        headers: { 'Idempotency-Key': idempotencyKey },
-        body,
-        signal,
-      }),
-    { policy: 'replay-safe', deps: cliDeps(context.runtime, fetchImpl) },
+  const send = (signal: AbortSignal) =>
+    finalizeRun({
+      client,
+      path: { r: run.runId },
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body,
+      signal,
+    });
+  const result = await atStep('finalize', run.name, () =>
+    callApi(send, { policy: 'replay-safe', deps: cliDeps(context.runtime, fetchImpl) }),
   );
   return result.response?.status ?? null;
 }

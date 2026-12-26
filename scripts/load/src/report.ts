@@ -77,6 +77,30 @@ export function burstFailed(result: BurstResult, serverErrors: number): boolean 
   return serverErrors > 0 || lostEvents(result) !== 0 || unfinalized;
 }
 
+/** What went wrong after setup, each line naming its step and tenant. */
+export function failureLines(result: BurstResult): string[] {
+  const refused = new Map<string, number>();
+  const unacked = new Set<string>();
+  for (const batch of result.batches) {
+    if (batch.outcome !== 'accepted' && batch.outcome !== 'duplicate') {
+      const key = `events (tenant ${batch.tenant}): ${batch.outcome}`;
+      refused.set(key, (refused.get(key) ?? 0) + batch.events);
+      unacked.add(`${batch.runId}/${batch.producerId}`);
+    }
+  }
+  const unfinalized = result.tenants.flatMap((tenant) =>
+    tenant.runs.flatMap((run) =>
+      run.producers
+        .filter((p) => p.finalizeStatus !== 202 && !unacked.has(`${run.runId}/${p.producerId}`))
+        .map((p) => {
+          const answer = p.finalizeStatus === null ? 'no answer' : `HTTP ${p.finalizeStatus}`;
+          return `finalize (tenant ${tenant.name}): ${p.producerId}, ${answer}`;
+        }),
+    ),
+  );
+  return [...[...refused].map(([key, events]) => `${key}, ${events} events`), ...unfinalized];
+}
+
 export function summaryLine(result: BurstResult, serverErrors: number): string {
   const { p50, p95, p99, max } = result.latencyMs;
   return (
