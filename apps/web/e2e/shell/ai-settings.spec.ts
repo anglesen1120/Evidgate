@@ -247,9 +247,8 @@ for (const locale of LOCALES) {
       await page.goto(path(locale));
       const consent = page.locator('#ai-consent-status');
       await expect(consent.locator('hlm-icon svg')).toBeVisible();
-      await expect(consent).toHaveText(
-        locale === 'vi' ? 'Chưa rõ chấp thuận AI' : 'AI consent unavailable',
-      );
+      // The write session holds no healing grant, so the card may only say who can see consent.
+      await expect(consent).toHaveText(locale === 'vi' ? 'Chỉ quản trị viên' : 'Admins only');
       await page.locator('#ai-writing_style').fill('Changed review-only guidance.');
       const dirty = page.locator('[data-ai-dirty]');
       await expect(dirty.locator('hlm-icon svg')).toBeVisible();
