@@ -34,7 +34,8 @@ CE_FIXTURE_DIR="$EVG_ROOT/fixtures/playwright-reporter/ci-shards"
 CE_API_DLL="$EVG_ROOT/src/Evidgate.Api/bin/Release/net10.0/Evidgate.Api.dll"
 CE_WORKER_DLL="$EVG_ROOT/src/Evidgate.Worker/bin/Release/net10.0/Evidgate.Worker.dll"
 
-# The seeded project of src/Evidgate.Migrator/DevSeed.cs.
+# The seeded organization and project of src/Evidgate.Migrator/DevSeed.cs.
+CE_ORG_ID=0198a000-0000-7000-8000-00000000d001
 CE_PROJECT_ID=0198a000-0000-7000-8000-00000000d002
 
 # Every process this run started, for the teardown proof.

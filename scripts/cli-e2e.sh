@@ -99,7 +99,8 @@ ce_attach() {
 ce_fresh_run() {
   ce_stack_up
   # shellcheck disable=SC2034 # read by legs.sh
-  CE_INGEST="$(CE_API_URL="$CE_API_URL" CE_PROJECT_ID="$CE_PROJECT_ID" EVIDGATE__DEVLOGIN__SECRET="$CE_LOGIN_KEY" \
+  CE_INGEST="$(CE_API_URL="$CE_API_URL" CE_PROJECT_ID="$CE_PROJECT_ID" CE_ORG_ID="$CE_ORG_ID" \
+    EVIDGATE__DEVLOGIN__SECRET="$CE_LOGIN_KEY" \
     node "$CE_DIR/mint-token.mjs")" || ce_die "could not issue the ingest token"
   CE_ENVIRONMENT="$(ce_sql <<<"select current_revision_id from public.environment where project_id = :'project' and environment_key = 'dev'")"
   [ -n "$CE_ENVIRONMENT" ] || ce_die "the dev seed left no environment revision"

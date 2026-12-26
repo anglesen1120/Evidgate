@@ -46,6 +46,8 @@ const created = await post(
   201,
   {
     cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; '),
+    // A person's session names the organization; a token carries its own.
+    'x-evidgate-org': process.env.CE_ORG_ID,
     'x-xsrf-token': decodeURIComponent(xsrf),
   },
   { name: 'cli-e2e', scopes },
