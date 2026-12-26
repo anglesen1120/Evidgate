@@ -95,7 +95,7 @@
     },
     {
       "file": "authoring-generation-failure-triage.v1.json",
-      "sha256": "sha256:e83f1782f84f0f83c2f1bb521ab74f9db3a4b4a6955f11a3efebae3e2ce7e88e"
+      "sha256": "sha256:09df96f6d0b4753600e5aab5dd8a7dd6b75ddf88cbf9663d41afdf7dde53e683"
     },
     {
       "file": "authoring-generation-release-summary.v1.json",
@@ -103,7 +103,7 @@
     },
     {
       "file": "authoring-generation-result-facts.v1.json",
-      "sha256": "sha256:06c02d82b62315d87ca93d41b3c7ddeb70cdc5b90a304777321b6f5a6f1f0d5a"
+      "sha256": "sha256:75ab75645418dae00cf81f82e0fb87b16fee99b6d3a6a20ad417d46149d16290"
     },
     {
       "file": "authoring-generation-test-cases-translation.v1.json",
