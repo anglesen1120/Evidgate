@@ -73,8 +73,10 @@ function acceptedPair(
   const fired = new Set<RuleId>(locatorRulesFired(diff.locators, knownTestIds));
   if (diff.dataChanged) fired.add('data_change');
   for (const rule of STATEMENT_RULES) {
-    // A rule that found nothing did not pass when some statements were never compared.
+    // A rule that found nothing did not pass when some statements were never compared, and
+    // neither did the pass the tree check recorded for it.
     if (diff.complete || fired.has(rule)) record(rules, rule, fired.has(rule));
+    else if (rules.get(rule) === false) rules.delete(rule);
   }
 
   const changes = [...diff.changes];

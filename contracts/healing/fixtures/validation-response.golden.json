@@ -572,10 +572,6 @@
             "reason_code": "assertion_removed"
           },
           {
-            "name": "assertion_weakened",
-            "verdict": "accept"
-          },
-          {
             "name": "build_config_change",
             "verdict": "accept"
           },

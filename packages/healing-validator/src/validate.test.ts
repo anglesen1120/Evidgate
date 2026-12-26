@@ -236,12 +236,18 @@ describe('scope', () => {
     expect(verdict.reason_code).toBe(reason);
   });
 
-  it('ValueChangedBesideAnAddedStatement_Judged_PublishesNoPassForWhatWasNotCompared', () => {
+  it.each([
+    ['data_change', 'await page.locator("#a").fill("a");', 'await page.locator("#a").fill("b");'],
+    [
+      'assertion_weakened',
+      'await expect(page.locator("#a")).toBeHidden();',
+      'await expect(page.locator("#b")).toBeHidden();',
+    ],
+  ])('%sBesideAnAddedStatement_Judged_PublishesNoPassForIt', (rule, before, after) => {
     const body = (lines: string[]): string => script(step(lines));
-    const fill = (value: string): string => `await page.locator("#a").fill("${value}");`;
-    const verdict = validatePatch(body([fill('a')]), body([fill('b'), fill('b')]));
+    const verdict = validatePatch(body([before]), body([after, after]));
     expect(verdict.reason_code).toBe('patch_scope_exceeded');
-    expect(verdict.checks.map((check) => check.name)).not.toContain('data_change');
+    expect(verdict.checks.map((check) => check.name)).not.toContain(rule);
   });
 });
 

@@ -17,7 +17,7 @@ export const NEUTRAL_WORDS: readonly string[] = [
   'ngay',
 ];
 
-/** Without it a short ending would turn "Check" into "Checkout" or "Log" into "Logout". */
+/** The server's floor. It stops a short name such as "Log" becoming "Logout". */
 export const MIN_SIMILARITY = 0.6;
 
 const neutral = new Set(NEUTRAL_WORDS);
