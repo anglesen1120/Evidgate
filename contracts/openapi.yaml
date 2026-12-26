@@ -8679,6 +8679,9 @@ paths:
         execution timeout. `finished` says only that the agent stopped: it decides nothing about the run; the same
         lease may repeat it. It may carry `reason`, one code of a closed list saying why the job ended; the first
         `finished` stores it and a repeat answers the stored one. `reason` with any other `status` is 422.
+        While the platform has stopped hosted execution, the accepted heartbeat of a hosted job cancels its run and
+        its jobs, applies nothing the request reported and answers `state` `canceled` with `reason`
+        `hosted_stopped`; a later heartbeat answers 409 `job_finished`.
         Idempotency-Key exempt: a replay extends again or answers the same (00 §9.3; README exemption list). The
         request body is capped at 1024 bytes.
       x-permission: job:execute
@@ -21474,11 +21477,25 @@ components:
         job_id: { type: string, format: uuid }
         lease_id: { type: string, format: uuid }
         epoch: { type: integer, minimum: 1 }
-        state: { type: string, enum: [leased, running, finished] }
+        state: { type: string, enum: [leased, running, finished, canceled] }
         expires_at: { type: string, format: date-time }
         reason:
-          $ref: '#/components/schemas/JobFinishReason'
-          description: The stored reason of a finished job; absent when none was given.
+          type: string
+          enum:
+            [
+              completed,
+              tests_failed,
+              jobspec_invalid,
+              secret_unavailable,
+              setup_failed,
+              limit_reached,
+              artifact_policy,
+              runner_error,
+              hosted_stopped,
+            ]
+          description: >-
+            The stored reason of a finished job, absent when none was given; `hosted_stopped` with `state`
+            `canceled`.
     ApiTokenView:
       type: object
       description: The metadata of an API token; never the secret or its HMAC.

@@ -4,7 +4,10 @@ using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
 namespace Evidgate.Modules.Orchestrator.Application.Jobs;
 
-/// <summary>Cancels the open jobs of a run and releases their leases, in the transaction that cancels the run.</summary>
+/// <summary>
+/// Cancels the open jobs of a run and releases their leases, in the transaction that cancels the run. A closed
+/// <c>reason</c>, when given, goes into each job's audit entry.
+/// </summary>
 internal static class JobCancellation
 {
     internal static async Task<int> CancelOpenAsync(
@@ -12,7 +15,8 @@ internal static class JobCancellation
         IAuditTrail audit,
         AuditActor actor,
         (Guid OrgId, Guid ProjectId, Guid RunId) run,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? reason = null)
     {
         var canceled = await db.QueryAsync<Guid>(
             JobLeaseSql.CancelOpen,
@@ -25,7 +29,7 @@ internal static class JobCancellation
                 audit,
                 JobAudit.Cancel,
                 actor,
-                JobAudit.Subject(jobId, run.RunId, run.ProjectId, JobRules.Canceled));
+                JobAudit.Subject(jobId, run.RunId, run.ProjectId, JobRules.Canceled, reason: reason));
         }
 
         return canceled.Count;

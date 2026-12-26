@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Orchestrator.Application.Jobs;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -31,6 +32,7 @@ internal sealed partial class JobLeaseWorld
             services.GetRequiredService<ITenantDb>(),
             services.GetRequiredService<IAuditTrail>(),
             services.GetRequiredService<IOptions<JobLeaseOptions>>(),
+            services.GetRequiredService<IRunStateTransition>(),
             NullLogger<ExpiredLeaseSweepOrgTaskHandler>.Instance);
 
     /// <summary>

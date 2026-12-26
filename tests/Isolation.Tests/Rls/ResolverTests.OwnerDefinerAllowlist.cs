@@ -101,5 +101,7 @@ public sealed partial class ResolverTests
         ["evidgate.hosted_worker_create_operator"] = "0209_orchestration_hosted_claim.sql",
         ["evidgate.hosted_worker_list_operator"] = "0209_orchestration_hosted_claim.sql",
         ["evidgate.hosted_worker_revoke_operator"] = "0209_orchestration_hosted_claim.sql",
+        ["evidgate.hosted_execution_switch_read_operator"] = "0212_orchestration_hosted_slots.sql",
+        ["evidgate.hosted_execution_switch_set_operator"] = "0212_orchestration_hosted_slots.sql",
     };
 }
