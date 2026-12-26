@@ -3149,6 +3149,22 @@
 <trans-unit id="runs.detail.producers" datatype="html"><source>Declared producers</source><target>Nguồn gửi dữ liệu đã khai báo</target></trans-unit>
 <trans-unit id="runs.detail.no-producers" datatype="html"><source>No producers declared</source><target>Chưa khai báo nguồn gửi dữ liệu nào</target></trans-unit>
 <trans-unit id="runs.detail.copy-hash" datatype="html"><source>Copy full manifest hash</source><target>Sao chép toàn bộ mã băm bản kê</target></trans-unit>
+      <trans-unit id="runs.newer-evidence.title" datatype="html">
+        <source>Newer evidence is not evaluated</source>
+        <target>Bằng chứng mới hơn chưa được đánh giá</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/newer-evidence-notice.component.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.newer-evidence.text" datatype="html">
+        <source>Newer evidence revision <x id="newer" equiv-text="decision.newerEvidenceRevision"/> is not evaluated yet; this decision covers revision <x id="covered" equiv-text="decision.evidenceRevision"/>.</source>
+        <target>Phiên bản bằng chứng mới hơn <x id="newer" equiv-text="decision.newerEvidenceRevision"/> chưa được đánh giá; quyết định này bao gồm phiên bản <x id="covered" equiv-text="decision.evidenceRevision"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/newer-evidence-notice.component.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="runs.detail.release.title" datatype="html"><source>Release</source><target>Bản phát hành</target></trans-unit>
 <trans-unit id="runs.detail.release.loading" datatype="html"><source>Loading release</source><target>Đang tải bản phát hành</target></trans-unit>
 <trans-unit id="runs.detail.release.select-label" datatype="html"><source>Releases bound to this run</source><target>Các bản phát hành gắn với lượt chạy này</target></trans-unit>
@@ -32715,6 +32731,246 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.tile" datatype="html">
+        <source>Evidence freshness</source>
+        <target>Độ mới của bằng chứng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.oldest-frozen" datatype="html">
+        <source>Oldest evidence used, frozen</source>
+        <target>Bằng chứng cũ nhất được dùng, chốt lúc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.none-used" datatype="html">
+        <source>This decision uses no run evidence.</source>
+        <target>Quyết định này không dùng bằng chứng của lượt chạy nào.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.late-window" datatype="html">
+        <source>Late-evidence window</source>
+        <target>Khung nhận bằng chứng muộn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.window-open" datatype="html">
+        <source>Open</source>
+        <target>Đang mở</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.window-closed" datatype="html">
+        <source>Closed</source>
+        <target>Đã đóng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.window-closed-note" datatype="html">
+        <source>No late-results window is open.</source>
+        <target>Không có khung nhận kết quả muộn nào đang mở.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.late-until" datatype="html">
+        <source>Late results accepted until</source>
+        <target>Nhận kết quả muộn đến</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.freshness" datatype="html">
+        <source>Freshness</source>
+        <target>Độ mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.evidence-completeness" datatype="html">
+        <source>Evidence completeness</source>
+        <target>Độ đầy đủ bằng chứng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.outcome" datatype="html">
+        <source>Outcome</source>
+        <target>Kết quả</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.freshness.frozen" datatype="html">
+        <source>Evidence frozen</source>
+        <target>Chốt bằng chứng lúc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.current" datatype="html">
+        <source>Current</source>
+        <target>Hiện hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.newer" datatype="html">
+        <source>Newer evidence</source>
+        <target>Có bản mới hơn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.not-evaluated" datatype="html">
+        <source>Not evaluated yet</source>
+        <target>Chưa đánh giá</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.canceled" datatype="html">
+        <source>Run canceled</source>
+        <target>Lượt chạy đã hủy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.predates" datatype="html">
+        <source>Predates build</source>
+        <target>Trước bản dựng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.no-run" datatype="html">
+        <source>No eligible run</source>
+        <target>Không có lượt chạy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.decision.stored-pass" datatype="html">
+        <source>Stored PASS</source>
+        <target>PASS đã lưu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.decision.evidence-not-current" datatype="html">
+        <source>Evidence not current</source>
+        <target>Bằng chứng đã cũ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.newer" datatype="html">
+        <source>A newer evidence revision of the run has its own evaluation. This release decision still uses the earlier one.</source>
+        <target>Một phiên bản bằng chứng mới hơn của lượt chạy đã có đánh giá riêng. Quyết định phát hành này vẫn dùng phiên bản trước đó.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.not-evaluated" datatype="html">
+        <source>The run&apos;s newest evidence is not evaluated yet. This release decision still uses the earlier evaluation.</source>
+        <target>Bằng chứng mới nhất của lượt chạy chưa được đánh giá. Quyết định phát hành này vẫn dùng đánh giá trước đó.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.not-evaluated-unused" datatype="html">
+        <source>The bound run&apos;s newest evidence is not evaluated yet.</source>
+        <target>Bằng chứng mới nhất của lượt chạy đã gắn chưa được đánh giá.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.canceled" datatype="html">
+        <source>The run was canceled. The stored release decision is unchanged.</source>
+        <target>Lượt chạy đã bị hủy. Quyết định phát hành đã lưu không thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.predates" datatype="html">
+        <source>The run ended before this build digest was recorded for the release. The stored result is unchanged.</source>
+        <target>Lượt chạy kết thúc trước khi digest của bản dựng này được ghi cho bản phát hành. Kết quả đã lưu không thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.not-current.title" datatype="html">
+        <source>Evidence not current</source>
+        <target>Bằng chứng đã cũ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.not-current.text" datatype="html">
+        <source>Components whose evidence is not current: <x id="count" equiv-text="count"/>. The stored release decision is unchanged.</source>
+        <target>Số thành phần có bằng chứng đã cũ: <x id="count" equiv-text="count"/>. Quyết định phát hành đã lưu không thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.hash" datatype="html">
+        <source>Policy hash</source>
+        <target>Mã băm chính sách</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.no-hash" datatype="html">
+        <source>No policy hash recorded</source>
+        <target>Không ghi nhận mã băm chính sách</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.hash-of" datatype="html">
+        <source>Policy hash of <x id="component" equiv-text="component"/></source>
+        <target>Mã băm chính sách của <x id="component" equiv-text="component"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="releases.field.component" datatype="html">

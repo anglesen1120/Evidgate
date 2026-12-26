@@ -384,6 +384,18 @@ test.describe('evidence freshness', () => {
     });
   }
 
+  test('the keyboard reaches each flagged run link and the shared policy hash', async ({
+    page,
+  }) => {
+    const view = await openRelease(page, 's805-states');
+    for (const component of ['api', 'worker', 'mobile', 'search', 'ledger']) {
+      await tabTo(page, view.locator(`article[data-component="${component}"] a`));
+    }
+    for (const button of await view.locator('[data-policy-hash]').getByRole('button').all()) {
+      await tabTo(page, button);
+    }
+  });
+
   test('the keyboard reaches each differing policy hash', async ({ page }) => {
     const view = await openRelease(page, 's805-mixed');
     const hashes = view.locator('[data-policy-hash] li');

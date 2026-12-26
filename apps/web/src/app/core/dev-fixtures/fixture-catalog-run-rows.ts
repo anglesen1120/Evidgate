@@ -58,6 +58,13 @@ import suiteRevisionUnavailable from '../../../../../../fixtures/web-api/suite-r
 import type { FixtureCatalogRow, FixtureDocument } from './fixture-document';
 import { RELEASE_BINDINGS } from './fixture-catalog-release-rows';
 
+/** The revision list's newest freeze (3) has no evaluation, so this decision still covers 2. */
+const runDecisionNewerEvidence: FixtureDocument = {
+  ...runDecisionEvaluatedFailMissingShard,
+  variant: 'newer-evidence',
+  body: { ...runDecisionEvaluatedFailMissingShard.body, newer_evidence_revision: 3 },
+};
+
 /** The shared corpus has no canceled run; replace its state and keep the run explicitly unbound. */
 const runDetailCanceled: FixtureDocument = {
   ...runDetail,
@@ -213,6 +220,7 @@ export const FIXTURE_CATALOG_RUN_ROWS: readonly FixtureCatalogRow[] = [
     document: runDecisionEvaluatedFailMissingShard,
   },
   { name: 'run-decision-evaluated-pass', document: runDecisionEvaluatedPass },
+  { name: 'run-decision-newer-evidence', document: runDecisionNewerEvidence, derived: true },
   { name: 'run-decision-shadow-refused', document: runDecisionShadowRefused },
   { name: 'run-decision-unavailable', document: runDecisionUnavailable },
   { name: 'run-detail', document: runDetail },

@@ -37,6 +37,12 @@ export function evaluated(key: string, patch: Partial<ServedComponent> = {}): Se
     status: 'evaluated',
     decision: 'PASS',
     reasons: [],
+    completeness: 'complete',
+    outcome: 'all_passed',
+    policy_hash: 'sha256:policy-hash',
+    evidence_state: 'current',
+    evidence_at: '2026-12-01T00:00:30Z',
+    late_until: null,
     ...patch,
   };
 }
@@ -49,6 +55,12 @@ export function missing(key: string, patch: Partial<ServedComponent> = {}): Serv
     status: 'missing',
     decision: null,
     reasons: ['component_run_unbound'],
+    completeness: null,
+    outcome: null,
+    policy_hash: null,
+    evidence_state: 'no_run',
+    evidence_at: null,
+    late_until: null,
     ...patch,
   };
 }

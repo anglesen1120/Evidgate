@@ -52,6 +52,12 @@ const OWN_IDS = [
   's805-100-inconclusive',
   's805-long',
   's805-draft',
+  's805-newer',
+  's805-not-evaluated',
+  's805-canceled',
+  's805-predates',
+  's805-late-open',
+  's805-states',
 ];
 
 describe('ReleasesFixtureScenario', () => {

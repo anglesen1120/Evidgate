@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+} from '@angular/core';
 import { HlmCard } from '@evidgate/ui/card';
 
+import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states';
 import type { AggregateView, ReleaseView } from '../data/release-model';
 import {
@@ -8,7 +16,14 @@ import {
   ReleaseCompletenessComponent,
 } from './release-aggregate.component';
 import { RELEASE_COPY } from './release-view-copy';
-import { reasonText, type DecisionAvailability } from './release-view-facts';
+import {
+  ageText,
+  latestLateUntil,
+  oldestEvidence,
+  reasonText,
+  staleState,
+  type DecisionAvailability,
+} from './release-view-facts';
 
 const WITHHELD: AggregateView = { kind: 'withheld' };
 
@@ -18,6 +33,7 @@ const WITHHELD: AggregateView = { kind: 'withheld' };
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     HlmCard,
+    AbsoluteTimeComponent,
     InlineFeedbackComponent,
     ReleaseAggregateComponent,
     ReleaseCompletenessComponent,
@@ -26,11 +42,26 @@ const WITHHELD: AggregateView = { kind: 'withheld' };
   templateUrl: './release-summary.component.html',
 })
 export class ReleaseSummaryComponent {
+  private readonly locale = inject(LOCALE_ID);
   readonly view = input.required<ReleaseView>();
   readonly availability = input.required<DecisionAvailability>();
 
   protected readonly copy = RELEASE_COPY;
   protected readonly reasonText = reasonText;
+  /** The age is read when the view arrives; it is shown beside the exact instant. */
+  protected readonly oldest = computed(() => {
+    const edge = oldestEvidence(this.view().components);
+    return edge === null ? null : { at: edge.raw, age: ageText(edge.ms, Date.now(), this.locale) };
+  });
+  protected readonly lateUntil = computed(() => latestLateUntil(this.view().components));
+  /** Components with no run at all are counted by the missing notice. */
+  protected readonly notCurrent = computed(
+    () =>
+      this.view().components.filter((c) => {
+        const state = staleState(c);
+        return state !== null && state !== 'no_run';
+      }).length,
+  );
   /** Null while the read is running or failed, so no card claims anything about the decision. */
   protected readonly aggregate = computed<AggregateView | null>(
     () => this.view().decision?.aggregate ?? (this.availability() === 'hidden' ? WITHHELD : null),

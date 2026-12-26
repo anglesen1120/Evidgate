@@ -106,12 +106,12 @@
           <a
             hlmBtn
             [variant]="'link'"
-            class="h-auto justify-start gap-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+            class="h-auto flex-wrap justify-start gap-x-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
             [routerLink]="['../../runs', run.runId]"
             [queryParams]="runQuery(row, run.runId)"
             [appReleaseReturnFocus]="returnKey(row, run.runId)"
           >
-            {{ copy.run }} <bdi class="font-mono">…{{ shortId(run.runId) }}</bdi>
+            {{ copy.run }} <bdi class="font-mono whitespace-nowrap">…{{ shortId(run.runId) }}</bdi>
             <span class="sr-only"
               ><bdi>{{ run.runId }}</bdi
               >, <bdi>{{ escape(row.componentKey) }}</bdi></span

@@ -21,10 +21,13 @@ import { RELEASE_COPY } from './release-view-copy';
 import {
   componentReasons,
   componentStatus,
+  EVIDENCE_STATE_WORDS,
+  freshnessSentence,
   needsContext,
   reasonText,
   runQuery,
   shortId,
+  staleState,
   type DecisionAvailability,
 } from './release-view-facts';
 
@@ -64,9 +67,20 @@ export class ReleaseEvidenceContextComponent {
   protected readonly runQuery = runQuery;
   protected readonly status = componentStatus;
   protected readonly reasons = componentReasons;
+  protected readonly stale = staleState;
+  protected readonly sentence = freshnessSentence;
+  protected readonly stateWords = EVIDENCE_STATE_WORDS;
   protected readonly reasonText = reasonText;
   protected readonly manualStatus = MANUAL_STATUS;
   protected readonly entries = computed(() => this.view().components.filter(needsContext));
+  /** One hash when every used evaluation shares it, otherwise each component's own. */
+  protected readonly policyHashes = computed(() => {
+    const rows = this.view().components.flatMap(({ componentKey, evaluation }) =>
+      evaluation?.policyHash ? [{ componentKey, hash: evaluation.policyHash }] : [],
+    );
+    const first = rows[0]?.hash ?? null;
+    return { rows, shared: rows.every((row) => row.hash === first) ? first : null };
+  });
   /** The decision, only when one is stored: the pinned policy panel has nothing to say otherwise. */
   protected readonly stored = computed(() => {
     const decision = this.view().decision;

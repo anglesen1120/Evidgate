@@ -37,19 +37,25 @@ export class ReleaseReturnFocusDirective {
   constructor() {
     afterNextRender(
       () => {
-        const index = returnKeys.indexOf(this.returnKey());
-        if (index === -1) return;
-        // Cut the stack from the matched key on: everything above it was reached from it and is
-        // already behind this screen, so a later Back must not match it again.
-        returnKeys.length = index;
-        this.pending = setTimeout(() => {
-          this.pending = undefined;
-          this.host.nativeElement.focus({ preventScroll: true });
-        });
+        if (!returnKeys.includes(this.returnKey())) return;
+        this.pending = setTimeout(() => this.takeFocus());
       },
       { injector: this.injector },
     );
     this.destroyRef.onDestroy(() => clearTimeout(this.pending));
+  }
+
+  /**
+   * The key is spent only here: a table that turns into records replaces its links before the
+   * deferred focus, and the link that replaces this one must still find the key.
+   */
+  private takeFocus(): void {
+    const index = returnKeys.indexOf(this.returnKey());
+    if (index === -1) return;
+    // Cut the stack from the matched key on: everything above it was reached from it and is
+    // already behind this screen, so a later Back must not match it again.
+    returnKeys.length = index;
+    this.host.nativeElement.focus({ preventScroll: true });
   }
 
   /** Enter on a link is a plain click too; a modified one opens elsewhere and this screen stays. */

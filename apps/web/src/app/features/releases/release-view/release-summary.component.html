@@ -27,6 +27,50 @@
       <span class="text-muted-foreground">{{ fallback() }}</span>
     }
   </section>
+  <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'freshness'">
+    <h2 class="m-0 text-sm font-semibold">{{ copy.freshnessTile }}</h2>
+    @if (aggregate(); as value) {
+      @if (value.kind !== 'stored') {
+        <span class="text-muted-foreground">{{
+          value.kind === 'pending' ? copy.notEvaluated : copy.noAccess
+        }}</span>
+      } @else if (oldest(); as evidence) {
+        <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums">
+          {{ evidence.age }}
+        </p>
+        <p class="eg-type-caption m-0 text-muted-foreground">
+          {{ copy.oldestFrozen }} <app-absolute-time [value]="evidence.at" />
+        </p>
+      } @else {
+        <p class="eg-type-caption m-0 text-muted-foreground">{{ copy.noEvidenceUsed }}</p>
+      }
+    } @else {
+      <span class="text-muted-foreground">{{ fallback() }}</span>
+    }
+  </section>
+  <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'late-window'">
+    <h2 class="m-0 text-sm font-semibold">{{ copy.lateWindow }}</h2>
+    @if (aggregate(); as value) {
+      @if (value.kind !== 'stored') {
+        <span class="text-muted-foreground">{{
+          value.kind === 'pending' ? copy.notEvaluated : copy.noAccess
+        }}</span>
+      } @else {
+        <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold">
+          {{ lateUntil() ? copy.windowOpen : copy.windowClosed }}
+        </p>
+        <p class="eg-type-caption m-0 text-muted-foreground">
+          @if (lateUntil(); as until) {
+            {{ copy.lateUntil }} <app-absolute-time [value]="until" />
+          } @else {
+            {{ copy.windowClosedNote }}
+          }
+        </p>
+      }
+    } @else {
+      <span class="text-muted-foreground">{{ fallback() }}</span>
+    }
+  </section>
 </div>
 
 @if (contradicted()) {
@@ -53,6 +97,15 @@
     [announcement]="'off'"
     [title]="copy.missingTitle"
     [description]="copy.missingText(missing())"
+  />
+}
+@if (notCurrent() > 0) {
+  <app-inline-feedback
+    [attr.data-notice]="'not-current'"
+    [tone]="'warning'"
+    [announcement]="'off'"
+    [title]="copy.notCurrentTitle"
+    [description]="copy.notCurrentText(notCurrent())"
   />
 }
 @if (mismatch()) {
