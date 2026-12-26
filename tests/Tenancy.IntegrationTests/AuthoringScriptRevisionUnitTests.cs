@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Domain;
@@ -24,6 +25,23 @@ public sealed class AuthoringScriptRevisionUnitTests
         var identity = GeneratedScriptIdentityRules.Derive(OrgId, ProjectId, CaseId, 1, "staging", RevisionHash, GoldenContent);
 
         identity.ContentHash.ShouldBe(GoldenHash);
+    }
+
+    [Fact]
+    public void ContentHashOf_MatchesTheSharedScriptContentHashCases()
+    {
+        var path = Path.Combine(RlsExceptionFile.RepositoryRoot, "contracts", "healing", "fixtures", "script-content-hash.v1.json");
+        using var fixture = JsonDocument.Parse(File.ReadAllText(path));
+        var cases = fixture.RootElement.GetProperty("cases").EnumerateArray().ToList();
+
+        cases.ShouldNotBeEmpty();
+        foreach (var item in cases)
+        {
+            var content = item.GetProperty("content").GetString() ?? string.Empty;
+
+            GeneratedScriptIdentityRules.ContentHashOf(content)
+                .ShouldBe(item.GetProperty("content_hash").GetString(), item.GetProperty("name").GetString());
+        }
     }
 
     [Fact]

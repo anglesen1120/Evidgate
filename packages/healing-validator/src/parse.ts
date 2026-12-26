@@ -45,7 +45,7 @@ interface ParsedSourceFile extends ts.SourceFile {
   readonly parseDiagnostics?: readonly ts.Diagnostic[];
 }
 
-const loneSurrogate = /\p{Surrogate}/u;
+export const loneSurrogate = /\p{Surrogate}/u;
 
 /** Whether a known shape would make the parser slow or overflow it; judged on tokens only. */
 function tooCostly(text: string): boolean {

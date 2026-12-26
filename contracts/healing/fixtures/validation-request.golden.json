@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "name": "patch_accepted",
+      "request": {
+        "request_id": "req-patch",
+        "spec_version": 2,
+        "baseline_source": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nimport { expect, test } from '@playwright/test';\n\ntest.use({ baseURL: \"https://app.example.test\" });\n\ntest(\"Checkout\", { annotation: { type: \"evidgate.id\", description: \"case-1\" } }, async ({ page }) => {\n  await page.goto(\"https://app.example.test\");\n  await test.step(\"save the order\", async () => {\n    await page.getByRole(\"button\", { name: \"Save order\", exact: true }).click();\n    await expect(page.getByTestId(\"done\")).toBeVisible();\n  });\n});\n",
+        "patch": {
+          "schema_version": 1,
+          "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "base_content_hash": "sha256:6f1558d8ea991f42e5fde345048127fafea78294a319d60ef27ee2d4ffbfdf04",
+          "step_no": 1,
+          "old_locator": {
+            "strategy": "role",
+            "role": "button",
+            "name": "Save order",
+            "exact": true
+          },
+          "new_locator": {
+            "strategy": "role",
+            "role": "button",
+            "name": "Save the order",
+            "exact": true
+          }
+        }
+      }
+    },
+    {
+      "name": "patched_source_accepted",
+      "request": {
+        "request_id": "req-source",
+        "spec_version": 2,
+        "baseline_source": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nimport { expect, test } from '@playwright/test';\n\ntest.use({ baseURL: \"https://app.example.test\" });\n\ntest(\"Checkout\", { annotation: { type: \"evidgate.id\", description: \"case-1\" } }, async ({ page }) => {\n  await page.goto(\"https://app.example.test\");\n  await test.step(\"save the order\", async () => {\n    await page.getByRole(\"button\", { name: \"Save order\", exact: true }).click();\n    await expect(page.getByTestId(\"done\")).toBeVisible();\n  });\n});\n",
+        "patched_source": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nimport { expect, test } from '@playwright/test';\n\ntest.use({ baseURL: \"https://app.example.test\" });\n\ntest(\"Checkout\", { annotation: { type: \"evidgate.id\", description: \"case-1\" } }, async ({ page }) => {\n  await page.goto(\"https://app.example.test\");\n  await test.step(\"save the order\", async () => {\n    await page.getByRole(\"button\", { name: \"Save the order\", exact: true }).click();\n    await expect(page.getByTestId(\"done\")).toBeVisible();\n  });\n});\n"
+      }
+    },
+    {
+      "name": "assertion_removed",
+      "request": {
+        "request_id": "req-assertion",
+        "spec_version": 2,
+        "baseline_source": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nimport { expect, test } from '@playwright/test';\n\ntest.use({ baseURL: \"https://app.example.test\" });\n\ntest(\"Checkout\", { annotation: { type: \"evidgate.id\", description: \"case-1\" } }, async ({ page }) => {\n  await page.goto(\"https://app.example.test\");\n  await test.step(\"save the order\", async () => {\n    await page.getByRole(\"button\", { name: \"Save order\", exact: true }).click();\n    await expect(page.getByTestId(\"done\")).toBeVisible();\n  });\n});\n",
+        "patched_source": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nimport { expect, test } from '@playwright/test';\n\ntest.use({ baseURL: \"https://app.example.test\" });\n\ntest(\"Checkout\", { annotation: { type: \"evidgate.id\", description: \"case-1\" } }, async ({ page }) => {\n  await page.goto(\"https://app.example.test\");\n  await test.step(\"save the order\", async () => {\n    await page.getByRole(\"button\", { name: \"Save order\", exact: true }).click();\n  });\n});\n"
+      }
+    },
+    {
+      "name": "patch_for_another_baseline",
+      "request": {
+        "request_id": "req-mismatch",
+        "spec_version": 2,
+        "baseline_source": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nimport { expect, test } from '@playwright/test';\n\ntest.use({ baseURL: \"https://app.example.test\" });\n\ntest(\"Checkout\", { annotation: { type: \"evidgate.id\", description: \"case-1\" } }, async ({ page }) => {\n  await page.goto(\"https://app.example.test\");\n  await test.step(\"save the order\", async () => {\n    await page.getByRole(\"button\", { name: \"Save order\", exact: true }).click();\n    await expect(page.getByTestId(\"done\")).toBeVisible();\n  });\n});\n",
+        "patch": {
+          "schema_version": 1,
+          "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "base_content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "step_no": 1,
+          "old_locator": {
+            "strategy": "role",
+            "role": "button",
+            "name": "Save order",
+            "exact": true
+          },
+          "new_locator": {
+            "strategy": "role",
+            "role": "button",
+            "name": "Save the order",
+            "exact": true
+          }
+        }
+      }
+    }
+  ]
+}

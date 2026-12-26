@@ -15,7 +15,7 @@ const IMPORT_NAMES = ['expect', 'test'] as const;
 const ANNOTATION_TYPE = 'evidgate.id';
 const NO_ARG_OPERATIONS: ReadonlySet<string> = new Set(['click', 'check', 'uncheck', 'hover']);
 const VALUE_OPERATIONS: ReadonlySet<string> = new Set(['fill', 'selectOption']);
-const MATCHERS: Readonly<Record<string, 'url' | 'locator-none' | 'locator-value'>> = {
+export const MATCHERS: Readonly<Record<string, 'url' | 'locator-none' | 'locator-value'>> = {
   toHaveURL: 'url',
   toBeVisible: 'locator-none',
   toBeHidden: 'locator-none',
@@ -134,11 +134,14 @@ function annotationMatches(node: ts.Node, reader: Reader): Refusal {
 }
 
 function checkTestBody(body: ts.Block, reader: Reader, sink: Sink, steps: ts.Block[]): void {
+  let opened = false;
+  const refusedBefore = sink.items.length;
   for (const [index, statement] of body.statements.entries()) {
     if (sink.full) return;
     const call = reader.awaited(statement);
     const opening = index === 0 && reader.isIdent(call?.target, 'page') && call?.method === 'goto';
     if (opening && call !== undefined) {
+      opened = true;
       sink.add(gotoMatches(call, statement, reader));
       continue;
     }
@@ -146,6 +149,9 @@ function checkTestBody(body: ts.Block, reader: Reader, sink: Sink, steps: ts.Blo
     if ('rule_id' in step) sink.add(step);
     else steps.push(step);
   }
+  // An empty step is legal (the emitter prints one); a test that neither opens nor acts is not.
+  const idle = !opened && steps.every((block) => block.statements.length === 0);
+  if (idle && sink.items.length === refusedBefore) sink.add(reader.refuse(body));
 }
 
 function gotoMatches(call: MethodCall, statement: ts.Statement, reader: Reader): Refusal {

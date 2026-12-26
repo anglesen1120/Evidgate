@@ -207,10 +207,19 @@ function compareSides(
   reading('patched');
   const patch = parseScript(patched);
   if (!patch.ok) return refusalReport([{ source: 'patched', rule: patch.rule }]);
+  return compareParsed(base.source, patch.source, reading);
+}
+
+/** The two baseline checks over sources already parsed; the caller sets the time budget. */
+export function compareParsed(
+  baseline: ts.SourceFile,
+  patched: ts.SourceFile,
+  reading: (side: Side) => void = () => {},
+): PatchDetectorReport {
   const table = new ContextTable();
   reading('baseline');
-  const baseSites = collectAssertions(base.source, table);
+  const baseSites = collectAssertions(baseline, table);
   reading('patched');
-  const patchedSites = collectAssertions(patch.source, table);
-  return pairReport(baseSites, patchedSites, base.source);
+  const patchedSites = collectAssertions(patched, table);
+  return pairReport(baseSites, patchedSites, baseline);
 }

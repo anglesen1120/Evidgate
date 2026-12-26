@@ -3,6 +3,8 @@
 // server must agree byte for byte (contracts/openapi.yaml `registerGeneratedScript`).
 import { createHash } from 'node:crypto';
 
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
+
 /** Versioned and part of the preimage, so a later change cannot reuse an id for other bytes. */
 const preimageVersion = 'evidgate.generated-script.v1';
 /** The marker line of a generated script is this followed by its id. */
@@ -31,11 +33,6 @@ export interface ScriptIdentity {
 
 function sha256Hex(data: string | Uint8Array): string {
   return createHash('sha256').update(data).digest('hex');
-}
-
-/** `sha256:` plus the lowercase hex SHA-256 of the bytes (a string counts as UTF-8). */
-export function contentHashOf(data: string | Uint8Array): string {
-  return `sha256:${sha256Hex(data)}`;
 }
 
 /** The id is the first 16 hash bytes as a version-8, variant-10 UUID (big-endian). */
