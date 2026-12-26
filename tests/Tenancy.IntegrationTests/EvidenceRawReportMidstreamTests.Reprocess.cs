@@ -2,6 +2,7 @@ using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Evidence.Application;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Evidence.Domain;
@@ -41,8 +42,25 @@ public sealed partial class ReprocessReportTaskTests
         await AssertRefusedAfterMappedCaseAsync(MidstreamOutcome.BrokenPipe, ParseRunRejection.Crashed);
 
     [Fact]
-    public async Task KilledChildAfterAMappedCase_WritesOnlyTheRefusal() =>
-        await AssertRefusedAfterMappedCaseAsync(MidstreamOutcome.Killed, ParseRunRejection.Crashed);
+    public async Task KilledChildAfterAMappedCase_WritesNothingAndAsksForARetry()
+    {
+        var world = await StartAsync();
+        await using var _ = world;
+        var seeded = await SeedAsync(world);
+        var evidenceBefore = await SnapshotAsync(world, seeded.SourceProducer);
+        var sourceRow = await SourceRowAsync(world, seeded.SourceReportId);
+        var producer = $"reprocess-{seeded.ParsingId:D}";
+
+        var retry = await Should.ThrowAsync<TaskRetryException>(() => ReprocessAsync(
+            world, seeded.ParsingId, MidstreamChildRunner.For(MidstreamOutcome.Killed)));
+
+        retry.Message.ShouldBe("parse_child_killed");
+        (await ProducerRowsAsync(world, "event", producer)).ShouldBe(0);
+        (await ProducerRowsAsync(world, "producer_slot", producer)).ShouldBe(0);
+        (await SnapshotAsync(world, seeded.SourceProducer))
+            .ShouldBe(evidenceBefore, "an attempt with no verdict writes nothing, not even a trigger");
+        (await SourceRowAsync(world, seeded.SourceReportId)).ShouldBe(sourceRow);
+    }
 
     [Fact]
     public async Task WallClockAfterAMappedCase_WritesOnlyTheTimeoutRefusal() =>

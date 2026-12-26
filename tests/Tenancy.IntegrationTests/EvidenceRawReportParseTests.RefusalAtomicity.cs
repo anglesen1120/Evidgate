@@ -29,14 +29,14 @@ public sealed partial class EvidenceRawReportParseTests
             world,
             "<results><testcase name=\"probe\" /></results>"u8.ToArray());
         var outbox = Substitute.For<IOutboxWriter>();
-        outbox.EnqueueAsync(
+        outbox.TryEnqueueAsync(
                 RunReconcileContract.OutboxTaskType,
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 world.RunId,
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<Guid>(new InvalidOperationException("refusal-trigger-fault")));
+            .Returns(Task.FromException<bool>(new InvalidOperationException("refusal-trigger-fault")));
         var handler = RefusalHandlerWithOutbox(world, outbox);
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(

@@ -59,6 +59,12 @@ public static class WorkerHost
     /// </summary>
     public const int IsolationSelfCheckExitCode = 3;
 
+    /// <summary>
+    /// Exit code when the parse child is missing or cannot run while reading reports is on: a Worker that stays up
+    /// would accept reports and never read them.
+    /// </summary>
+    public const int ParseChildExitCode = 4;
+
     /// <summary>Builds the host builder: options, persistence, telemetry, Mediator, modules, hosted services.</summary>
     public static HostApplicationBuilder CreateBuilder(string[] args)
     {
@@ -99,6 +105,8 @@ public static class WorkerHost
         // EVIDGATE__PARSE__OUTOFPROCESS. Registered here and nowhere else: it is a process-spawn capability, and the
         // Api — which shares every other module piece — must never be able to resolve IParseRunner or claim the task
         // (06.3.6 review, security finding).
+        // Keep it above the hosted services below: its start check must pass before a task is claimed or the
+        // readiness listener answers.
         builder.Services.AddParseRunner(builder.Configuration);
         // The retention job and the orphan sweeper: they delete and list objects, so only the Worker composes them.
         builder.Services.AddEvidenceArtifactSweeps();
@@ -167,6 +175,12 @@ public static class WorkerHost
             // isolation. One named line, no stack trace, non-zero exit.
             await Console.Error.WriteLineAsync($"Isolation self-check failed: {refusal.Message}");
             return IsolationSelfCheckExitCode;
+        }
+        catch (Exception exception) when (ParseChildUnavailableException.FindIn(exception) is { } refusal)
+        {
+            // One named line, as above. It carries the reason and the child path, never a configured secret.
+            await Console.Error.WriteLineAsync($"Parse child check failed: {refusal.Message}");
+            return ParseChildExitCode;
         }
         catch (OptionsValidationException exception)
         {

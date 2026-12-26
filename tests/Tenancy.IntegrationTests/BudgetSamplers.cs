@@ -358,38 +358,6 @@ internal static class ParentWorkingSet
     }
 }
 
-/// <summary>Locates the built parse child the way the parser's own test harness does.</summary>
-internal static class ParseChildAssembly
-{
-    /// <summary>
-    /// <c>tests/Tenancy.IntegrationTests/bin/&lt;configuration&gt;/&lt;framework&gt;/</c> → the child's own
-    /// <c>src/Evidgate.Parser/bin/&lt;configuration&gt;/&lt;framework&gt;/Evidgate.Parser.dll</c>. The project
-    /// reference builds it first; this assembly cannot reference the parser's test harness that normally does this.
-    /// </summary>
-    /// <returns>The absolute assembly path, or throws when this build did not produce it.</returns>
-    internal static string Locate()
-    {
-        var marker = string.Concat(Path.DirectorySeparatorChar, "bin", Path.DirectorySeparatorChar);
-        var output = AppContext.BaseDirectory;
-        var index = output.IndexOf(marker, StringComparison.Ordinal);
-        if (index < 0)
-        {
-            throw new InvalidOperationException($"cannot derive the build configuration from '{output}' (no bin segment)");
-        }
-
-        var configuration = output[(index + marker.Length)..]
-            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar])[0];
-        var framework = Path.GetFileName(Path.TrimEndingDirectorySeparator(output));
-        var assembly = Path.Combine(FixtureLoader.RepoRoot, "src", "Evidgate.Parser", "bin", configuration, framework,
-            "Evidgate.Parser.dll");
-
-        return File.Exists(assembly)
-            ? assembly
-            : throw new InvalidOperationException(
-                $"{assembly} is missing: build the project so the parse child is built beside it");
-    }
-}
-
 /// <summary>
 /// A directory under the system temp path that removes itself, so a budget run leaves no fixture behind. A directory
 /// that is already gone, or that cannot be emptied, is left alone: cleanup may not replace the run's own verdict.

@@ -10,6 +10,7 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -73,60 +74,15 @@ public sealed class EvidenceParseRetryTests(PostgresTenancyFixture fixture, Seaw
         }
 
         var runner = new BlockingParseRunner();
-        var settings = _store.Configuration();
-        settings["EVIDGATE:PARSE:OUTOFPROCESS"] = "true";
-
-        // One second of visibility and one second of backoff: a failed (here: cancelled) attempt parks the row in
-        // `retry` with `available_at = now() + backoff`, and the claimer only takes due rows — so the redelivery below
-        // is the queue's own path, a second after the attempt failed, and not the test inserting a task row.
-        settings["EVIDGATE:Tasks:VisibilityTimeoutSeconds"] = "1";
-        settings["EVIDGATE:Tasks:BackoffBaseSeconds"] = "1";
-        settings["EVIDGATE:Tasks:BackoffMaxSeconds"] = "1";
-
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-
-        // The blocking runner and queue registrations carry this test's cancellation state.
-        await using var host = TenancyApiFactory.WithPrincipal(
-            _fixture.AppConnectionString(database),
-            org,
-            project,
-            RequestPrincipal.Service(projectScope: null, [Permissions.Artifact.Write], credentialId: IngestTestWorld.OwnerId),
-            settings,
-            services =>
-            {
-                // The Api host composes neither the queue mechanism nor the out-of-process runner (both are the
-                // Worker's), so the test registers the mechanism here over the host's own app-role data source — the
-                // composition ReconcileRunTests and IngestTraceCorrelationTests use. It also binds the options set
-                // above (one second of visibility and backoff), so the redelivery below is the queue's own path.
-                services.AddEvidgateTasks(configuration).WithoutPurgeLeaseGuard();
-
-                // The extension registers the handler and its queue route, so the consumer can claim the row at all;
-                // the fake replaces the runner it registered (the last registration wins) so the attempt can be
-                // cancelled mid-run without spawning a child.
-                services.AddParseRunner(configuration);
-                services.AddSingleton<IParseRunner>(runner);
-            });
+        await using var host = ParseHost(database, org, project, runner);
 
         var runId = await RunRowSeeder.SeedRunAsync(_fixture, database, org);
         var artifactId = await SeedReadyAsync(database, org, project, runId);
 
-        // The outbox row the completion writes, carried through the real dispatcher (the hop the API host never
-        // runs) so the task row is the queue's own, with the queue the dispatcher routed it to.
+        // The outbox row the completion writes; the API host never dispatches it itself.
         await InsertParseOutboxAsync(database, org, artifactId);
 
-        // The host's own task options: with the runner composed the three parse types route to the parse queue, so
-        // the dispatcher lands the row there exactly as the Worker's dispatcher does.
-        using var dispatcher = new OutboxDispatcher(
-            host.Services.GetRequiredKeyedService<NpgsqlDataSource>(TaskWorkerDataSource.Key),
-            host.Services.GetRequiredService<IOptions<TasksOptions>>(),
-            NullLogger<OutboxDispatcher>.Instance);
-
-        (await dispatcher.DispatchBatchAsync(Token)).Enqueued.ShouldBe(1);
-
-        var taskId = await _fixture.ScalarAsync<Guid>(
-            database, $"select id from public.task where task_type = '{ParseTask}'");
-        var queue = await _fixture.ScalarAsync<string>(
-            database, $"select queue from public.task where id = '{taskId:D}'");
+        var (taskId, queue) = await DispatchParseTaskAsync(host, database);
 
         var consumer = host.Services.GetRequiredService<TaskConsumer>();
 
@@ -173,12 +129,119 @@ public sealed class EvidenceParseRetryTests(PostgresTenancyFixture fixture, Seaw
         (await _fixture.ScalarAsync<int>(database, $"select version from public.artifact where id = '{artifactId:D}'"))
             .ShouldBe(2, "one guarded UPDATE reached the row, whatever the number of attempts");
 
-        // The artifact is decided now, so a third delivery parses nothing.
-        (await host.Services.GetRequiredService<OutboxDispatcher>().DispatchBatchAsync(Token)).Enqueued.ShouldBe(0);
+        // The artifact is decided now: the rejection only asks the run to be looked at again, and nothing is parsed.
+        (await host.Services.GetRequiredService<OutboxDispatcher>().DispatchBatchAsync(Token)).Enqueued.ShouldBe(1);
         (await _fixture.ScalarAsync<long>(
             database,
             $"select count(*) from public.task where task_type = '{ParseTask}' and state = 'queued'"))
             .ShouldBe(0, "no second parse row was ever scheduled");
+    }
+
+    [Theory]
+    [InlineData(137)]
+    [InlineData(143)]
+    public async Task ChildKilledFromOutside_IsRetried_DeadLettersAtThree_AndJudgesNothing(int exitCode)
+    {
+        await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
+        var database = owned.Name;
+        await using var api = TenancyApiFactory.RealResolver(_fixture.AppConnectionString(database));
+        Guid org;
+        Guid project;
+
+        using (var setup = api.CreateClient())
+        {
+            var user = Guid.CreateVersion7();
+            org = await CreateOrgAsync(setup, user, "acme");
+            project = await CreateProjectAsync(setup, user, org, "checkout");
+        }
+
+        var runner = new BlockingParseRunner
+        {
+            Blocks = false,
+            NextResult = new ParseRunFailed(ParseRunFailureKind.ExitedAbnormally, exitCode, 0, 0),
+        };
+        await using var host = ParseHost(database, org, project, runner);
+        var runId = await RunRowSeeder.SeedRunAsync(_fixture, database, org);
+        var artifactId = await SeedReadyAsync(database, org, project, runId);
+        await InsertParseOutboxAsync(database, org, artifactId);
+        var (taskId, queue) = await DispatchParseTaskAsync(host, database);
+        var consumer = host.Services.GetRequiredService<TaskConsumer>();
+
+        for (var attempt = 1; attempt <= ParseRunRejection.KilledAttemptCap; attempt++)
+        {
+            await WaitForRunnableAsync(database, taskId);
+            (await consumer.PollOnceAsync(queue, Token)).ShouldBe(1);
+        }
+
+        runner.Calls.ShouldBe(3);
+        (await _fixture.ScalarAsync<string>(
+            database,
+            $"select state || '|' || attempts || '|' || (max_attempts > 3) || '|' || split_part(last_error, ': ', 2) from public.task where id = '{taskId:D}'"))
+            .ShouldBe("dead_letter|3|true|parse_child_killed");
+        (await StateAsync(database, artifactId)).ShouldBe("ready", "a kill from outside says nothing about the file");
+        (await FailureCodeAsync(database, artifactId)).ShouldBeNull();
+    }
+
+    /// <summary>The Api test host with the queue mechanism and a fake parse runner registered over it.</summary>
+    private WebApplicationFactory<Program> ParseHost(string database, Guid org, Guid project, IParseRunner runner)
+    {
+        var settings = _store.Configuration();
+        settings["EVIDGATE:PARSE:OUTOFPROCESS"] = "true";
+
+        // One second of visibility and one second of backoff: a failed (here: cancelled) attempt parks the row in
+        // `retry` with `available_at = now() + backoff`, and the claimer only takes due rows — so the redelivery below
+        // is the queue's own path, a second after the attempt failed, and not the test inserting a task row.
+        settings["EVIDGATE:Tasks:VisibilityTimeoutSeconds"] = "1";
+        settings["EVIDGATE:Tasks:BackoffBaseSeconds"] = "1";
+        settings["EVIDGATE:Tasks:BackoffMaxSeconds"] = "1";
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+
+        // The blocking runner and queue registrations carry this test's cancellation state.
+        return TenancyApiFactory.WithPrincipal(
+            _fixture.AppConnectionString(database),
+            org,
+            project,
+            RequestPrincipal.Service(projectScope: null, [Permissions.Artifact.Write], credentialId: IngestTestWorld.OwnerId),
+            settings,
+            services =>
+            {
+                // The Api host composes neither the queue mechanism nor the out-of-process runner (both are the
+                // Worker's), so the test registers the mechanism here over the host's own app-role data source — the
+                // composition ReconcileRunTests and IngestTraceCorrelationTests use. It also binds the options set
+                // above (one second of visibility and backoff), so the redelivery below is the queue's own path.
+                services.AddEvidgateTasks(configuration).WithoutPurgeLeaseGuard();
+
+                // The extension registers the handler and its queue route, so the consumer can claim the row at all;
+                // the fake replaces the runner it registered (the last registration wins) so the attempt can be
+                // cancelled mid-run without spawning a child.
+                services.AddParseRunner(configuration);
+                services.AddSingleton<IParseRunner>(runner);
+
+                // The start check probes whatever runner is registered. This one is not a child and its first run
+                // only ends when cancelled, so the check is left out of this composition.
+                services.Remove(services.Single(descriptor => descriptor.ImplementationType == typeof(ParseChildStartCheck)));
+            });
+    }
+
+    /// <summary>Carries the outbox row through the real dispatcher and answers the task row and its queue.</summary>
+    private async Task<(Guid TaskId, string Queue)> DispatchParseTaskAsync(WebApplicationFactory<Program> host, string database)
+    {
+        // The host's own task options: with the runner composed the three parse types route to the parse queue, so
+        // the dispatcher lands the row there exactly as the Worker's dispatcher does.
+        using var dispatcher = new OutboxDispatcher(
+            host.Services.GetRequiredKeyedService<NpgsqlDataSource>(TaskWorkerDataSource.Key),
+            host.Services.GetRequiredService<IOptions<TasksOptions>>(),
+            NullLogger<OutboxDispatcher>.Instance);
+
+        (await dispatcher.DispatchBatchAsync(Token)).Enqueued.ShouldBe(1);
+
+        var taskId = await _fixture.ScalarAsync<Guid>(
+            database, $"select id from public.task where task_type = '{ParseTask}'");
+        var queue = await _fixture.ScalarAsync<string>(
+            database, $"select queue from public.task where id = '{taskId:D}'");
+
+        return (taskId, queue);
     }
 
     /// <summary>One ready <c>raw_report</c> artifact whose bytes the store holds at its final key.</summary>
@@ -257,6 +320,9 @@ internal sealed class BlockingParseRunner : IParseRunner
     /// </summary>
     public CancellationTokenSource? CancelAfterStart { get; set; }
 
+    /// <summary>False answers <see cref="NextResult"/> from the first run on.</summary>
+    public bool Blocks { get; set; } = true;
+
     /// <summary>True once a run's cancellation token fired while the run was in flight.</summary>
     public bool ObservedCancellation { get; private set; }
 
@@ -273,7 +339,7 @@ internal sealed class BlockingParseRunner : IParseRunner
 
         Calls++;
 
-        if (Calls == 1)
+        if (Calls == 1 && Blocks)
         {
             if (CancelAfterStart is { } cancel)
             {

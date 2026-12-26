@@ -278,7 +278,7 @@ public sealed partial class EvidenceFreezeTests
             var call = await scope.RunAsync(plan.RunId);
 
             var statements = Statements(world);
-            statements.Count.ShouldBe(2);
+            statements.Count.ShouldBe(3);
             UpdateStatements(statements).Count().ShouldBe(1);
 
             call.Ready.Count.ShouldBe(3);
@@ -300,7 +300,7 @@ public sealed partial class EvidenceFreezeTests
             var again = await scope.RunAsync(plan.RunId);
 
             var secondCall = Statements(world);
-            secondCall.Count.ShouldBe(1);
+            secondCall.Count.ShouldBe(2);
             UpdateStatements(secondCall).ShouldBeEmpty();
 
             again.Ready.ShouldBe(call.Ready);
@@ -416,7 +416,7 @@ public sealed partial class EvidenceFreezeTests
         var firstStatements = Statements(world);
 
         // One read plus the one conditional UPDATE, whatever the row count.
-        firstStatements.Count.ShouldBe(2);
+        firstStatements.Count.ShouldBe(3);
         UpdateStatements(firstStatements).Count().ShouldBe(1);
 
         world.Api.Statements.Clear();
@@ -424,7 +424,7 @@ public sealed partial class EvidenceFreezeTests
         var secondStatements = Statements(world);
 
         // Everything already resolved: the read only.
-        secondStatements.Count.ShouldBe(1);
+        secondStatements.Count.ShouldBe(2);
         UpdateStatements(secondStatements).ShouldBeEmpty();
 
         first.Ready.Count.ShouldBe(200);

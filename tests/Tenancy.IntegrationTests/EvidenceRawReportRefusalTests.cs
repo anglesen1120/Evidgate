@@ -231,7 +231,7 @@ public sealed partial class EvidenceRawReportParseTests
 
     /// <summary>
     /// The one trigger a committed refusal row leaves: the run aggregate, the report's synthetic producer, a zero
-    /// declaration, no late marker and a key naming that refusal row. The table's <c>(org, key)</c> dedupe makes it one
+    /// declaration, the late marker and a key naming that refusal row. The table's <c>(org, key)</c> dedupe makes it one
     /// row.
     /// </summary>
     private async Task AssertOneRefusalTriggerAsync(World world, Guid artifactId)
@@ -258,7 +258,7 @@ public sealed partial class EvidenceRawReportParseTests
             producerId,
             "0",
             "0",
-            "absent"));
+            "true"));
     }
 
     /// <summary>The handler over a chosen storage seam, so the reads a refusal makes (and does not make) are counted.</summary>

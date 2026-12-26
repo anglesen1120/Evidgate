@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Domain;
@@ -7,6 +8,7 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Ingestion.Contracts;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -104,6 +106,7 @@ internal sealed partial class ParseArtifactTaskHandler(
     ITenantDbContextFactory<EvidenceDbContext> contexts,
     IObjectStorage storage,
     IParseRunner runner,
+    IOutboxWriter outbox,
     IOptions<IngestionLimits> limits,
     ILogger<ParseArtifactTaskHandler> logger) : ITaskHandler<ParseArtifactPayload>
 {
@@ -194,6 +197,7 @@ internal sealed partial class ParseArtifactTaskHandler(
             // A report media type with no arm (text/html above all: the server never parses HTML).
             // The in-process path has no parse for these bytes either, so a completion is the whole work.
             LogNothingToParse(logger, artifact.Id, artifact.Kind, artifact.MediaType);
+            await EnqueueNewRevisionAsync(artifact, rejected: false, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -256,16 +260,17 @@ internal sealed partial class ParseArtifactTaskHandler(
 
                 LogChildRejected(logger, artifact.Id, reported, succeeded.ChildExitCode);
                 await RejectAsync(context, artifact, reported, scope, cancellationToken).ConfigureAwait(false);
+                return;
             }
 
+            await EnqueueNewRevisionAsync(artifact, rejected: false, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (!ParseRunRejection.TryMap(failed, out var reason))
         {
-            // SpawnFailed: no child existed, so the artifact was never judged. The queue retries with backoff.
-            throw new InvalidOperationException(
-                "the parse child could not be started, so the artifact was not judged; the task is retried");
+            // No child, or a kill from outside: the artifact was never judged.
+            throw ParseRunRejection.Retry(failed);
         }
 
         LogRejected(logger, artifact.Id, reason, failed.ChildExitCode, failed.StderrExcerpt);
@@ -336,10 +341,36 @@ internal sealed partial class ParseArtifactTaskHandler(
                 "the parse verdict could not be written because the artifact changed while it was parsed, so the task is retried");
         }
 
+        await EnqueueNewRevisionAsync(artifact, rejected: true, cancellationToken).ConfigureAwait(false);
+
         // Only the attempt whose rejection committed counts it: a stored verdict and a row that left the
         // parseable set both returned above, and their writer owns the one sample for this artifact. The measurement
         // waits for the commit this attempt does not own, so a rolled-back verdict records nothing.
         scope.AfterCommit(() => EvidgateTelemetry.RecordArtifactFailure("parse", reason));
+    }
+
+    // A run may already hold a revision that lists this report, or that names it unread because the deadline came first.
+    // The late trigger appends a new one and leaves the old one as it was; a run without a verdict ignores the mark.
+    // A rejection has its own key: a redelivery that rejects what an earlier one passed must still be heard.
+    private async Task EnqueueNewRevisionAsync(Artifact artifact, bool rejected, CancellationToken cancellationToken)
+    {
+        if (artifact.RunId is not { } runId)
+        {
+            return;
+        }
+
+        var producerId = RawReportProducer.IdFor(artifact.Id);
+
+        // A redelivered check reaches this again: nothing on the artifact says it already ran.
+        await outbox.TryEnqueueAsync(
+            RunReconcileContract.OutboxTaskType,
+            RunReconcileContract.LatePayloadJson(runId, producerId),
+            RunReconcileContract.AggregateType,
+            runId,
+            rejected
+                ? RunReconcileContract.LateIdempotencyKey(runId, producerId, lastSequence: 0)
+                : RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, artifact.Id),
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>True when the artifact may still be parsed: <c>uploaded</c> or <c>ready</c>.</summary>

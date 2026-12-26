@@ -39,9 +39,24 @@ public sealed record ReportDiscrepancyCount(
 /// <summary>One page of a run's stored reports, newest first.</summary>
 /// <param name="Items">The reports of the page.</param>
 /// <param name="NextCursor">The last returned position when another page exists.</param>
+/// <param name="Unread">The uploaded reports whose results are not in the run, missing ones first.</param>
 public sealed record RunReportPage(
     [property: JsonPropertyName("items")] RunReport[] Items,
-    [property: JsonPropertyName("next_cursor")] string? NextCursor);
+    [property: JsonPropertyName("next_cursor")] string? NextCursor,
+    [property: JsonPropertyName("unread")] UnreadRunReport[] Unread);
+
+/// <summary>One uploaded report whose results were not read.</summary>
+/// <param name="RawReportArtifactId">The artifact of the upload.</param>
+/// <param name="ExecutionKey">The planned execution it was uploaded for.</param>
+/// <param name="AttemptNo">The attempt it was uploaded for.</param>
+/// <param name="Reason">Why its results are not in the run.</param>
+/// <param name="ReplacedBy">The later report read in its place, or null while it still counts as missing.</param>
+public sealed record UnreadRunReport(
+    [property: JsonPropertyName("raw_report_artifact_id")] Guid RawReportArtifactId,
+    [property: JsonPropertyName("execution_key")] string ExecutionKey,
+    [property: JsonPropertyName("attempt_no")] int AttemptNo,
+    [property: JsonPropertyName("reason")] string Reason,
+    [property: JsonPropertyName("replaced_by")] Guid? ReplacedBy);
 
 /// <summary>One stored report of a run, without its bytes or anything that locates them.</summary>
 /// <param name="ReportId">The id the comparison route takes.</param>

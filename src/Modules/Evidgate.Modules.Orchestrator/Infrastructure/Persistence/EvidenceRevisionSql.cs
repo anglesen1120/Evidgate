@@ -89,7 +89,8 @@ internal static class EvidenceRevisionSql
     /// revision.
     /// </summary>
     internal const string SelectLatestRevision = """
-        select er.id, er.revision_no, er.completeness, er.event_watermark, er.artifact_set_hash
+        select er.id, er.revision_no, er.completeness, er.event_watermark, er.artifact_set_hash,
+               'artifact_missing' = any(er.missing) as names_missing_artifact
           from public.evidence_revision er
          where er.org_id = @org_id and er.run_id = @run_id
          order by er.revision_no desc

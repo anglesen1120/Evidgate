@@ -2,8 +2,72 @@
 
 The parse queue is the `parse` task queue the Worker polls for the three out-of-process parse tasks:
 `artifact_parse`, `raw_report_parse` and `ingest.reprocess_report`. These tasks are registered only when
-`EVIDGATE__PARSE__OUTOFPROCESS` is true (the default stays **false**), and claim rows are written to `task` like any
-other task. With the flag off nothing uses this queue and the in-process parser runs as before.
+`EVIDGATE__PARSE__OUTOFPROCESS` is true, which is the **default** in every environment, and claim rows are written to
+`task` like any other task. With the flag off nothing uses this queue and an uploaded report is stored and not read.
+
+## Start check
+
+With the flag on, a Worker runs a `<testsuite/>` document through the parse child before it claims a task or reports
+ready. A failed run is tried again, three attempts in all, each bounded by `EVIDGATE__PARSE__WALLCLOCKSECONDS`; a
+missing child assembly is not retried. If the check fails the Worker exits with **code 4** and one line on stderr:
+
+```
+Parse child check failed: <reason> (child path: <absolute path>)
+```
+
+`<reason>` is `the child assembly is missing`, `the probe report did not parse: <failure>, child exit <code|none>` or
+`the probe run threw <type>`. Each failed attempt also logs a warning with the child's stderr excerpt. Only this check
+ends the process; a child that dies later fails one task, which the queue retries. The Worker never reads a report in
+its own process.
+
+What to do:
+
+1. Check that the file named in the line exists and is readable by the Worker's user. The worker image carries it at
+   `/app/parser/`, and a local build at `parser/` beside the Worker's binary. `EVIDGATE__PARSE__CHILDPATH` overrides
+   the location; unset it unless the layout is not the default one.
+2. If the file is there, read the attempt warnings. `SpawnFailed` means `dotnet` could not be started.
+   `ExitedAbnormally` with a child exit code means the child ran and refused or crashed. `WallClockExceeded` means the
+   host is too slow or out of memory for one start within the wall clock; give the Worker more CPU or memory. The
+   child needs room for its own heap (`EVIDGATE__PARSE__MEMORYLIMITBYTES`) inside the container limit.
+3. To run without reading reports while you fix it, switch reading off (below).
+
+## Switching reading off
+
+Set `EVIDGATE__PARSE__OUTOFPROCESS=false` on **both** the Api and the Worker and restart them. The Api stops writing
+parse rows for new uploads, and the Worker runs no parse child and logs at start:
+
+```
+Uploaded reports are stored and will not be read: EVIDGATE__PARSE__OUTOFPROCESS is false, so this Worker runs no parse child.
+```
+
+Uploads are still accepted and stored. Rows already in the `parse` queue wait until reading is on again, and so does a
+run holding one: before its collection deadline it stays collecting, past the deadline it closes with
+`artifact_missing`, and late events or a reprocess add no revision until the parse ran. Remove the setting to turn it
+back on.
+
+An upload the Api refused (`rejected` in `unread[]`: wrong checksum, size or media type) counts with the switch on or
+off: it keeps `artifact_missing` until a later report of the same execution and attempt is read with a result, which
+cannot happen while reading is off. A refused HTML page does not count, unless it was refused for not being one.
+
+## A run waiting on a report
+
+A reconcile of a run puts itself back (5 s, `awaits_report` in the reconcile line) while one of its reports is still
+being checked or parsed. It stops waiting when the parse ends or the collection deadline passes; past the deadline the
+report is recorded as `artifact_missing` and a later parse writes a new revision. `GET /v1/runs/{r}/reports` lists under
+`unread[]` each report that was not read and why: `pending`, `rejected`, `malformed`, `gave_up` (dead-lettered: see
+`dead-letter.md`; a replay reads it), `skipped` (the parse ended without results, for example the run was already
+closed to evidence) or one of the producer words below. On Linux and macOS only: on a Windows developer host the child
+refuses the CPU limit, so set the switch to `false` there.
+
+## Name the producer
+
+The server picks the parser from the run manifest, `shard_plan.shards[].producer_hint` (for a pytest JUnit report:
+`pytest-junitxml`). Without it, an XML or JSON report is never read: the run lists it as `producer_unknown` and records
+`artifact_missing`, so it cannot pass. An HTML page with no producer word, and a named producer that has no parser (for
+example `playwright`), count as nothing to read. `producer_ambiguous` (shards name different producers),
+`producer_invalid` (not lowercase letters, digits and `-`) and `parser_unavailable` (this Worker has not loaded the
+parser) also count as unread. `evidgate manifests build` does not write the word yet: add it to the manifest before
+`manifests upload`.
 
 ## Cap and slots
 
@@ -20,6 +84,12 @@ Tuning: when the p95 wait alert fires and slots are pinned at the Worker's Slots
 Workers). When one org's backlog delays the others, lower `PERORGCONCURRENCY` or add slots. With `SLOTS` below
 `PERORGCONCURRENCY`, a single Worker never reaches the per-org cap; the cap is reached only when several Workers
 claim at the same time.
+
+Measured with the defaults (one Worker image, one slot, a shared test host, 2026-12-26): a report of 100,000 mapped
+cases (8 MB) held the slot for 55 s, and 20 small reports of three organizations waited 29 to 64 s behind it,
+whichever organization they belonged to; after it they were served in turn. A 5 MB report (61,681 mapped cases) on an
+otherwise idle queue waited 1.7 s and took 35 s. One large report therefore delays other organizations by the length
+of one parse: run more than one slot or Worker where that matters.
 
 ## Fair claim and starvation bound
 
@@ -83,6 +153,11 @@ Worker; they finish or their lease expires and they are reclaimed normally.
   and the artifact is rejected as `parse_timeout`; a child that reports out-of-memory is `parse_oom`; any other death
   or a broken output stream is `parse_crashed`. `artifact_parse` counts them on
   `evidgate_artifact_failure_total` with `stage="parse"`.
+- A child killed from outside (`SIGKILL` or `SIGTERM` the Worker did not send: the kernel's out-of-memory killer, an
+  operator, a dying container) is not a verdict. The task retries with back-off, at most 3 attempts, then
+  dead-letters as `TaskRetryException: parse_child_killed`; the artifact stays `ready` and the run lists the report
+  as `gave_up`. Find why the child was killed (container memory limit first), then replay the task. A file that is
+  too big for the child's own memory limit does not end this way: it is `parse_oom`.
 - A Worker that dies holding a lease leaves the row `active`. After `locked_until` passes, the reclaim moves it back
   to `queued` (or to `dead_letter` at the attempt cap), and it runs again on a free slot.
 - To inspect stuck work:
@@ -112,5 +187,5 @@ Two alert rules in `infra/metrics/alerts.yaml` (data only; nothing pages yet):
   five-minute windows. Check `evidgate_parse_slots_in_use` against `SLOTS` times Workers, and whether one org's
   backlog is holding its cap.
 - `parse-crash-rate-high`: sum of `evidgate_artifact_failure_total` selected by `stage="parse",reason="parse_crashed"`
-  strictly above 10 for two consecutive hourly windows. Check Worker and parser logs for child kill or protocol
+  strictly above 10 for two consecutive hourly windows. Check Worker and parser logs for a crash or protocol
   failure; `parse_oom` is counted separately and does not fire this rule.

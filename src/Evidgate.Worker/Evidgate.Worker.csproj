@@ -31,4 +31,20 @@
     <ProjectReference Include="..\Modules\Evidgate.Modules.Audit\Evidgate.Modules.Audit.csproj" />
     <ProjectReference Include="..\Modules\Evidgate.Modules.Notifications\Evidgate.Modules.Notifications.csproj" />
   </ItemGroup>
+  <!-- The Worker starts the parse child from parser/ beside its own output and refuses to start without it. The
+       image publishes the child there itself (infra/docker/Dockerfile.worker, a RID publish), so this pair is only
+       for a RID-less build: `dotnet run`, `dotnet watch` and local test runs. The child is launched as a process and
+       never referenced as an assembly. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == ''">
+    <ProjectReference Include="..\Evidgate.Parser\Evidgate.Parser.csproj" ReferenceOutputAssembly="false" OutputItemType="ParseChildAssembly" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyParseChild" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+    <PropertyGroup>
+      <ParseChildDirectory>@(ParseChildAssembly->'%(RootDir)%(Directory)')</ParseChildDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <ParseChildFile Include="$(ParseChildDirectory)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ParseChildFile)" DestinationFiles="@(ParseChildFile->'$(OutDir)parser/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
