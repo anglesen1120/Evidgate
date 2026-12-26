@@ -21,6 +21,13 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
         ["generated scripts case"] = ("/v1/projects/{p}/generated-scripts", "case", s => s.Project.ManualRunApprovedCaseId),
         ["tracker bugs q"] = ("/v1/projects/{p}/tracker-bugs", "q", _ => null),
         ["item links manual_test_case_id"] = ("/v1/projects/{p}/tracker-item-links", "manual_test_case_id", s => s.Project.AuthoringManualCaseId),
+        ["item links test_case_id"] = ("/v1/projects/{p}/tracker-item-links", "test_case_id", s => s.Project.CaseIds[0]),
+        ["runs parent_run_id"] = ("/v1/projects/{p}/runs", "parent_run_id", s => s.FileRunId),
+        ["checklist items node_id"] = ("/v1/projects/{p}/authoring/checklist-items", "node_id", s => s.Project.AuthoringChildNodeId),
+        ["checklist items generation_id"] = ("/v1/projects/{p}/authoring/checklist-items", "generation_id", s => s.Project.AuthoringGenerationId),
+        ["manual cases node_id"] = ("/v1/projects/{p}/authoring/manual-cases", "node_id", s => s.Project.AuthoringChildNodeId),
+        ["export node_id"] = ("/v1/projects/{p}/authoring/export", "node_id", s => s.Project.AuthoringChildNodeId),
+        ["tree parent_id"] = ("/v1/projects/{p}/authoring/tree", "parent_id", s => s.Project.AuthoringRootNodeId),
     };
 
     /// <summary>The filter probes by name.</summary>
@@ -72,8 +79,8 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
         using var client = ListsReads.Client(Red, route, home);
         var url = route.Url(home);
 
-        // A route that already carries the member in its address has it replaced, not repeated.
-        var bare = url.Contains($"?{query}=", StringComparison.Ordinal) ? url[..url.IndexOf('?', StringComparison.Ordinal)] : url;
+        // The links route carries one of its two id members in its address; either filter replaces it.
+        var bare = url.Split("?manual_test_case_id=")[0];
         string Address(ListsSide side) => ListsReads.With(bare, query, id(side)?.ToString() ?? side.Tag);
 
         var control = await ListsReads.PagesAsync(Red, client, route, Address(home), _ => { });

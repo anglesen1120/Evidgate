@@ -6,6 +6,13 @@ public partial class RedTeamFixture
 {
     private static async Task SeedListConfigAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
     {
+        await SeedListIntegrationsAsync(db, side, cancellationToken).ConfigureAwait(false);
+        await SeedListPagedRowsAsync(db, side, cancellationToken).ConfigureAwait(false);
+        await SeedListProjectRowsAsync(db, side, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task SeedListIntegrationsAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
+    {
         // The background parts seed a jira_cloud connection; one live connection per provider and project.
         await ExecuteAsync(
             db,
@@ -31,7 +38,10 @@ public partial class RedTeamFixture
             ("member", side.Org.Admin.MembershipId),
             ("tag", side.Tag),
             ("key", side.ExecutionKey(3))).ConfigureAwait(false);
+    }
 
+    private static async Task SeedListPagedRowsAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
+    {
         for (var number = 1; number <= 2; number++)
         {
             await ExecuteAsync(
@@ -72,7 +82,10 @@ public partial class RedTeamFixture
                 ("number", number),
                 ("key", side.ExecutionKey(number))).ConfigureAwait(false);
         }
+    }
 
+    private static async Task SeedListProjectRowsAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
+    {
         await ExecuteAsync(
             db,
             """

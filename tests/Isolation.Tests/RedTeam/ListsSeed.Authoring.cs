@@ -5,8 +5,7 @@ namespace Isolation.Tests.RedTeam;
 
 public partial class RedTeamFixture
 {
-    // The world seeds one row of each of these per project; a second gives the lists a cursor.
-    private async Task SeedListAuthoringAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
+    private static async Task SeedListChangesAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
     {
         for (var number = 1; number <= 2; number++)
         {
@@ -27,7 +26,12 @@ public partial class RedTeamFixture
                 ("body", $"{side.Tag} change {number}"),
                 ("member", side.Org.Admin.MembershipId)).ConfigureAwait(false);
         }
+    }
 
+    // The world seeds one row of each of these per project; a second gives the lists a cursor.
+    private async Task SeedListAuthoringAsync(NpgsqlConnection db, ListsSide side, CancellationToken cancellationToken)
+    {
+        await SeedListChangesAsync(db, side, cancellationToken).ConfigureAwait(false);
         await ExecuteAsync(
             db,
             """

@@ -20,6 +20,7 @@ public partial class RedTeamFixture
             await SeedListRunsAsync(db, side, cancellationToken).ConfigureAwait(false);
             await SeedListConfigAsync(db, side, cancellationToken).ConfigureAwait(false);
             await SeedListAuthoringAsync(db, side, cancellationToken).ConfigureAwait(false);
+            await SeedListFilterTargetsAsync(db, side, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (var side in (ListsSide[])[ListsHome, ListsVictim])
