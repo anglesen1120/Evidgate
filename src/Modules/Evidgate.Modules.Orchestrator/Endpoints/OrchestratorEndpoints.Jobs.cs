@@ -31,6 +31,7 @@ public static partial class OrchestratorEndpoints
 
         group.MapPost("/jobs/{j}/heartbeat", HeartbeatJobAsync)
             .AllowAgent()
+            .AllowHostedJob()
             .WithJsonBodyLimit()
             .Accepts<JobHeartbeatRequest>("application/json")
             .WithTags("jobs")

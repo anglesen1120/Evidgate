@@ -171,7 +171,7 @@ internal sealed partial class IngestEventBatchHandler(
         IReadOnlyList<ParsedEvent> Events,
         Guid OrgId,
         IReadOnlySet<string> DistinctKeys,
-        Guid? IdentityId,
+        JobHolder? Holder,
         AgentJob? Job,
         RunEventScope Scope,
         bool AfterCancel,
@@ -306,8 +306,8 @@ internal sealed partial class IngestEventBatchHandler(
         Guid orgId,
         CancellationToken cancellationToken)
     {
-        var identityId = AgentCaller.IdentityId(principal);
-        var job = await ResolveJobAsync(command, identityId, events, cancellationToken).ConfigureAwait(false);
+        var holder = JobHolder.From(principal);
+        var job = await ResolveJobAsync(command, holder, events, cancellationToken).ConfigureAwait(false);
         if (!job.IsSuccess)
         {
             return Result.Failure<PreparedBatch>(job.Error!);
@@ -327,7 +327,7 @@ internal sealed partial class IngestEventBatchHandler(
         }
 
         return Result.Success(new PreparedBatch(
-            command, principal, events, orgId, distinctKeys, identityId, job.Value,
+            command, principal, events, orgId, distinctKeys, holder, job.Value,
             admitted.Value.Scope, admitted.Value.AfterCancel, admitted.Value.Late));
     }
 

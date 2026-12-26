@@ -139,7 +139,7 @@ internal sealed class CompleteArtifactUploadHandler(
                 command.Verdict,
                 ArtifactCompletionRow.RunBound,
                 command.CredentialId,
-                AgentIdentityId: AgentCaller.IdentityId(principals.Current)),
+                Holder: JobHolder.From(principals.Current)),
             cancellationToken).ConfigureAwait(false);
 
         if (commit.Result.IsSuccess)
