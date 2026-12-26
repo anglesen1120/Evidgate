@@ -63,7 +63,8 @@ public sealed partial class ReconcileRunTests
     {
         await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
         await using var world = await StartWithQueueAsync(attemptsSkip: 1, database: owned.Name);
-        await StartFrozenUnevaluatedRunAsync(world);
+        await StartIncompleteRunAsync(world);
+        await DropFreezeTriggersAsync(world);
         await SeedEvaluationAsync(world, world.RunId);
         await using var host = await OperatorReevaluationHost.StartAsync(_fixture, owned.Name);
 

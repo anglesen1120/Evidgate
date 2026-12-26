@@ -17,6 +17,19 @@ public static class RunAdmissionPolicy
     public const string RunClosed = "run_closed";
 
     /// <summary>
+    /// True for a file (alias <c>a</c>) requested after the late window of its finished run (alias <c>ru</c>) had ended;
+    /// such a file enters no evidence revision. A file requested before the run finished is never late, even when the
+    /// finish came after the deadline plus the window. An unfinished run answers false.
+    /// </summary>
+    public const string RequestedAfterLateWindowSql = """
+        coalesce(a.created_at > case ru.state
+            when 'incomplete' then greatest(
+                ru.collection_deadline_at + make_interval(mins => ru.late_window_minutes), ru.completed_at)
+            when 'complete' then ru.completed_at + make_interval(mins => ru.late_window_minutes)
+        end, false)
+        """;
+
+    /// <summary>
     /// The one late-window predicate every admission read composes into its statement, over the run alias <c>r</c>:
     /// an <c>incomplete</c> run until its collection deadline plus the window, a <c>complete</c> run until its own
     /// completion instant plus the window, and no other state ever. Null-safe: a missing instant answers false.

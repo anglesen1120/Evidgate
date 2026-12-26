@@ -11,7 +11,6 @@ using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Endpoints;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
-using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -90,12 +89,6 @@ internal sealed class ArtifactCompletionWriter(
     /// between cannot commit <c>ready</c> bytes and outbox rows.
     /// </summary>
     private const string ProjectStatusSql = "select status from public.project where id = @project_id";
-
-    /// <summary>False for a finished run past its late window, which takes no new revision from a file or an event.</summary>
-    private const string RunTakesEvidenceSql =
-        "select r.state not in ('complete', 'incomplete') or "
-        + RunAdmissionPolicy.LateWindowOpenSql
-        + " from public.run r where r.org_id = @org_id and r.id = @run_id";
 
     /// <summary>The planned shard of one execution key of a run; no row means the key is not planned.</summary>
     private const string PlannedShardSql =
@@ -424,10 +417,7 @@ internal sealed class ArtifactCompletionWriter(
 
             await EnqueueReportParseAsync(artifact, cancellationToken).ConfigureAwait(false);
         }
-        else if (artifact.RunId is { } runId
-            && await db.ScalarAsync<bool>(
-                    RunTakesEvidenceSql, new { org_id = artifact.OrgId, run_id = runId }, cancellationToken)
-                .ConfigureAwait(false))
+        else if (artifact.RunId is { } runId)
         {
             // Without a parse task to send it later, this commit is the only moment a decided run hears of the file.
             await LateArtifactTrigger.EnqueueAsync(outbox, runId, artifact.Id, withdrawn: false, cancellationToken)
