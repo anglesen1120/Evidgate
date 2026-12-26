@@ -23,15 +23,51 @@ the code does.
    `Idempotency-Key` equal to the fingerprint of the script identity. When
    registration fails the file stays on disk, the command exits 3 with the
    server's error code, and nothing is retried.
+6. Page evidence, when the server allows it, is uploaded under the registered
+   script (next section). A failed upload changes neither the script nor the
+   exit code.
 
-## No page evidence is uploaded
+## What page evidence is uploaded
 
-Nothing observed during exploration leaves the machine: no screenshot, DOM
-snapshot, element text, cookie, storage state or page URL path. The only body sent
-to the server is the generated spec text, its content hash and one binding record
-per step (`script-step-binding.v1.json`), plus counts the server derives itself.
-The `--seed` file is read locally, never uploaded, logged or embedded in the spec.
-Human output prints ids, counts and the file path; `--json` adds nothing else.
+A reviewer sees what the generator saw: for every distinct page state a step was
+bound on, one masked outline (`a11y_snapshot`) with the step numbers, and, where
+the project asks for it, a screenshot. Nothing else observed during exploration
+leaves the machine: no DOM snapshot (`dom_snapshot` is not captured), cookie,
+storage state, header or page address. Besides these files the server receives the
+spec text, its content hash and one binding record per step
+(`script-step-binding.v1.json`). The `--seed` file is read locally, never
+uploaded, logged or embedded in the spec. Output prints ids, counts, closed
+reasons and the file path.
+
+**The server decides.** The generation context carries a closed `capture` object;
+a server that sends none gets nothing. The CLI reads no project policy itself.
+
+- **Outline.** Taken after the step's pre-action check, before its action, with
+  the same builder and masker the Playwright adapter uses. It holds roles, a few
+  states and names: no field value, address or free text. A name is also left out
+  when it repeats a value the run typed, a query value of an open frame, a cookie
+  value or a field's value, and secret-shaped text is redacted. On a page with
+  frames the document says `element` scope.
+- **Screenshot.** Only when the project has **its own** capture row enabling
+  `screenshot` (the kind's default does not count), at most 10 per run, with
+  every form field covered by Playwright's `mask`. The server refuses a
+  screenshot upload without that row.
+- **What the masking does not catch.** A secret the page shows that has no
+  recognisable shape and was never typed or stored by the run; a hidden input's
+  value repeated in another element's name; a field whose value equals its own
+  label (the label is kept); typed content in a `contenteditable` element that
+  has no `textbox` role. A screenshot covers fields only: every other pixel of the
+  page, personal data included, is in the picture, and the secret scan reads the
+  file's bytes, so it finds nothing drawn in it.
+- **Access.** Both kinds are stored as `sensitive`. A file is served only after
+  completion and secret scan, only through `download-url`, and only with
+  `artifact:read_sensitive`; the list (`authoring:read`) shows such a caller no
+  way to open it. A script keeps at most 20 files; storage quota, retention,
+  deletion and the orphan sweeps treat them like any artifact.
+- **Failure.** Capture that fails or does not fit its small share of the session
+  counts as `capture_unavailable` for that page. An upload that is refused, over
+  quota, over the file limit or too slow is counted under a closed reason. The
+  script stays registered and the command exits 0.
 
 ## The destructive-word rule
 
@@ -127,7 +163,9 @@ Before the spec is written or registered, `@evidgate/healing-validator` parses i
 as `skip`/`fixme`, `force: true`, swallowed errors, mocked responses, disabled
 network checks and unbounded retry. A refusal writes and sends nothing. This
 checks the text on the caller's machine only: the server does not lint, and a
-client that skips this step can register any text it likes.
+client that skips this step can register any text it likes. The same holds for
+page evidence: the server checks a file's size, checksum, type and owner and scans
+it, but it cannot prove the client masked it.
 
 The rule grammar the binder uses to classify a step's action and expected text
 lives in `packages/cli/src/generate/stepTokens.ts` and
