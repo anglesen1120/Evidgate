@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { access, mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,6 +150,7 @@ async function generate(run, caseId) {
     EVIDGATE_CACHE_DIR: join(run.work, 'cache'),
   };
   const outDir = join(run.work, caseId);
+  await mkdir(outDir, { recursive: true });
   const result = await runCli(
     ['generate', '--case', caseId, '--env', ENVIRONMENT, '--out', outDir, '--json'],
     env,
