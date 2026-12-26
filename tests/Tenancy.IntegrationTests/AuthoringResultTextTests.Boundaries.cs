@@ -129,8 +129,6 @@ public sealed partial class AuthoringResultTextTests
                     $"select has_table_privilege('{role}', 'public.authoring_result_text', '{privilege}')"))
                     .ShouldBeFalse($"{role} holds no {privilege} on stored result text");
             }
-
-            (await RefusalAsRoleAsync(owner, role, update)).ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
         }
 
         (await Fixture.ScalarAsync<bool>(world.Run.Database,
@@ -141,6 +139,9 @@ public sealed partial class AuthoringResultTextTests
                 $"select has_table_privilege('evidgate_app', 'public.authoring_result_text', '{privilege}')"))
                 .ShouldBeFalse();
         }
+
+        // The owner is stopped by the guard, not by a privilege.
+        (await RefusalOfAsync(owner, world, update)).SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
 
         // A result run is a stored answer, not a draft: accepting it is refused by the table itself.
         var accept = $"""
@@ -242,32 +243,16 @@ public sealed partial class AuthoringResultTextTests
     private static Task<ApiAnswer> PostWithKeyAsync(ResultWorld world, object body, string key) =>
         world.Run.Client.SendAsync(HttpMethod.Post, world.Url, world.Run.As(world.Run.Admin), body, key);
 
-    private static string ErrorJson(ApiAnswer answer) =>
-        answer.Body.GetProperty("error").GetRawText();
+    // The request id is the one member two equal refusals do not share.
+    private static string ErrorJson(ApiAnswer answer)
+    {
+        var error = answer.Body.GetProperty("error");
+        var details = error.TryGetProperty("details", out var listed) ? listed.GetRawText() : string.Empty;
+        return $"{error.GetProperty("code").GetString()}|{error.GetProperty("message").GetString()}|{details}";
+    }
 
     private static string DetailPath(ApiAnswer answer) =>
         answer.Body.GetProperty("error").GetProperty("details")[0].GetProperty("path").GetString()!;
-
-    private static async Task<string?> RefusalAsRoleAsync(string connectionString, string role, string sql)
-    {
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(Token);
-        await using (var setRole = new NpgsqlCommand($"set role {role}", connection))
-        {
-            await setRole.ExecuteNonQueryAsync(Token);
-        }
-
-        await using var command = new NpgsqlCommand(sql, connection);
-        try
-        {
-            await command.ExecuteNonQueryAsync(Token);
-            return null;
-        }
-        catch (PostgresException error)
-        {
-            return error.SqlState;
-        }
-    }
 
     private static async Task<Guid> SeedForeignFailedRunAsync(ResultWorld world)
     {

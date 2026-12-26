@@ -216,8 +216,12 @@ public sealed partial class AuthoringResultTextTests
         var secret = string.Concat("hunter2", "hunter2");
         var longTitle = new string('t', 250);
         await SetTitleAsync(world, world.Web, FailedCase, longTitle);
+        // A secret assignment is masked to its separator, so the text after it is what meets the cap.
         await ResultRunSeed.ErrorAsync(
-            world.Run, world.Web, TimedOutCase, $"password={secret} " + new string('ữ', 1200));
+            world.Run,
+            world.Web,
+            TimedOutCase,
+            new string('ữ', 980) + $" password={secret};" + new string('ữ', 100));
         await ReleaseReportSeed.AddRevisionAsync(world.Run, world.Web.RunId);
 
         var id = await GenerateAsync(world, "failure_triage");
@@ -258,7 +262,7 @@ public sealed partial class AuthoringResultTextTests
             ],
             DateTimeOffset.UtcNow);
 
-        var id = await GenerateAsync(world, "release_summary");
+        var id = await CreateAndRunAsync(world, SummaryBody(release));
 
         var detail = (await GetAsync(world, id)).Body;
         detail.GetProperty("state").GetString().ShouldBe("succeeded", detail.GetRawText());
