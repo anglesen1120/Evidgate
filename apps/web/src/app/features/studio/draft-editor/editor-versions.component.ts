@@ -33,7 +33,7 @@ import { editorCopy } from './editor-copy';
         </ul>
         <p class="m-0 text-sm text-muted-foreground">{{ c.separate }}</p>
         <div class="grid gap-2">
-          <h3 class="m-0 text-base font-semibold">{{ c.steps }}</h3>
+          <h3 class="eg-type-subsection-title">{{ c.steps }}</h3>
           <p class="m-0 text-sm">{{ c.stepHint }}</p>
           <ol class="m-0 grid list-decimal gap-1 ps-6">
             @for (step of model().discountSteps; track step.number) {

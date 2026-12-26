@@ -39,11 +39,8 @@ import { TrackerWriteStore } from './tracker-write.store';
   host: { class: 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-5)' },
   template: `
     <header class="flex min-w-0 items-start gap-(--eg-space-4)">
-      <span
-        aria-hidden="true"
-        class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-      >
-        <app-shell-icon [name]="'plug'" class="size-(--eg-space-6)" />
+      <span aria-hidden="true" class="eg-title-icon">
+        <app-shell-icon [name]="'plug'" />
       </span>
       <app-page-header class="min-w-0" [title]="copy.title" [description]="copy.description" />
     </header>

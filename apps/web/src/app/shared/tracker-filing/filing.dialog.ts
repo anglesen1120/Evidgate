@@ -74,7 +74,7 @@ export function openFilingDialog(
   return ref;
 }
 
-const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50';
+const BUTTON_CLASS = 'aria-disabled:opacity-50';
 
 @Component({
   selector: 'app-filing-dialog',
@@ -112,7 +112,7 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
             type="button"
             data-filing-connection
             [variant]="'outline'"
-            class="w-full max-md:min-h-(--eg-control-touch)"
+            class="w-full"
             (click)="store.choose(connection.id)"
           >
             {{ fileIn(connection) }}
@@ -149,7 +149,8 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
                 <a
                   hlmBtn
                   [variant]="'link'"
-                  class="h-auto max-w-full justify-self-start p-0 whitespace-normal"
+                  size="content"
+                  class="max-w-full justify-self-start p-0 whitespace-normal"
                   data-filing-issue-link
                   target="_blank"
                   [rel]="'noopener noreferrer'"
@@ -167,7 +168,8 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
                 <a
                   hlmBtn
                   [variant]="'link'"
-                  class="h-auto justify-self-start p-0"
+                  size="content"
+                  class="justify-self-start p-0"
                   data-filing-integrations
                   [routerLink]="link"
                   (click)="close()"

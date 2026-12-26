@@ -21,7 +21,6 @@
           type="button"
           hlmBtn
           [variant]="'outline'"
-          [size]="'sm'"
           class="short-action"
           [attr.aria-disabled]="store.checking() || null"
           (click)="store.check()"
@@ -106,7 +105,6 @@
                 type="button"
                 hlmBtn
                 [variant]="'outline'"
-                [size]="'sm'"
                 class="short-action"
                 [attr.aria-label]="store.busyId() === row.id ? null : action.label"
                 [disabled]="store.busyId() !== null"

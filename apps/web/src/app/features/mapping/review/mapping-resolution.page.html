@@ -1,14 +1,7 @@
 @let vm = viewModel();
 <header class="mb-5 flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-(--eg-control-touch) shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-    ><hlm-icon name="lucideActivity" class="size-5"
-  /></span>
-  <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-[length:calc(var(--eg-text-md)*1.5)]"
-    [title]="copy.title"
-    [description]="subtitle()"
-  >
+  <span class="eg-title-icon"><hlm-icon name="lucideActivity" /></span>
+  <app-page-header class="min-w-0 flex-1" [title]="copy.title" [description]="subtitle()">
     <div appPageHeaderActions>
       @if (visibleQueue() && selected() && !imported() && catalog(); as path) {
         <a hlmBtn [variant]="'outline'" [routerLink]="path">
@@ -153,7 +146,7 @@
         </div>
       }
     </dl>
-    <h3 class="font-semibold">{{ copy.provenance }}</h3>
+    <h3 class="eg-type-subsection-title">{{ copy.provenance }}</h3>
     <dl class="grid gap-4 text-sm sm:grid-cols-2">
       @for (
         fact of [
@@ -182,7 +175,7 @@
   >
     @for (metric of metrics(); track metric.key) {
       <article class="grid min-w-0 content-start gap-1 bg-card p-4">
-        <h2 class="mb-2 flex items-center gap-2 text-sm font-semibold wrap-normal break-normal">
+        <h2 class="eg-type-subsection-title flex items-center gap-2 pb-2 wrap-normal break-normal">
           <span
             class="grid size-7 shrink-0 place-items-center rounded-md"
             [class]="
@@ -193,7 +186,7 @@
             ><hlm-icon [name]="metric.icon" class="size-4" /></span
           >{{ metric.label }}
         </h2>
-        <p class="font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums">
+        <p class="font-(family-name:--eg-font-display) text-xl font-bold tabular-nums">
           <bdi>{{ display('' + metric.value) }}</bdi>
         </p>
         <p class="text-xs text-muted-foreground">
@@ -209,14 +202,13 @@
         <div
           role="group"
           [attr.aria-label]="copy.state"
-          class="flex min-w-0 flex-nowrap gap-2 overflow-x-auto p-1"
+          class="flex min-w-0 flex-wrap gap-(--eg-space-3) p-1"
         >
           @for (item of filters; track item.key) {
             <button
               hlmBtn
               type="button"
               [variant]="'ghost'"
-              [size]="'sm'"
               class="shrink-0 whitespace-nowrap aria-pressed:bg-(--eg-accent-soft) aria-pressed:text-(--eg-accent)"
               [attr.data-mapping-filter]="item.key"
               [attr.aria-pressed]="filter() === item.key"

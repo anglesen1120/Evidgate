@@ -19,7 +19,7 @@
           entry.evaluation?.status === 'missing' || stale(entry) !== null
         "
       >
-        <h3 class="eg-type-body m-0 font-semibold">
+        <h3 class="eg-type-subsection-title">
           <bdi>{{ escape(entry.componentKey) }}</bdi>
           @if (entry.evaluation?.status === 'evaluated' && stale(entry); as state) {
             — {{ stateWords[state].label }}
@@ -42,7 +42,8 @@
           <a
             hlmBtn
             [variant]="'link'"
-            class="h-auto flex-wrap justify-start gap-x-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+            size="content"
+            class="flex-wrap justify-start gap-x-1 p-0 whitespace-normal underline"
             [routerLink]="['../../runs', runId]"
             [queryParams]="runQuery(entry, runId)"
             [appReleaseReturnFocus]="
@@ -67,7 +68,7 @@
     @if (view().decision?.manualInputs; as inputs) {
       @if (inputs.length > 0) {
         <div class="grid min-w-0 gap-2" data-manual-evidence>
-          <h3 class="eg-type-body m-0 font-semibold">{{ copy.manual }}</h3>
+          <h3 class="eg-type-subsection-title">{{ copy.manual }}</h3>
           <ul class="m-0 grid list-none gap-2 p-0 text-sm">
             @for (manual of inputs; track manual.revisionId) {
               <li class="min-w-0">

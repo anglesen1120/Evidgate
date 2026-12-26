@@ -38,25 +38,14 @@ describe('CopyValueButtonComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps the compact Helm button size by default', () => {
-    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      'button',
-    )!;
-    expect(fixture.componentInstance.size()).toBe('sm');
-    expect(button.classList.contains('spartan-button-size-sm')).toBe(true);
-    expect(button.getAttribute('data-copy-size')).toBe('sm');
-  });
-
-  it('uses the large Helm size with a 44px token minimum on both target dimensions', () => {
-    fixture.componentRef.setInput('size', 'lg');
+  it.each(['sm', 'lg'] as const)('renders the one shared button size for size %s', (size) => {
+    fixture.componentRef.setInput('size', size);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       'button',
     )!;
-    expect(button.classList.contains('spartan-button-size-lg')).toBe(true);
-    expect(button.getAttribute('data-copy-size')).toBe('lg');
-    expect(getComputedStyle(button).minBlockSize).toBe('var(--eg-control-touch)');
-    expect(getComputedStyle(button).minInlineSize).toBe('var(--eg-control-touch)');
+    expect(button.classList.contains('spartan-button-size-default')).toBe(true);
+    expect(button.getAttribute('data-copy-size')).toBe(size);
   });
 
   it('keeps an icon action named, hinted and focusable while announcing its result', async () => {
@@ -69,8 +58,7 @@ describe('CopyValueButtonComponent', () => {
     expect(button.title).toBe('Copy Policy hash');
     expect(button.tabIndex).toBe(0);
     expect(button.classList.contains('spartan-button')).toBe(true);
-    expect(getComputedStyle(button).minBlockSize).toBe('var(--eg-control-sm)');
-    expect(getComputedStyle(button).inlineSize).toBe('var(--eg-control-sm)');
+    expect(button.classList.contains('spartan-button-size-icon')).toBe(true);
     expect(root.classList.contains('icon-only')).toBe(true);
     expect(root.querySelector('hlm-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(icon.name()).toBe('lucideCopy');
@@ -80,15 +68,14 @@ describe('CopyValueButtonComponent', () => {
     expect(icon.name()).toBe('lucideCheck');
   });
 
-  it('keeps the large minimum target and a visible error icon in icon-only mode', async () => {
+  it('keeps the icon size and a visible error icon in icon-only mode', async () => {
     fixture.componentRef.setInput('iconOnly', true);
     fixture.componentRef.setInput('size', 'lg');
     writeText.mockRejectedValueOnce(new Error('Denied'));
     await harness.copy();
     const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
     const icon = fixture.debugElement.query(By.directive(HlmIcon)).componentInstance as HlmIcon;
-    expect(getComputedStyle(button).minBlockSize).toBe('var(--eg-control-touch)');
-    expect(getComputedStyle(button).minInlineSize).toBe('var(--eg-control-touch)');
+    expect(button.classList.contains('spartan-button-size-icon')).toBe(true);
     expect(icon.name()).toBe('lucideOctagonX');
     expect(button.title).toBe('Copy Policy hash');
     expect(await harness.result()).toContain('Could not copy Policy hash.');

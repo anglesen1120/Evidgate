@@ -92,7 +92,6 @@
                   type="button"
                   hlmBtn
                   [variant]="'outline'"
-                  [size]="'sm'"
                   class="short-action"
                   [attr.aria-label]="viewLabel(item.seq)"
                   (click)="view(item, $event)"
@@ -116,7 +115,6 @@
       type="button"
       hlmBtn
       [variant]="'outline'"
-      [size]="'sm'"
       [attr.aria-busy]="store().history.loading()"
       [attr.aria-disabled]="store().history.loading() || store().history.nextCursor() === null"
       (click)="store().history.older()"
@@ -135,7 +133,6 @@
         type="button"
         hlmBtn
         [variant]="'link'"
-        class="px-0"
         (click)="store().history.reload()"
         i18n="@@console.state.try-again"
       >

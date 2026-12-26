@@ -219,7 +219,7 @@ describe('RetryAfterComponent', () => {
 
   it('lets the waiting recovery label reflow and grow without changing eligibility', () => {
     const { button, root } = render(30, false);
-    for (const token of ['h-auto', 'max-w-full', 'whitespace-normal']) {
+    for (const token of ['max-w-full', 'whitespace-normal']) {
       expect(button.classList.contains(token)).toBe(true);
     }
     expect(button.disabled).toBe(true);

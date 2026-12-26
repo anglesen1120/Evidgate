@@ -70,7 +70,6 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-
             [variant]="'outline'"
             type="button"
             data-api-revoke-cancel
-            class="max-md:min-h-(--eg-control-touch)"
             [disabled]="store.revoking()"
             (click)="close()"
           >
@@ -81,7 +80,6 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-
             [variant]="'destructive'"
             type="button"
             data-api-revoke-submit
-            class="max-md:min-h-(--eg-control-touch)"
             [disabled]="
               store.revoking() ||
               !viewport.canMutateFor('revoke-api-token') ||

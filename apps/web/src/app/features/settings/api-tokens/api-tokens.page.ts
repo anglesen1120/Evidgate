@@ -64,10 +64,8 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
   host: { class: 'block min-w-0 text-sm text-foreground wrap-anywhere' },
   template: `
     <header class="flex min-w-0 items-start gap-3">
-      <span
-        class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-      >
-        <app-shell-icon [name]="'shield-check'" class="size-6" />
+      <span class="eg-title-icon">
+        <app-shell-icon [name]="'shield-check'" />
       </span>
       <app-section-header
         class="min-w-0 grow"

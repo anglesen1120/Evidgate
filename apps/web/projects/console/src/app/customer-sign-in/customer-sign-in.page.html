@@ -11,7 +11,7 @@
   <section class="grid gap-(--eg-space-4)" aria-labelledby="sign-in-oidc-title">
     <h2
       id="sign-in-oidc-title"
-      class="m-0 text-lg font-semibold"
+      class="eg-type-section-title"
       i18n="@@console.sign-in-settings.oidc"
     >
       OpenID Connect sign-in
@@ -27,7 +27,7 @@
   <section class="grid gap-(--eg-space-4)" aria-labelledby="sign-in-magic-link-title">
     <h2
       id="sign-in-magic-link-title"
-      class="m-0 text-lg font-semibold"
+      class="eg-type-section-title"
       i18n="@@console.magic-link.context"
     >
       Email sign-in link default
@@ -35,7 +35,7 @@
     <ops-group-card [store]="magicLink" (back)="leave()" />
   </section>
   <section class="grid gap-(--eg-space-4)" aria-labelledby="sign-in-mail-title">
-    <h2 id="sign-in-mail-title" class="m-0 text-lg font-semibold" i18n="@@console.mail.title">
+    <h2 id="sign-in-mail-title" class="eg-type-section-title" i18n="@@console.mail.title">
       Outgoing mail
     </h2>
     <div
@@ -52,7 +52,7 @@
     class="grid gap-(--eg-space-4)"
     [attr.aria-labelledby]="'sign-in-revisions-' + store.group.anchor"
   >
-    <h2 class="m-0 text-lg font-semibold" [id]="'sign-in-revisions-' + store.group.anchor">
+    <h2 class="eg-type-section-title" [id]="'sign-in-revisions-' + store.group.anchor">
       {{ revisionsTitle(store.group.title) }}
     </h2>
     <ops-revision-facts [view]="current.view" [headingLevel]="3" />

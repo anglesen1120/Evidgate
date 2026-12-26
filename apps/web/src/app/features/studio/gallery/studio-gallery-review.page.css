@@ -42,7 +42,6 @@
   flex: 0 0 auto;
   justify-items: start;
   gap: var(--eg-space-2);
-  block-size: auto;
   padding: var(--eg-space-3) var(--eg-space-4);
 }
 .source + .source {
@@ -60,8 +59,8 @@
   white-space: nowrap;
 }
 .source strong {
-  font-size: var(--eg-text-2xl);
-  line-height: var(--eg-leading-2xl);
+  font-size: var(--eg-text-xl);
+  line-height: var(--eg-leading-xl);
   font-variant-numeric: tabular-nums;
 }
 footer {
@@ -78,7 +77,7 @@ footer {
   }
 }
 @media (pointer: coarse) {
-  :is(button, input) {
+  input {
     min-height: var(--eg-control-touch);
   }
 }

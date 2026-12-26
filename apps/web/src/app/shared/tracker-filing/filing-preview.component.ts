@@ -14,13 +14,13 @@ import { FILING_COPY, FILING_PROVIDER_NAMES, previewLead } from './filing.copy';
   template: `
     <p class="m-0">{{ lead() }}</p>
     <section class="grid min-w-0 gap-(--eg-space-2)">
-      <h3 class="m-0 text-sm text-muted-foreground">{{ copy.titleHeading }}</h3>
+      <h3 class="eg-type-subsection-title text-muted-foreground">{{ copy.titleHeading }}</h3>
       <p class="m-0 whitespace-pre-wrap wrap-anywhere" data-filing-title>
         <bdi dir="auto">{{ shown().title }}</bdi>
       </p>
     </section>
     <section class="grid min-w-0 gap-(--eg-space-2)">
-      <h3 class="m-0 text-sm text-muted-foreground">{{ copy.descriptionHeading }}</h3>
+      <h3 class="eg-type-subsection-title text-muted-foreground">{{ copy.descriptionHeading }}</h3>
       <div
         class="grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border bg-(--eg-surface-raised) p-(--eg-space-4)"
         data-filing-description
@@ -28,7 +28,7 @@ import { FILING_COPY, FILING_PROVIDER_NAMES, previewLead } from './filing.copy';
         @if (shown().blocks; as blocks) {
           @for (block of blocks; track $index) {
             @if (block.kind === 'heading') {
-              <h4 class="m-0 text-base font-semibold whitespace-pre-wrap wrap-anywhere">
+              <h4 class="eg-type-subsection-title whitespace-pre-wrap wrap-anywhere">
                 <bdi dir="auto">{{ block.text }}</bdi>
               </h4>
             } @else {
@@ -45,7 +45,7 @@ import { FILING_COPY, FILING_PROVIDER_NAMES, previewLead } from './filing.copy';
       </div>
     </section>
     <section class="grid min-w-0 gap-(--eg-space-2)">
-      <h3 class="m-0 text-sm text-muted-foreground">{{ copy.linkHeading }}</h3>
+      <h3 class="eg-type-subsection-title text-muted-foreground">{{ copy.linkHeading }}</h3>
       <p class="m-0 font-mono wrap-anywhere" data-filing-link>
         <bdi dir="auto">{{ shown().link }}</bdi>
       </p>

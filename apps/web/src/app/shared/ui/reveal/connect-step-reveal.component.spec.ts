@@ -249,7 +249,6 @@ describe('ConnectStepRevealComponent', () => {
         fixture.componentRef.setInput('value', 'test-once-' + 'x'.repeat(4096));
         await fixture.whenStable();
         for (const button of root.querySelectorAll('button')) {
-          expect(button.classList).toContain('h-auto');
           expect(button.classList).toContain('min-w-0');
           expect(button.classList).toContain('whitespace-normal');
           expect(button.classList).toContain('wrap-anywhere');

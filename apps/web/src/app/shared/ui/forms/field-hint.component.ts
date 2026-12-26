@@ -30,8 +30,8 @@ import { openFullValuePopover } from '@evidgate/ui/utils';
         hlmBtn
         type="button"
         [variant]="'ghost'"
-        [size]="'icon-sm'"
-        class="shrink-0 text-muted-foreground pointer-coarse:size-(--eg-control-touch)"
+        size="content"
+        class="size-(--eg-control-sm) shrink-0 p-0 text-muted-foreground"
         [attr.aria-label]="name()"
         [attr.aria-controls]="descriptionId()"
         [attr.aria-describedby]="descriptionId()"

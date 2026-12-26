@@ -46,6 +46,8 @@ export interface QualityOverviewViewModel {
     readonly icon: 'lucideActivity' | 'lucideClock' | 'lucideInfo';
     readonly title: string;
     readonly value: string;
+    /** The value says why there is no number, so it is not set as a figure. */
+    readonly words?: boolean;
     readonly description: string;
   }[];
   readonly days: readonly QualityDayViewModel[];

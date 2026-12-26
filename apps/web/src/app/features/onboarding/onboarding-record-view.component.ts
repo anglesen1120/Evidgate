@@ -127,17 +127,11 @@ export class OnboardingRecordButtonComponent {
             <p class="m-0 text-xs text-muted-foreground">{{ copy.readOnly }}</p>
           </header>
           <div class="min-w-0 wrap-anywhere [&_dt]:text-muted-foreground [&_dd]:m-0">
-            <h3 class="mb-(--eg-space-4) text-sm font-semibold">{{ copy.summary }}</h3>
+            <h3 class="eg-type-subsection-title mb-(--eg-space-4)">{{ copy.summary }}</h3>
             <ng-container [ngTemplateOutlet]="record.details" />
           </div>
           <footer hlmDialogFooter>
-            <button
-              hlmBtn
-              hlmDialogClose
-              type="button"
-              [variant]="'outline'"
-              class="pointer-coarse:min-h-(--eg-control-touch)"
-            >
+            <button hlmBtn hlmDialogClose type="button" [variant]="'outline'">
               {{ close }}
             </button>
           </footer>

@@ -37,7 +37,7 @@ import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
 // stays a table from 1280px up.
 /** Ten 12px mono glyphs of preview (ids differ at the tail) beside its two buttons. */
 const IDENTIFIER_WIDTH: DataTableColumnWidth = {
-  min: 'calc(var(--eg-text-xs) * 6.25 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)',
+  min: 'calc(var(--eg-text-xs) * 6.25 + var(--eg-control-md) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)',
   preferred: 'auto',
   max: 'calc(28ch + var(--eg-space-4) * 2)',
 };
@@ -262,7 +262,8 @@ const DETAILS_WIDTH: DataTableColumnWidth = {
                   hlmBtn
                   [variant]="'ghost'"
                   type="button"
-                  class="support-access h-auto max-w-full whitespace-normal p-0"
+                  size="content"
+                  class="support-access max-w-full whitespace-normal p-0"
                   [hlmTooltip]="supportDescription(access.grantId)"
                   [position]="'top'"
                 >

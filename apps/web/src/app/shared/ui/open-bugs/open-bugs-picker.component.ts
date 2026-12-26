@@ -50,7 +50,7 @@ const ROW_LIMIT = 200;
       data-bug-picker
       [attr.aria-labelledby]="titleId"
     >
-      <h4 class="m-0 text-sm font-semibold" [id]="titleId" [attr.aria-level]="headingLevel()">
+      <h4 class="eg-type-subsection-title" [id]="titleId" [attr.aria-level]="headingLevel()">
         {{ copy.pickerTitle }}
       </h4>
       <div class="flex min-w-0 flex-col gap-(--eg-space-1)">
@@ -115,9 +115,7 @@ const ROW_LIMIT = 200;
                       hlmBtn
                       type="button"
                       data-choose
-                      class="pointer-coarse:min-h-(--eg-control-touch)"
                       [variant]="'outline'"
-                      [size]="'sm'"
                       [attr.aria-label]="row.name"
                       [attr.aria-disabled]="linking() !== null"
                       [attr.aria-busy]="linking() === row.bug.tracker_item_id"
@@ -139,9 +137,8 @@ const ROW_LIMIT = 200;
                 hlmBtn
                 type="button"
                 data-load-more
-                class="self-start pointer-coarse:min-h-(--eg-control-touch)"
+                class="self-start"
                 [variant]="'outline'"
-                [size]="'sm'"
                 [attr.aria-busy]="picker().more === 'loading'"
                 [attr.aria-disabled]="picker().more === 'loading'"
                 (click)="more()"
@@ -160,9 +157,8 @@ const ROW_LIMIT = 200;
         hlmBtn
         type="button"
         data-picker-close
-        class="self-end pointer-coarse:min-h-(--eg-control-touch)"
+        class="self-end"
         [variant]="'ghost'"
-        [size]="'sm'"
         (click)="closed.emit()"
       >
         {{ copy.close }}

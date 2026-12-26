@@ -117,8 +117,8 @@ describe('Catalog table readable owners and stable row identities', () => {
       expect(copy).toHaveBeenLastCalledWith('identity-0');
       await (await harness.copyCase()).click();
       expect(copy).toHaveBeenLastCalledWith('case-0');
-      expect(await (await harness.copyStable()).getAttribute('data-copy-size')).toBe('lg');
-      expect(await (await harness.copyCase()).getAttribute('data-copy-size')).toBe('lg');
+      expect(await (await harness.copyStable()).getAttribute('data-copy-size')).toBe('sm');
+      expect(await (await harness.copyCase()).getAttribute('data-copy-size')).toBe('sm');
     } finally {
       if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
       else Reflect.deleteProperty(navigator, 'clipboard');

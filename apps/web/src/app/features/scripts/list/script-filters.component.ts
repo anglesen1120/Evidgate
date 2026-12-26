@@ -76,7 +76,7 @@ const REVISION_VALUES: readonly ScriptRevisionFilter[] = ['none', 'approved'];
         type="button"
         data-case-chip
         [variant]="'outline'"
-        class="h-auto min-h-(--eg-control-md) max-w-full gap-(--eg-space-2) whitespace-normal max-md:min-h-(--eg-control-touch)"
+        class="max-w-full gap-(--eg-space-2) whitespace-normal"
         [attr.aria-label]="removeCaseLabel()"
         (click)="patch.emit({ caseId: null })"
       >
@@ -95,7 +95,6 @@ const REVISION_VALUES: readonly ScriptRevisionFilter[] = ['none', 'approved'];
         type="button"
         data-filter-reset
         [variant]="'ghost'"
-        class="max-md:min-h-(--eg-control-touch)"
         (click)="patch.emit(cleared)"
       >
         {{ copy.reset }}

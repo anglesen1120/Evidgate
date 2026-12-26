@@ -1,8 +1,6 @@
 <header class="page-header flex min-w-0 flex-wrap items-center gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
-    <app-shell-icon [name]="'people'" class="size-6" />
+  <span class="eg-title-icon">
+    <app-shell-icon [name]="'people'" />
   </span>
   <div class="min-w-0 flex-1 wrap-anywhere">
     @if (ownsPageHeading) {
@@ -26,8 +24,7 @@
   @if (canWrite()) {
     <button
       hlmBtn
-      [size]="'sm'"
-      class="primary mutation hidden pointer-coarse:min-h-(--eg-control-touch) md:inline-flex"
+      class="primary mutation hidden md:inline-flex"
       type="button"
       data-members-invite-open
       [disabled]="inviteBlocked()"
@@ -149,14 +146,7 @@
               [title]="filteredEmptyTitle"
               [description]="morePages() ? filteredEmptyPage : undefined"
             />
-            <button
-              hlmBtn
-              [variant]="'outline'"
-              [size]="'sm'"
-              type="button"
-              class="pointer-coarse:min-h-(--eg-control-touch)"
-              (click)="clearFilters()"
-            >
+            <button hlmBtn [variant]="'outline'" type="button" (click)="clearFilters()">
               {{ clearLabel }}
             </button>
           </div>
@@ -216,9 +206,7 @@
       <button
         hlmBtn
         [variant]="'outline'"
-        [size]="'sm'"
         type="button"
-        class="pointer-coarse:min-h-(--eg-control-touch)"
         data-members-compare
         [disabled]="visibleMatrix().columns.length === 0"
         [attr.aria-describedby]="

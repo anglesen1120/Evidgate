@@ -71,7 +71,7 @@ export function writeFailureText(
             data-tracker-withdraw
             [attr.aria-haspopup]="'dialog'"
             [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            class="max-w-full whitespace-normal"
             (click)="store.openWithdraw(provider())"
           >
             {{ copy.withdraw }}
@@ -83,7 +83,7 @@ export function writeFailureText(
             type="button"
             data-tracker-allow
             [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            class="max-w-full whitespace-normal"
             [attr.aria-describedby]="disclosureId()"
             [attr.aria-disabled]="view().busy || !view().retryReady"
             [attr.aria-busy]="view().busy"

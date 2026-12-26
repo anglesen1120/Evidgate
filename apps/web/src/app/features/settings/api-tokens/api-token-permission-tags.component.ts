@@ -22,6 +22,7 @@ import { API_TOKENS_COPY } from './api-tokens.copy';
             [variant]="'ghost'"
             type="button"
             class="shrink-0"
+            size="content"
             data-api-permissions-more
             [attr.aria-label]="moreLabel()"
           >

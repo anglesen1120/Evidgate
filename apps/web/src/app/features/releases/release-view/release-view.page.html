@@ -1,7 +1,8 @@
 <a
   hlmBtn
   [variant]="'link'"
-  class="h-auto justify-self-start gap-2 p-0 pointer-coarse:min-h-(--eg-control-touch)"
+  size="content"
+  class="justify-self-start gap-2 p-0"
   [routerLink]="['..']"
   data-release-back
 >
@@ -9,20 +10,12 @@
 </a>
 
 <header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
+  <span class="eg-title-icon">
     <app-shell-icon name="shield-check" />
   </span>
   <app-page-header class="min-w-0 grow" [title]="copy.title" [description]="name()">
     @if (offersContext()) {
-      <button
-        appPageHeaderActions
-        hlmBtn
-        type="button"
-        class="pointer-coarse:min-h-(--eg-control-touch)"
-        (click)="openContext()"
-      >
+      <button appPageHeaderActions hlmBtn type="button" (click)="openContext()">
         {{ copy.openContext }}
       </button>
     }

@@ -7,7 +7,6 @@
     [description]="subtitle()"
     [headingLevel]="3"
     [titleId]="'gallery-member-directory'"
-    class="[&_h3]:text-2xl"
   >
     <a hlmBtn appSectionHeaderActions [variant]="'outline'" href="#gallery-tables">
       <hlm-icon name="lucideInfo" /><span i18n="@@shared.gallery.members.table-states"
@@ -66,7 +65,7 @@
         #listHeading
         id="gallery-member-list"
         tabindex="-1"
-        class="m-0 border-0 border-b border-solid border-(--eg-border) px-4 py-3 text-base font-semibold"
+        class="eg-type-subsection-title border-0 border-b border-solid border-(--eg-border) px-4 py-3"
         i18n="@@shared.gallery.members.directory"
       >
         Directory
@@ -284,7 +283,7 @@
       <section hlmCard class="gap-2 p-4" aria-labelledby="gallery-invitation-review">
         <h4
           id="gallery-invitation-review"
-          class="m-0"
+          class="eg-type-subsection-title"
           i18n="@@shared.gallery.members.invitation-review"
         >
           Invitation review
@@ -317,7 +316,11 @@
       </section>
       @if (announcement(); as change) {
         <section hlmCard class="gap-2 p-4" aria-labelledby="gallery-latest-change">
-          <h4 id="gallery-latest-change" class="m-0" i18n="@@shared.gallery.members.latest-change">
+          <h4
+            id="gallery-latest-change"
+            class="eg-type-subsection-title"
+            i18n="@@shared.gallery.members.latest-change"
+          >
             Latest sample change
           </h4>
           <p class="m-0 text-sm wrap-anywhere">{{ change }}</p>

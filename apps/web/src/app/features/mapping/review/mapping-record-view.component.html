@@ -23,7 +23,7 @@
         hlmDialogClose
         type="button"
         [variant]="'ghost'"
-        [size]="'icon-sm'"
+        [size]="'icon'"
         data-mapping-header-close
         class="absolute end-3 top-3"
         [attr.aria-label]="copy.close"
@@ -64,7 +64,7 @@
         </div>
       </dl>
       <section class="grid gap-2 border-t border-border pt-4">
-        <h3 class="font-semibold">
+        <h3 class="eg-type-subsection-title">
           {{ copy.candidateCases }} <span class="tabular-nums">{{ record.candidates.length }}</span>
         </h3>
         @if (record.candidates.length) {

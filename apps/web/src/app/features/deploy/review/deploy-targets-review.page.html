@@ -1,9 +1,6 @@
 <article class="grid min-w-0 gap-4" [attr.aria-label]="copy.title">
   <div class="flex items-start gap-3">
-    <span
-      class="hidden size-12 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground md:flex"
-      ><hlm-icon name="lucideActivity" class="size-6"
-    /></span>
+    <span class="eg-title-icon max-md:hidden"><hlm-icon name="lucideActivity" /></span>
     <app-page-header class="min-w-0 flex-1" [title]="copy.title" [description]="subtitle()">
       @if (visible()) {
         <button
@@ -71,13 +68,20 @@
     >
       @for (metric of metrics(); track metric.title) {
         <section class="grid min-w-0 content-start gap-2 bg-card p-4">
-          <h2 class="m-0 flex items-center gap-2 text-sm font-semibold wrap-normal break-normal">
+          <h2 class="eg-type-subsection-title flex items-center gap-2 wrap-normal break-normal">
             <hlm-icon [name]="metric.icon" class="size-6 rounded bg-muted p-1" />{{ metric.title }}
           </h2>
-          <strong class="font-(family-name:--eg-font-display) text-2xl tabular-nums">{{
-            metric.value === null ? copy.unavailableValue : metric.value.toString().padStart(2, '0')
-          }}</strong
-          ><span class="text-xs text-muted-foreground">{{ metric.hint }}</span>
+          <strong class="font-(family-name:--eg-font-display) text-xl tabular-nums">
+            @if (metric.value === null) {
+              <span
+                class="font-(family-name:--eg-font-body) text-sm font-normal text-muted-foreground"
+                >{{ copy.unavailableValue }}</span
+              >
+            } @else {
+              {{ metric.value.toString().padStart(2, '0') }}
+            }
+          </strong>
+          <span class="text-xs text-muted-foreground">{{ metric.hint }}</span>
         </section>
       }
     </div>

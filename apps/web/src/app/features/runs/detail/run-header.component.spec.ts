@@ -137,10 +137,9 @@ describe('RunHeaderComponent', () => {
     const button = note?.querySelector<HTMLButtonElement>('button');
     expect(note?.textContent).toContain('Collection is incomplete');
     expect(button?.getAttribute('data-slot')).toBe('button');
-    expect(button?.classList.contains('min-h-(--eg-control-touch)')).toBe(false);
-    for (const prefix of ['max-md', 'pointer-coarse']) {
-      expect(button?.classList.contains(`${prefix}:min-h-(--eg-control-touch)`)).toBe(true);
-    }
+    // The shared button owns the height, so the action carries no size utility of its own.
+    expect(button?.classList.contains('spartan-button-size-default')).toBe(true);
+    expect(button?.className).not.toContain('min-h-');
     button?.focus();
     expect(document.activeElement).toBe(button);
     button?.click();

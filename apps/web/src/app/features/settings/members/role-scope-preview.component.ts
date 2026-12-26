@@ -24,7 +24,7 @@ import { memberRoleLabel } from './member-role-label';
         @if (value.kind === 'ready') {
           <p>{{ roleLabel(value.role) }}</p>
           @for (group of value.groups; track group.resource) {
-            <h4 class="m-0 text-sm">{{ group.resource }}</h4>
+            <h4 class="eg-type-subsection-title">{{ group.resource }}</h4>
             <ul>
               @for (permission of group.permissions; track permission.code) {
                 <li>

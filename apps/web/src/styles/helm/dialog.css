@@ -60,7 +60,8 @@
 
   .spartan-dialog-title {
     margin: 0;
-    font: var(--eg-weight-bold) var(--eg-text-lg) / var(--eg-leading-lg) var(--eg-font-display);
+    font: var(--eg-weight-semibold) var(--eg-title-section) / var(--eg-title-section-leading)
+      var(--eg-font-display);
   }
 
   .spartan-dialog-description {

@@ -32,7 +32,6 @@ button {
   white-space: normal;
 }
 @media (pointer: coarse) {
-  button,
   input,
   hlm-select-trigger {
     min-height: var(--eg-control-touch);

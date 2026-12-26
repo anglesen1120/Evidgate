@@ -60,7 +60,8 @@
       hlmBtn
       [variant]="'link'"
       type="button"
-      class="h-auto max-w-full justify-start p-0 text-start font-semibold whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+      size="content"
+      class="max-w-full justify-start p-0 text-start font-semibold whitespace-normal underline"
       (click)="inspect.emit(row.componentKey)"
     >
       <bdi>{{ escape(row.componentKey) }}</bdi>
@@ -106,7 +107,8 @@
           <a
             hlmBtn
             [variant]="'link'"
-            class="h-auto flex-wrap justify-start gap-x-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+            size="content"
+            class="flex-wrap justify-start gap-x-1 p-0 whitespace-normal underline"
             [routerLink]="['../../runs', run.runId]"
             [queryParams]="runQuery(row, run.runId)"
             [appReleaseReturnFocus]="returnKey(row, run.runId)"

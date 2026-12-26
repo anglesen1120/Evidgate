@@ -99,9 +99,14 @@ hlm-dialog-content[data-size] > .spartan-dialog-close {
   inset: auto;
   inset-block-start: calc(var(--hlm-dialog-top) + var(--eg-space-5));
   z-index: calc(var(--eg-z-sticky) + 1);
-  block-size: var(--eg-control-touch);
-  min-inline-size: var(--eg-control-touch);
-  margin-block-end: calc(-1 * (var(--eg-control-touch) + var(--eg-space-4)));
+  margin-block-end: calc(-1 * (var(--eg-control-md) + var(--eg-space-4)));
+}
+
+/* The negative margin cancels the Close row, whose height is the shared button's touch height here. */
+@media (max-width: 767px), (pointer: coarse) {
+  hlm-dialog-content[data-size] > .spartan-dialog-close {
+    margin-block-end: calc(-1 * (var(--eg-control-touch) + var(--eg-space-4)));
+  }
 }
 
 hlm-dialog-content .spartan-dialog-header:has(> [hlmDialogStatusIcon]) {

@@ -1,11 +1,9 @@
 <header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
+  <span class="eg-title-icon">
     <app-shell-icon name="grid" />
   </span>
   <app-page-header
-    class="min-w-0 grow [&_h1]:text-[length:var(--eg-space-7)]"
+    class="min-w-0 grow"
     [title]="copy.title"
     [description]="showFilters() ? project() + ' · ' + branch() : undefined"
   >
@@ -76,19 +74,12 @@
     <button
       hlmBtn
       type="submit"
-      class="pointer-coarse:min-h-(--eg-control-touch)"
       [disabled]="state() === 'loading'"
       [attr.aria-describedby]="state() === 'loading' ? 'quality-notice' : null"
     >
       {{ copy.apply }}
     </button>
-    <button
-      hlmBtn
-      [variant]="'ghost'"
-      type="button"
-      class="pointer-coarse:min-h-(--eg-control-touch)"
-      (click)="reset()"
-    >
+    <button hlmBtn [variant]="'ghost'" type="button" (click)="reset()">
       {{ copy.reset }}
     </button>
   </form>
@@ -141,9 +132,15 @@
             {{ metric.title }}
           </dt>
           <dd class="m-0 grid gap-1">
-            <strong class="font-(family-name:--eg-font-display) text-2xl tabular-nums">{{
-              metric.value
-            }}</strong>
+            <strong
+              class="leading-(--eg-leading-xl) tabular-nums"
+              [class]="
+                metric.words
+                  ? 'font-normal whitespace-nowrap text-muted-foreground'
+                  : 'font-(family-name:--eg-font-display) text-xl'
+              "
+              >{{ metric.value }}</strong
+            >
             <small class="text-xs text-muted-foreground">{{ metric.description }}</small>
             @if (
               (metric.key === 'rate' || metric.key === 'incomplete') && metric.value.endsWith('%')
@@ -203,7 +200,9 @@
             <h2 hlmCardTitle [size]="'subsection'">{{ copy.health }}</h2>
           </header>
           <div hlmCardContent class="grid min-w-0 gap-2">
-            <strong>{{ state() === 'zero' ? copy.noSamples : model().incompleteRate }}</strong>
+            <strong [class]="state() === 'zero' ? 'font-normal text-muted-foreground' : ''">{{
+              state() === 'zero' ? copy.noSamples : model().incompleteRate
+            }}</strong>
             <p class="m-0">{{ state() === 'zero' ? copy.zero : model().collection }}</p>
             <button
               hlmBtn

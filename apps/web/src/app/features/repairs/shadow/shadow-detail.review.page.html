@@ -6,13 +6,11 @@
       ? copy.atTen
       : copy.alternative;
 <header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-11 shrink-0 place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent-fg)"
-  >
-    <hlm-icon name="lucideActivity" class="size-5" />
+  <span class="eg-title-icon">
+    <hlm-icon name="lucideActivity" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [--eg-text-2xl:var(--eg-space-7)]"
+    class="min-w-0 flex-1"
     [title]="copy.title"
     [description]="ctx.isolated() ? copy.subtitle : record.id + ' · ' + snapshot"
   >

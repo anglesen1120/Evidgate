@@ -27,7 +27,7 @@ let nextCopyId = 0;
       hlmBtn
       type="button"
       [variant]="'ghost'"
-      [size]="size()"
+      [size]="iconOnly() ? 'icon' : 'default'"
       [attr.data-copy-size]="size()"
       [class.icon-only]="iconOnly()"
       [attr.title]="iconOnly() ? actionLabel() : null"
@@ -69,9 +69,6 @@ let nextCopyId = 0;
       flex: none;
     }
     button.icon-only {
-      inline-size: var(--eg-control-sm);
-      min-block-size: var(--eg-control-sm);
-      padding: var(--eg-space-2);
       white-space: nowrap;
     }
     .copy-icon {
@@ -80,20 +77,8 @@ let nextCopyId = 0;
     }
     button {
       max-inline-size: 100%;
-      block-size: auto;
       white-space: normal;
       overflow-wrap: anywhere;
-    }
-    button[data-copy-size='lg'] {
-      min-block-size: var(--eg-control-touch);
-      min-inline-size: var(--eg-control-touch);
-    }
-    @media (max-width: 767px), (pointer: coarse) {
-      button,
-      button.icon-only {
-        min-block-size: var(--eg-control-touch);
-        min-inline-size: var(--eg-control-touch);
-      }
     }
   `,
 })
@@ -103,7 +88,7 @@ export class CopyValueButtonComponent {
   readonly value = input.required<string>();
   readonly label = input.required<string>();
   readonly copyLabel = input<string>();
-  /** `lg` reserves a 44px target on every pointer; `sm` keeps the compact default. */
+  /** Accepted for current callers; every copy button has the one shared button size. */
   readonly size = input<CopyValueButtonSize>('sm');
   readonly iconOnly = input(false);
   protected readonly statusId = `copy-value-status-${++nextCopyId}`;

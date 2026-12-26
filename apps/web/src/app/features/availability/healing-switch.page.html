@@ -1,8 +1,6 @@
 <header class="mb-1 flex min-w-0 items-start gap-3 md:items-center">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
-    <app-shell-icon class="size-(--eg-space-7)" [name]="'sliders'" />
+  <span class="eg-title-icon">
+    <app-shell-icon [name]="'sliders'" />
   </span>
   <app-page-header
     class="min-w-0"
@@ -97,16 +95,18 @@
       >
         @let decidingScope = store.decidingScope();
         @if (resolution.resolved === 'unavailable') {
-          <p class="eg-type-page-title m-0" data-healing-unavailable-posture>
+          <p class="m-0 text-muted-foreground" data-healing-unavailable-posture>
             {{ copy.unavailableResolved }}
           </p>
           <p class="m-0 text-muted-foreground">{{ copy.unavailableExplanation }}</p>
         } @else {
           <p class="m-0">
             <span class="sr-only">{{ copy.resolvedPrefix }}</span>
-            <strong class="eg-type-page-title" data-healing-resolved-mode>{{
-              modeLabel(resolution.resolved)
-            }}</strong>
+            <strong
+              class="font-(family-name:--eg-font-display) text-xl tabular-nums"
+              data-healing-resolved-mode
+              >{{ modeLabel(resolution.resolved) }}</strong
+            >
           </p>
         }
         <dl

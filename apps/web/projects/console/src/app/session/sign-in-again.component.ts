@@ -12,12 +12,7 @@ import { consolePath, signInHref } from './sign-in-link';
   imports: [HlmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a
-      hlmBtn
-      [variant]="'outline'"
-      class="min-h-(--eg-control-touch)"
-      [href]="href"
-      i18n="@@console.session.sign-in-again"
+    <a hlmBtn [variant]="'outline'" [href]="href" i18n="@@console.session.sign-in-again"
       >Sign in again</a
     >
   `,

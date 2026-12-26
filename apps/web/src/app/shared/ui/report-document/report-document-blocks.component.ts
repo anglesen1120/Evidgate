@@ -14,7 +14,7 @@ import { ReportDocumentTableComponent } from './report-document-table.component'
     @for (item of items(); track $index) {
       @switch (item.kind) {
         @case ('heading') {
-          <h3 class="m-0 font-(family-name:--eg-font-display) text-base wrap-anywhere">
+          <h3 class="eg-type-subsection-title wrap-anywhere">
             <bdi>{{ item.text }}</bdi>
           </h3>
         }

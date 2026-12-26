@@ -17,7 +17,7 @@ export type MissingReason = {
   host: { class: 'block min-w-0 font-sans text-sm text-foreground wrap-anywhere' },
   template: `
     @if (heading(); as title) {
-      <h3 class="mt-0 mb-(--eg-space-3) text-sm font-semibold">{{ title }}</h3>
+      <h3 class="eg-type-subsection-title pb-(--eg-space-3)">{{ title }}</h3>
     }
     @if (reasons().length) {
       <ul
@@ -39,7 +39,8 @@ export type MissingReason = {
               <a
                 hlmBtn
                 [variant]="'link'"
-                class="reason-link h-auto min-h-(--eg-control-sm) min-w-(--eg-control-sm) max-w-full p-0 text-start text-foreground whitespace-normal underline wrap-anywhere pointer-coarse:min-h-(--eg-control-touch) pointer-coarse:min-w-(--eg-control-touch)"
+                size="content"
+                class="reason-link max-w-full p-0 text-start text-foreground whitespace-normal underline wrap-anywhere"
                 [href]="reason.href"
                 [attr.rel]="reason.rel"
                 >{{ reason.text }}</a

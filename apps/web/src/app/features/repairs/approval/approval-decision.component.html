@@ -86,7 +86,6 @@
           hlmBtn
           [variant]="'outline'"
           type="button"
-          class="min-h-11"
           [attr.data-action]="'reject'"
           [disabled]="!eligible()"
           (click)="open('reject')"
@@ -96,7 +95,6 @@
         <button
           hlmBtn
           type="button"
-          class="min-h-11"
           [attr.data-action]="'approve'"
           [disabled]="!eligible()"
           (click)="open('approve')"
@@ -179,14 +177,7 @@
     }
     <p id="preview-impact">{{ copy.stored }}</p>
     <footer hlmDialogFooter class="sticky bottom-0 border-t border-border bg-card py-3">
-      <button
-        hlmBtn
-        [variant]="'outline'"
-        type="button"
-        class="min-h-11"
-        data-cancel
-        (click)="store.close()"
-      >
+      <button hlmBtn [variant]="'outline'" type="button" data-cancel (click)="store.close()">
         {{ copy.cancel }}
       </button>
       <button
@@ -194,7 +185,6 @@
         type="button"
         data-prepare
         [variant]="store.action() === 'reject' ? 'destructive' : 'default'"
-        class="min-h-11"
         [disabled]="!eligible() || !store.reason().trim()"
         (click)="prepare()"
       >

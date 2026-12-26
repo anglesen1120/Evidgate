@@ -41,13 +41,12 @@
   overflow-y: auto;
   padding: calc(var(--eg-focus-width) + var(--eg-focus-offset));
 }
+/* Rows are chart lines: their subgrid columns line up with the header only without padding. */
 .days > button {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   gap: inherit;
-  block-size: auto;
-  min-block-size: var(--eg-control-touch);
   min-inline-size: 0;
   padding: 0;
   color: var(--eg-text);

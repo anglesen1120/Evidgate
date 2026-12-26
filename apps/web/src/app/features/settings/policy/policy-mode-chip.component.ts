@@ -12,7 +12,11 @@ import { policyModeView } from './policy-mode';
   host: { class: 'inline-block min-w-0 max-w-full' },
   template: `
     @if (summary()) {
-      <span class="eg-type-page-title">{{ label() }}</span>
+      <span class="block font-(family-name:--eg-font-display) text-xl">
+        <span class="font-(family-name:--eg-font-body) text-sm text-muted-foreground">{{
+          label()
+        }}</span>
+      </span>
       @if (mode() && view().kind !== 'unavailable') {
         <code class="block font-mono text-xs text-muted-foreground wrap-anywhere">{{
           mode()

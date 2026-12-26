@@ -4,14 +4,11 @@
     ? snapshot().record
     : null;
 <div class="flex min-w-0 items-start gap-3">
-  <span
-    aria-hidden="true"
-    class="hidden size-12 shrink-0 items-center justify-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent-fg) sm:flex"
-  >
+  <span aria-hidden="true" class="eg-title-icon hidden sm:grid">
     <hlm-icon name="lucideMaximize2" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-2xl"
+    class="min-w-0 flex-1"
     [title]="isStudio() ? c.sandbox : c.title"
     [description]="
       isStudio()

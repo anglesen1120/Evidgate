@@ -284,9 +284,9 @@ module.exports = tseslint.config(
           checkId: true,
           checkDuplicateId: true,
           requireDescription: false,
-          // `popover`/`scope` are HTML enumerations and `aria-labelledby`/`data-demo` id references / hooks,
-          // none of them visible text (09.1.1-T7).
-          ignoreAttributes: ['data-testid', 'data-demo', 'aria-labelledby', 'popover', 'scope'],
+          // `popover`/`scope`/`size` are enumerations and `aria-labelledby`/`data-demo` id references
+          // or hooks; none of them is visible text.
+          ignoreAttributes: ['data-testid', 'data-demo', 'aria-labelledby', 'popover', 'scope', 'size'],
         },
       ],
       // 09.1.1-T6.1 (D3): `{{ 'literal' }}` is visible English the i18n rule above cannot see —

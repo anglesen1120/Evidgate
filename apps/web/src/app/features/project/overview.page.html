@@ -36,7 +36,12 @@
         aria-labelledby="run-summary-title"
         [attr.aria-busy]="store.runs.loading()"
       >
-        <h2 #summaryTitle id="run-summary-title" tabindex="-1" class="sr-only focus:not-sr-only">
+        <h2
+          #summaryTitle
+          id="run-summary-title"
+          tabindex="-1"
+          class="eg-type-section-title sr-only focus:not-sr-only"
+        >
           {{ copy.summary }}
         </h2>
         @if (store.runs.loading()) {
@@ -182,7 +187,7 @@
           </p>
           @if (store.tree.visible() && store.tree.value()) {
             <section class="widget-block" data-dashboard-tree aria-labelledby="tree-title">
-              <h3 id="tree-title">{{ copy.functionTree }}</h3>
+              <h3 class="eg-type-subsection-title" id="tree-title">{{ copy.functionTree }}</h3>
               @if (roots().length === 0) {
                 <p class="scope-note">{{ copy.functionTreeEmpty }}</p>
               } @else {
@@ -201,7 +206,7 @@
           }
           @if (shortcuts().length > 0) {
             <nav class="widget-block" data-dashboard-shortcuts aria-labelledby="shortcuts-title">
-              <h3 id="shortcuts-title">{{ copy.shortcuts }}</h3>
+              <h3 class="eg-type-subsection-title" id="shortcuts-title">{{ copy.shortcuts }}</h3>
               <ul class="link-list">
                 @for (entry of shortcuts(); track entry.id) {
                   <li>
@@ -336,7 +341,7 @@
             <a
               hlmBtn
               [variant]="'outline'"
-              class="mt-(--eg-space-4) h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              class="mt-(--eg-space-4) max-w-full whitespace-normal"
               [routerLink]="link"
               [queryParams]="{ step: 2 }"
               >{{ copy.openSetup }}</a
@@ -358,7 +363,7 @@
           <ul class="token-list">
             @for (token of tokens(); track token.id) {
               <li>
-                <h3>
+                <h3 class="eg-type-subsection-title">
                   <bdi>{{ escape(token.name) }}</bdi>
                 </h3>
                 <app-status-pill [tone]="token.tone" [label]="token.label" />

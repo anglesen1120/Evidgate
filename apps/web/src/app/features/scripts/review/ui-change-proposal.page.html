@@ -1,9 +1,7 @@
 @let v = viewModel();
 <div class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
-    <hlm-icon name="lucideActivity" class="size-6" />
+  <span class="eg-title-icon">
+    <hlm-icon name="lucideActivity" />
   </span>
   <app-page-header
     class="min-w-0 flex-1"
@@ -67,7 +65,7 @@
   >
     @for (m of viewModel().metrics; track m.title) {
       <section class="grid min-w-0 content-start gap-3 bg-card p-4">
-        <h2 class="flex items-center gap-2 text-sm font-semibold wrap-normal break-normal">
+        <h2 class="eg-type-subsection-title flex items-center gap-2 wrap-normal break-normal">
           <span
             class="flex size-8 shrink-0 items-center justify-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
             ><hlm-icon class="size-4" [name]="m.icon" /></span
@@ -75,7 +73,7 @@
         </h2>
         <div>
           <p
-            class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold tracking-tight tabular-nums"
+            class="m-0 font-(family-name:--eg-font-display) text-xl font-bold tracking-tight tabular-nums"
           >
             {{ m.value }}
           </p>
@@ -238,7 +236,7 @@
                   hlmBtn
                   hlmDialogTrigger
                   [variant]="'outline'"
-                  class="min-h-(--eg-control-touch) whitespace-nowrap"
+                  class="whitespace-nowrap"
                 >
                   {{ c.reject }}</button
                 ><hlm-dialog-content
@@ -302,7 +300,7 @@
                   hlmBtn
                   hlmDialogTrigger
                   [variant]="'default'"
-                  class="min-h-(--eg-control-touch) whitespace-nowrap"
+                  class="whitespace-nowrap"
                 >
                   {{ c.queue }}</button
                 ><hlm-dialog-content
@@ -432,7 +430,7 @@
               <dd>{{ c.gate }}</dd>
             </div>
           </dl>
-          <h3 class="font-semibold">{{ c.untrusted }}</h3>
+          <h3 class="eg-type-subsection-title">{{ c.untrusted }}</h3>
           <blockquote class="m-0 border-s-2 border-(--eg-border) ps-3">
             {{ c.suggestion }}
           </blockquote>

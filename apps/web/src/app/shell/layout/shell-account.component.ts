@@ -46,7 +46,6 @@ import { ThemeService } from '../../shared/theme/theme.service';
       hlmBtn
       [variant]="'ghost'"
       [size]="'icon'"
-      class="min-h-(--eg-control-touch) min-w-(--eg-control-touch)"
       [hlmTooltip]="accountLabel"
       [hlmDropdownMenuTrigger]="accountMenu"
       [align]="'end'"

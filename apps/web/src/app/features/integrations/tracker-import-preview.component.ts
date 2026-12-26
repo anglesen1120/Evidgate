@@ -27,7 +27,7 @@ type CellTemplate = TemplateRef<DataTableCellContext<TrackerImportPreviewItem>>;
   host: { class: 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-3)' },
   template: `
     @let copy = store.copy().preview;
-    <h4 #heading tabindex="-1" class="m-0 text-sm font-semibold wrap-anywhere">
+    <h4 #heading tabindex="-1" class="eg-type-subsection-title wrap-anywhere">
       {{ copy.previewTitle }}
     </h4>
     @if (empty()) {
@@ -55,7 +55,7 @@ type CellTemplate = TemplateRef<DataTableCellContext<TrackerImportPreviewItem>>;
             data-show-more
             type="button"
             [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+            class="w-fit whitespace-normal"
             [attr.aria-disabled]="store.blocked()"
             (click)="showMore()"
           >
@@ -69,7 +69,7 @@ type CellTemplate = TemplateRef<DataTableCellContext<TrackerImportPreviewItem>>;
         hlmBtn
         data-import
         type="button"
-        class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+        class="w-fit whitespace-normal"
         [attr.aria-disabled]="store.blocked()"
         (click)="runImport()"
       >

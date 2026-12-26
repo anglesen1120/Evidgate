@@ -92,7 +92,7 @@ import { TrackerSyncStore } from './tracker-sync.store';
           data-sync-now
           type="button"
           [variant]="'outline'"
-          class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+          class="w-fit whitespace-normal"
           [attr.aria-disabled]="store.busy() || store.waiting()"
           (click)="syncNow()"
         >

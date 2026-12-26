@@ -74,7 +74,6 @@ import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
             type="button"
             data-tracker-cancel
             [variant]="'outline'"
-            class="max-md:min-h-(--eg-control-touch)"
             [attr.aria-disabled]="store.disconnecting()"
             (click)="close()"
           >
@@ -86,7 +85,6 @@ import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
             type="button"
             data-tracker-confirm
             [variant]="'destructive'"
-            class="max-md:min-h-(--eg-control-touch)"
             [attr.aria-disabled]="
               store.disconnecting() || !store.disconnectRetryReady() || !viewport.canMutate()
             "

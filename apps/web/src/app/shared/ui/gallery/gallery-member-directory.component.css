@@ -23,7 +23,7 @@
 
 .metrics dd {
   margin: var(--eg-space-2) 0 0;
-  font: var(--eg-weight-bold) var(--eg-text-2xl) / var(--eg-leading-2xl) var(--eg-font-display);
+  font: var(--eg-weight-bold) var(--eg-text-xl) / var(--eg-leading-xl) var(--eg-font-display);
   font-variant-numeric: tabular-nums;
 }
 

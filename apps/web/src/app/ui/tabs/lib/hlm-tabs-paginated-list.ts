@@ -103,7 +103,7 @@ export class HlmTabsPaginatedList extends BrnTabsPaginatedList {
   protected readonly _paginationButtonClass = computed(() =>
     hlm(
       'relative z-[2] select-none disabled:cursor-default',
-      buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
+      buttonVariants({ variant: 'ghost', size: 'icon' }),
       this.paginationButtonClass(),
       this.showPaginationControls() ? 'inline-flex' : 'hidden',
     ),

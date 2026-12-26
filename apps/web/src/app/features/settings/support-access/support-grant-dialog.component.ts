@@ -113,7 +113,6 @@ export interface DecisionClosed {
                 hlmBtn
                 type="button"
                 [variant]="'outline'"
-                [size]="'sm'"
                 data-support-reload
                 (click)="store.reload()"
               >

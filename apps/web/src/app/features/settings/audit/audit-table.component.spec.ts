@@ -335,7 +335,7 @@ describe('AuditTableComponent', () => {
     const table = fixture.debugElement.query(By.directive(DataTableComponent))
       .componentInstance as DataTableComponent<AuditEntryDto>;
     const idWidth = {
-      min: 'calc(var(--eg-text-xs) * 6.25 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)',
+      min: 'calc(var(--eg-text-xs) * 6.25 + var(--eg-control-md) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)',
       preferred: 'auto',
       max: 'calc(28ch + var(--eg-space-4) * 2)',
     };

@@ -33,7 +33,7 @@ import { SessionStore } from '../../core/session/session.store';
     <div hlmCardContent class="grid justify-items-start gap-(--eg-space-3)">
       <button
         hlmBtn
-        class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+        class="max-w-full whitespace-normal"
         type="button"
         [disabled]="retrying()"
         [attr.aria-busy]="retrying()"

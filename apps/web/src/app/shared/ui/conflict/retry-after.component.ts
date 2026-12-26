@@ -64,8 +64,7 @@ import { HlmButton } from '@evidgate/ui/button';
       <button
         hlmBtn
         [variant]="'outline'"
-        [size]="'sm'"
-        class="h-auto max-w-full justify-self-start whitespace-normal"
+        class="max-w-full justify-self-start whitespace-normal"
         type="button"
         [disabled]="!retryEligible() || busy()"
         [attr.aria-busy]="busy()"

@@ -103,7 +103,7 @@
             type="button"
             hlmBtn
             [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+            class="max-w-full justify-self-start whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
             [attr.aria-disabled]="store.loadingReports() || store.waiting()"
             [attr.aria-busy]="store.loadingReports()"
             (click)="loadOlder()"
@@ -186,7 +186,7 @@
           <a
             hlmBtn
             [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            class="max-w-full whitespace-normal"
             [routerLink]="link"
             data-testid="onboarding-compare-open-run"
             >{{ copy.openRun }}</a
@@ -222,7 +222,7 @@
           type="button"
           hlmBtn
           [variant]="'outline'"
-          class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+          class="max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
           [attr.aria-disabled]="store.waiting() || checking()"
           [attr.aria-busy]="checking()"
           (click)="store.checkNow()"

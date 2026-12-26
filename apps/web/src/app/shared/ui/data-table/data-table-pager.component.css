@@ -27,6 +27,10 @@
   max-inline-size: 100%;
 }
 
+.page-actions {
+  gap: var(--eg-space-3);
+}
+
 .page-range {
   flex: 1 1 auto;
   overflow-wrap: anywhere;
@@ -47,11 +51,6 @@
 .size-field label {
   font: inherit;
   color: var(--eg-text-muted);
-}
-
-.page-actions button {
-  inline-size: var(--pager-target);
-  block-size: var(--pager-target);
 }
 
 .eg-table-pagination[aria-busy='true'] button {

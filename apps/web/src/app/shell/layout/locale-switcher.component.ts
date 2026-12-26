@@ -12,8 +12,7 @@ import { ShellIconComponent } from './shell-icon.component';
       type="button"
       hlmBtn
       [variant]="'outline'"
-      [size]="'sm'"
-      class="locale-toggle min-h-(--eg-control-touch) min-w-(--eg-control-touch) gap-(--eg-space-2)"
+      class="locale-toggle gap-(--eg-space-2)"
       [disabled]="disabled()"
       [attr.aria-label]="localeLabel"
       (click)="requestSwitch()"

@@ -35,11 +35,11 @@
     </div>
   </header>
   <section hlmCard class="gap-2 p-4" aria-labelledby="gallery-rate-title">
-    <h4 id="gallery-rate-title" class="m-0 flex items-center gap-2 text-sm font-semibold">
+    <h4 id="gallery-rate-title" class="eg-type-subsection-title flex items-center gap-2">
       <hlm-icon name="lucideActivity" />{{ rateTitle }}
     </h4>
     <div class="flex flex-wrap items-baseline gap-2 tabular-nums">
-      <strong class="text-2xl">{{ failureRate }}</strong>
+      <strong class="text-xl">{{ failureRate }}</strong>
       @if (compare()) {
         <span
           class="rounded-(--eg-radius-sm) bg-(--eg-success-bg) px-2 py-1 text-xs font-semibold text-(--eg-success-fg)"
@@ -58,7 +58,11 @@
   </section>
   <div class="analytics">
     <figure hlmCard class="m-0 min-w-0 gap-3 p-4" aria-labelledby="gallery-chart-title">
-      <h4 class="m-0" id="gallery-chart-title" i18n="@@shared.gallery.quality.chart-title">
+      <h4
+        class="eg-type-subsection-title"
+        id="gallery-chart-title"
+        i18n="@@shared.gallery.quality.chart-title"
+      >
         Complete runs by day
       </h4>
       <ul class="legend">
@@ -134,7 +138,11 @@
       </figcaption>
     </figure>
     <section hlmCard class="min-w-0 gap-3 p-4" aria-labelledby="gallery-outcomes-title">
-      <h4 class="m-0" id="gallery-outcomes-title" i18n="@@shared.gallery.quality.outcomes">
+      <h4
+        class="eg-type-subsection-title"
+        id="gallery-outcomes-title"
+        i18n="@@shared.gallery.quality.outcomes"
+      >
         Outcome breakdown
       </h4>
       <div
@@ -160,7 +168,11 @@
       </p>
     </section>
     <section hlmCard class="min-w-0 gap-3 p-4" aria-labelledby="gallery-flake-title">
-      <h4 id="gallery-flake-title" class="m-0" i18n="@@shared.gallery.quality.flake-title">
+      <h4
+        id="gallery-flake-title"
+        class="eg-type-subsection-title"
+        i18n="@@shared.gallery.quality.flake-title"
+      >
         Cases ranked by flake rate
       </h4>
       <ol class="ranked">
@@ -175,7 +187,11 @@
       </ol>
     </section>
     <section hlmCard class="min-w-0 gap-3 p-4" aria-labelledby="gallery-reasons-title">
-      <h4 id="gallery-reasons-title" class="m-0" i18n="@@shared.gallery.quality.failure-reasons">
+      <h4
+        id="gallery-reasons-title"
+        class="eg-type-subsection-title"
+        i18n="@@shared.gallery.quality.failure-reasons"
+      >
         Top failure reasons · {{ runId }}
       </h4>
       <ol class="reasons">

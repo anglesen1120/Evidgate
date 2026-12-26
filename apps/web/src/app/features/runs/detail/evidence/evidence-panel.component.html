@@ -8,10 +8,8 @@
   <header
     class="flex min-w-0 items-start gap-(--eg-space-4) border-b border-border pb-(--eg-space-5)"
   >
-    <span
-      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) bg-(--eg-accent-soft) text-(--eg-accent-fg)"
-    >
-      <app-shell-icon class="size-(--eg-space-6)" [name]="'folder'" />
+    <span class="eg-title-icon">
+      <app-shell-icon [name]="'folder'" />
     </span>
     <div class="min-w-0 flex-1">
       <h2
@@ -88,7 +86,8 @@
           <a
             hlmBtn
             [variant]="'link'"
-            class="h-auto min-h-(--eg-control-sm) p-0 underline whitespace-normal wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+            size="content"
+            class="p-0 underline whitespace-normal wrap-anywhere"
             [attr.data-section-link]="'evidence-missing-title'"
             [href]="sectionHref('evidence-missing-title')"
             >{{ copy.missingTitle }}</a
@@ -97,7 +96,8 @@
         <a
           hlmBtn
           [variant]="'link'"
-          class="h-auto min-h-(--eg-control-sm) p-0 underline whitespace-normal wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+          size="content"
+          class="p-0 underline whitespace-normal wrap-anywhere"
           [attr.data-section-link]="'producers'"
           [href]="sectionHref('producers')"
           >{{ copy.producersTitle }}</a
@@ -136,7 +136,7 @@
       <button
         hlmBtn
         [variant]="'outline'"
-        class="evidence-newer-action h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal wrap-anywhere transition-none"
+        class="evidence-newer-action max-w-full justify-self-start whitespace-normal wrap-anywhere transition-none"
         type="button"
         (click)="viewLatest.emit()"
       >

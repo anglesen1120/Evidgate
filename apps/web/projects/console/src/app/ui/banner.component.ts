@@ -28,7 +28,7 @@ let banners = 0;
       [attr.aria-labelledby]="heading() ? headingId : null"
     >
       @if (heading(); as heading) {
-        <h2 #title hlmAlertTitle tabindex="-1" class="m-0 text-base" [id]="headingId">
+        <h2 #title hlmAlertTitle tabindex="-1" class="eg-type-section-title" [id]="headingId">
           {{ heading }}
         </h2>
       }

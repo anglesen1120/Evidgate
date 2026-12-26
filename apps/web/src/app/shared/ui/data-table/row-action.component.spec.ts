@@ -106,7 +106,7 @@ describe('RowActionComponent', () => {
   it('renders a named native icon button with the compact Helm recipe and keyboard focus', async () => {
     const { action, host } = await setup();
     expect(await action.name()).toBe('View Dev Project');
-    expect(await action.hasClass('spartan-button-size-icon-sm')).toBe(true);
+    expect(await action.hasClass('spartan-button-size-icon')).toBe(true);
     expect(await action.hasClass('spartan-button-variant-ghost')).toBe(true);
     expect(await action.slot()).toBe('button');
     expect(await (await action.icon()).getAttribute('aria-hidden')).toBe('true');
@@ -187,7 +187,7 @@ describe('RowActionComponent', () => {
     expect(await link.href()).toBe('/projects');
     expect(await link.type()).toBeNull();
     expect(await link.name()).toBe('View Dev Project');
-    expect(await link.hasClass('spartan-button-size-icon-sm')).toBe(true);
+    expect(await link.hasClass('spartan-button-size-icon')).toBe(true);
     await link.focus();
     expect(await link.focused()).toBe(true);
   });

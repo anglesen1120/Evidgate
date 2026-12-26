@@ -33,8 +33,7 @@ import { ENTRY_ACTIVE } from '../nav/entry-active';
             hlmBtn
             feedbackAction
             [variant]="'outline'"
-            [size]="'sm'"
-            class="h-auto max-w-full whitespace-normal"
+            class="max-w-full whitespace-normal"
             [routerLink]="['/orgs', store.orgId(), 'settings', 'support-access']"
             i18n="@@shell.support-banner.review"
             >Review support access</a

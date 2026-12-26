@@ -81,7 +81,7 @@ type Permission = Extract<RolePreview, { kind: 'ready' }>['groups'][number]['per
           </dl>
           @if (access(); as access) {
             <section class="grid min-w-0 gap-2 text-sm" data-member-permissions>
-              <h3 class="m-0 text-sm font-semibold">
+              <h3 class="eg-type-subsection-title">
                 @if (member.status === 'pending') {
                   <span i18n="@@settings.members.permissions-pending"
                     >Permissions once the invitation is accepted</span
@@ -92,7 +92,7 @@ type Permission = Extract<RolePreview, { kind: 'ready' }>['groups'][number]['per
               </h3>
               @for (group of access.groups; track group.resource) {
                 <div class="min-w-0">
-                  <h4 class="m-0 text-xs font-semibold text-muted-foreground">
+                  <h4 class="eg-type-subsection-title text-muted-foreground">
                     {{ group.resource }}
                   </h4>
                   <ul class="m-0 list-none p-0">

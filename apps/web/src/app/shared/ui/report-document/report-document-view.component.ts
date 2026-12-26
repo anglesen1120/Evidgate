@@ -30,8 +30,9 @@ import { REPORT_DOCUMENT_COPY } from './report-document.copy';
           <button
             hlmBtn
             [variant]="'link'"
+            size="content"
             type="button"
-            class="h-auto min-h-(--eg-control-touch) px-0 text-start whitespace-normal wrap-anywhere"
+            class="min-h-(--eg-control-touch) px-0 text-start whitespace-normal wrap-anywhere"
             [attr.lang]="document().language"
             (click)="jump($event, section.id)"
           >
@@ -45,7 +46,7 @@ import { REPORT_DOCUMENT_COPY } from './report-document.copy';
         <section class="grid min-w-0 gap-(--eg-space-3)" [attr.data-report-section]="section.id">
           <h2
             tabindex="-1"
-            class="m-0 scroll-mt-[calc(var(--eg-topbar-height,calc(2*var(--eg-space-12)))+var(--eg-space-4))] font-(family-name:--eg-font-display) text-lg wrap-anywhere"
+            class="eg-type-section-title scroll-mt-[calc(var(--eg-topbar-height,calc(2*var(--eg-space-12)))+var(--eg-space-4))] wrap-anywhere"
             [id]="anchor(section.id)"
           >
             <bdi>{{ section.title }}</bdi>

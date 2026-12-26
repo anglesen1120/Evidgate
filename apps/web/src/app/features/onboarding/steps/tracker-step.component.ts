@@ -101,8 +101,7 @@ const PROVIDER_NAMES: Readonly<Record<Provider, string>> = {
             feedbackAction
             type="button"
             [variant]="'outline'"
-            [size]="'sm'"
-            class="h-auto max-w-full justify-self-start whitespace-normal"
+            class="max-w-full justify-self-start whitespace-normal"
             data-testid="onboarding-source-retry"
             (click)="connections.reload()"
           >
@@ -119,7 +118,7 @@ const PROVIDER_NAMES: Readonly<Record<Provider, string>> = {
         <a
           hlmBtn
           [variant]="'outline'"
-          class="h-auto max-w-full whitespace-normal"
+          class="max-w-full whitespace-normal"
           data-testid="onboarding-source-link"
           [attr.aria-describedby]="'onboarding-source-action-hint'"
           [routerLink]="trackersLink()"
@@ -131,12 +130,12 @@ const PROVIDER_NAMES: Readonly<Record<Provider, string>> = {
       class="grid min-w-0 gap-(--eg-space-3) border-t border-border pt-(--eg-space-5)"
       aria-labelledby="onboarding-ci-title"
     >
-      <h3 class="m-0 min-w-0 text-base font-semibold" id="onboarding-ci-title">
+      <h3 class="eg-type-section-title min-w-0" id="onboarding-ci-title">
         <button
           hlmBtn
           type="button"
           [variant]="'outline'"
-          class="h-auto min-h-(--eg-control-touch) w-full justify-between gap-(--eg-space-3) whitespace-normal text-start"
+          class="w-full justify-between gap-(--eg-space-3) whitespace-normal text-start"
           data-testid="onboarding-ci-toggle"
           [attr.aria-controls]="'onboarding-ci-panel'"
           [attr.aria-describedby]="'onboarding-ci-hint'"

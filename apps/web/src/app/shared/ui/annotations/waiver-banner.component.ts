@@ -29,7 +29,7 @@ export type WaiverState = 'active' | 'expired' | 'revoked';
       aria-label="Waiver details"
       i18n-aria-label="@@shared.waiver-banner.label"
     >
-      <h3 hlmAlertTitle class="m-0 text-sm font-semibold">
+      <h3 hlmAlertTitle class="eg-type-subsection-title">
         @switch (state()) {
           @case ('active') {
             <span i18n="@@shared.waiver-banner.active">Approved by waiver</span>

@@ -1,14 +1,11 @@
 @let hasSnapshot =
   record() && !['loading', '401', '404', '429', 'empty', 'error'].includes(state());
 <div class="flex min-w-0 items-start gap-3">
-  <span
-    aria-hidden="true"
-    class="hidden size-12 shrink-0 items-center justify-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent-fg) sm:flex"
-  >
+  <span aria-hidden="true" class="eg-title-icon hidden sm:grid">
     <hlm-icon name="lucideTriangleAlert" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-2xl"
+    class="min-w-0 flex-1"
     [title]="c.title"
     [description]="hasSnapshot ? text.snapshot : c.intro"
   >
@@ -63,7 +60,7 @@
         @for (tile of tiles(); track tile.label) {
           <section hlmCard class="eg-kpi-card min-w-0">
             <h2 hlmCardTitle><hlm-icon class="size-4" [name]="tile.icon" />{{ tile.label }}</h2>
-            <strong hlmCardContent>{{ tile.value }}</strong>
+            <strong hlmCardContent [class.words]="tile.words">{{ tile.value }}</strong>
             <p class="m-0 text-xs text-muted-foreground">{{ tile.hint }}</p>
           </section>
         }

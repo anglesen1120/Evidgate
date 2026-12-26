@@ -72,7 +72,7 @@ import type { ConflictField } from './conflict-details';
               <section
                 class="field rounded-md border border-solid border-border bg-(--eg-surface-raised) p-(--eg-space-4)"
               >
-                <h3 class="m-0 mb-2 flex flex-wrap items-center gap-2 text-base">
+                <h3 class="eg-type-subsection-title flex flex-wrap items-center gap-2 pb-2">
                   {{ field.label }}
                   @if (field.local !== null && field.server !== null) {
                     @if (field.local === field.server) {

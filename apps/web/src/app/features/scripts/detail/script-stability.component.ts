@@ -38,12 +38,12 @@ type Cell = TemplateRef<DataTableCellContext<Run>>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-3)', 'data-stability': '' },
   template: `
-    <h3 class="m-0 text-base font-semibold">{{ copy.stabilityHeading }}</h3>
+    <h3 class="eg-type-subsection-title">{{ copy.stabilityHeading }}</h3>
     <div class="grid min-w-0 justify-items-start gap-(--eg-space-1)">
       <app-status-pill [tone]="signal().tone" [label]="signal().label" />
       <p class="m-0 max-w-prose text-sm text-muted-foreground">{{ signalHelp() }}</p>
     </div>
-    <h4 class="m-0 text-sm font-semibold">{{ copy.attempts }}</h4>
+    <h4 class="eg-type-subsection-title">{{ copy.attempts }}</h4>
     @if (runs().length === 0) {
       <p class="m-0 text-sm text-muted-foreground" data-no-attempts>{{ copy.noAttempts }}</p>
     } @else {

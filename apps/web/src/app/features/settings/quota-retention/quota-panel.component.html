@@ -6,10 +6,8 @@
     [attr.aria-busy]="quota.projectPaging() || quota.loadState() === 'loading'"
     class="flex min-w-0 flex-wrap items-start gap-3"
   >
-    <span
-      class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-    >
-      <app-shell-icon [name]="'grid'" class="size-6" />
+    <span class="eg-title-icon">
+      <app-shell-icon [name]="'grid'" />
     </span>
     <div class="grid min-w-0 flex-1 basis-56 gap-1">
       @if (ownsPageHeading) {
@@ -35,7 +33,7 @@
         hlmBtn
         [variant]="'outline'"
         type="button"
-        class="min-h-(--eg-control-touch) whitespace-normal"
+        class="whitespace-normal"
         data-quota-refresh
         [attr.aria-disabled]="quota.projectPaging()"
         [attr.aria-busy]="quota.projectPaging()"
@@ -64,14 +62,14 @@
           class="grid min-w-0 justify-items-start gap-1"
           [attr.data-quota-metric]="metric.metric"
         >
-          <!-- A long figure or "Unavailable" does not fit a half-width cell at the large size. -->
-          <span
-            class="font-(family-name:--eg-font-display) text-lg font-bold tabular-nums @sm:text-2xl"
-          >
+          <span class="font-(family-name:--eg-font-display) text-xl font-bold tabular-nums">
             <span class="sr-only">{{ copy.used }}:</span>
             <span data-quota-used>
               @if (metric.used === null) {
-                {{ copy.unavailable }}
+                <span
+                  class="font-(family-name:--eg-font-body) text-sm font-normal text-muted-foreground"
+                  >{{ copy.unavailable }}</span
+                >
               } @else {
                 <app-number-value [value]="metric.used" />
               }

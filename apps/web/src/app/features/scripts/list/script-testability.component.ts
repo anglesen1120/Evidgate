@@ -21,11 +21,11 @@ import { TESTABILITY_COPY } from '../view/script-copy';
   },
   template: `
     @if (nested()) {
-      <h3 class="m-0 flex items-center gap-(--eg-space-3) text-sm font-semibold">
+      <h3 class="eg-type-subsection-title flex items-center gap-(--eg-space-3)">
         <ng-container [ngTemplateOutlet]="heading" />
       </h3>
     } @else {
-      <h2 class="m-0 flex items-center gap-(--eg-space-3) text-sm font-semibold">
+      <h2 class="eg-type-section-title flex items-center gap-(--eg-space-3)">
         <ng-container [ngTemplateOutlet]="heading" />
       </h2>
     }
@@ -55,11 +55,11 @@ import { TESTABILITY_COPY } from '../view/script-copy';
       }
       @default {
         @if (score() !== null) {
-          <p class="m-0 mt-(--eg-space-3) text-3xl font-semibold tabular-nums" data-score>
+          <p class="m-0 mt-(--eg-space-3) text-xl font-semibold tabular-nums" data-score>
             {{ score() }} / 100
           </p>
         } @else {
-          <p class="m-0 mt-(--eg-space-3) text-xl font-semibold" [attr.data-score]="'none'">
+          <p class="m-0 mt-(--eg-space-3) text-sm text-muted-foreground" [attr.data-score]="'none'">
             {{ copy.noScore }}
           </p>
           <p class="m-0 mt-(--eg-space-2) max-w-prose text-sm text-muted-foreground">

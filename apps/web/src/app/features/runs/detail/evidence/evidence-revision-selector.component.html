@@ -22,7 +22,7 @@
       id="evidence-revision-select"
       data-evidence-revision-select
       [attr.aria-describedby]="'evidence-pin-help'"
-      class="flex h-auto min-h-(--eg-control-touch) w-full min-w-0 justify-between gap-(--eg-space-3) whitespace-normal text-start wrap-anywhere transition-none"
+      class="flex w-full min-w-0 justify-between gap-(--eg-space-3) whitespace-normal text-start wrap-anywhere transition-none"
     >
       <span class="min-w-0">{{ selectedLabel() || copy.revisionLabel }}</span>
       <hlm-icon [name]="'lucideChevronDown'" class="shrink-0" />
@@ -51,7 +51,7 @@
     <button
       hlmBtn
       [variant]="'outline'"
-      class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal wrap-anywhere transition-none"
+      class="max-w-full justify-self-start whitespace-normal wrap-anywhere transition-none"
       type="button"
       data-evidence-load-older
       [disabled]="loadingMore()"

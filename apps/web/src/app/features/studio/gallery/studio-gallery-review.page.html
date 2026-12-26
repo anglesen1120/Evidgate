@@ -6,7 +6,7 @@
 </div>
 <div class="flex min-w-0 items-start gap-(--eg-space-4)">
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-(length:--eg-leading-md)"
+    class="min-w-0 flex-1"
     [title]="copy.title"
     [description]="showGallery() ? copy.facts(viewModel().templates.length) : undefined"
   >
@@ -108,6 +108,7 @@
             hlmBtn
             type="button"
             [variant]="'ghost'"
+            size="content"
             class="source"
             [attr.data-gallery-source]="source.id"
             [attr.aria-pressed]="store.source() === source.id"

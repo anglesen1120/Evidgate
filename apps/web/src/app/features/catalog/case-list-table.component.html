@@ -31,7 +31,6 @@
         [label]="copy.stableId"
         [truncate]="!stacked"
         [compact]="!stacked"
-        [copySize]="'lg'"
       />
       <app-copyable-identifier
         class="min-w-0 flex-1"
@@ -39,7 +38,6 @@
         [label]="copy.id"
         [truncate]="!stacked"
         [compact]="!stacked"
-        [copySize]="'lg'"
       />
     </div>
     <bdi class="min-w-0 flex-1 font-semibold"
@@ -87,7 +85,6 @@
         [label]="copy.owner"
         [truncate]="!stacked"
         [compact]="virtualRows()"
-        [copySize]="'lg'"
       />
     }
     @if (ownerPending()(row.id)) {
