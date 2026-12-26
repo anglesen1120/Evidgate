@@ -7,13 +7,17 @@ namespace Tenancy.IntegrationTests;
 /// <param name="Pinned">Whether the run pins the approved script.</param>
 /// <param name="StepsWithLocator">How many script steps hold the locator that failed.</param>
 /// <param name="EarlierTestId">A test id the first step used in an earlier approved revision.</param>
+/// <param name="Locator">Whether the capture stored the locator that failed.</param>
+/// <param name="LinkedTraceState">The state of a trace artifact linked to the capture, or null for none.</param>
 internal sealed record DriftSpec(
     string? Label = "test_drift",
     bool LabelBeforeContext = false,
     bool Captured = true,
     bool Pinned = true,
     int StepsWithLocator = 1,
-    string? EarlierTestId = null);
+    string? EarlierTestId = null,
+    bool Locator = true,
+    string? LinkedTraceState = null);
 
 /// <summary>The rows behind one seeded incident.</summary>
 internal sealed record DriftIncident(
@@ -60,6 +64,24 @@ internal static class HealingCandidateSeeder
              where a.org_id = '{org:D}' and a.run_id = '{plan.RunId:D}';
             """);
 
+        Guid? linkedTrace = null;
+        if (spec.LinkedTraceState is { } traceState)
+        {
+            linkedTrace = Guid.CreateVersion7();
+            await fixture.ExecuteAsync(
+                database,
+                $"""
+                insert into public.artifact
+                  (id, org_id, project_id, run_id, execution_key, attempt_no, attempt_id, kind, object_key,
+                   media_type, checksum, sensitivity, scan_state, state)
+                select '{linkedTrace:D}', i.org_id, i.project_id, i.run_id, i.execution_key, 1, i.attempt_id, 'trace',
+                       'pending/{org:D}/{linkedTrace:D}', 'application/octet-stream',
+                       'sha256:{new string('e', 64)}', 'normal', 'clean', '{traceState}'
+                  from public.incident i
+                 where i.id = '{incident:D}'
+                """);
+        }
+
         if (spec.LabelBeforeContext)
         {
             await LabelAsync(fixture, database, org, incident, spec.Label);
@@ -67,7 +89,7 @@ internal static class HealingCandidateSeeder
 
         if (spec.Captured)
         {
-            await CaptureAsync(fixture, database, incident);
+            await CaptureAsync(fixture, database, incident, linkedTrace, spec.Locator);
         }
 
         if (!spec.LabelBeforeContext)
@@ -123,18 +145,25 @@ internal static class HealingCandidateSeeder
             """);
     }
 
-    private static Task CaptureAsync(PostgresTenancyFixture fixture, string database, Guid incident) =>
-        fixture.ExecuteAsync(
+    private static Task CaptureAsync(
+        PostgresTenancyFixture fixture, string database, Guid incident, Guid? linkedTrace, bool locator)
+    {
+        var fields = locator
+            ? "locator_strategy = 'role', old_locator = 'button', old_locator_name = '" + OldName
+                + "', locator_action = 'click', "
+            : string.Empty;
+        var trace = linkedTrace is { } artifact ? $"trace_artifact_id = '{artifact:D}', " : string.Empty;
+        return fixture.ExecuteAsync(
             database,
             $"""
             update public.incident i
-               set error_class = 'locator_not_found', locator_strategy = 'role', old_locator = 'button',
-                   old_locator_name = '{OldName}', locator_action = 'click', suite_revision_id = r.suite_revision_id,
+               set error_class = 'locator_not_found', {fields}{trace}suite_revision_id = r.suite_revision_id,
                    environment_revision_id = r.environment_revision_id, content_hash = '{ContextHash}',
                    redaction_report_hash = '{ContextHash}', context_missing = '[]'
               from public.run r
              where r.org_id = i.org_id and r.id = i.run_id and i.id = '{incident:D}'
             """);
+    }
 
     private static async Task<(Guid Revision, string ContentHash)> SeedScriptAsync(
         PostgresTenancyFixture fixture,

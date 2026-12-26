@@ -102,6 +102,9 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
         (await CandidatesAsync(world, drift)).ShouldBe(1);
         world.Storage.Objects.Count.ShouldBe(1);
         (await CountAsync(
+            world, $"public.outbox where org_id = '{world.Org:D}' and task_type = 'healing.candidate_changed'"))
+            .ShouldBe(1);
+        (await CountAsync(
             world, $"public.audit_log where org_id = '{world.Org:D}' and action = 'healing_candidate.proposed'"))
             .ShouldBe(1);
     }
@@ -126,6 +129,12 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
 
         (await CandidatesAsync(world, drift)).ShouldBe(3);
         world.Outline.Calls.ShouldBe(reads);
+        (await CountAsync(
+            world, $"public.outbox where org_id = '{world.Org:D}' and task_type = 'healing.candidate_changed'"))
+            .ShouldBe(3);
+        (await CountAsync(
+            world, $"public.audit_log where org_id = '{world.Org:D}' and action = 'healing_candidate.proposed'"))
+            .ShouldBe(3);
         Stopped(world, drift, "candidate_cap");
     }
 
@@ -144,6 +153,42 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
         await GenerateAsync(world, drift);
 
         (await CandidatesAsync(world, drift)).ShouldBe(3);
+        Stopped(world, drift, "candidate_cap");
+    }
+
+    [Fact]
+    public async Task cap_counts_validated_candidates_and_ignores_closed_ones()
+    {
+        await using var world = await StartAsync();
+        var drift = await SeedAsync(world);
+        var validated = new[]
+        {
+            await HealingCandidateSeeder.SeedCandidateAsync(fixture, world.Database, drift),
+            await HealingCandidateSeeder.SeedCandidateAsync(fixture, world.Database, drift),
+        };
+        var rejected = await HealingCandidateSeeder.SeedCandidateAsync(fixture, world.Database, drift);
+        var expired = await HealingCandidateSeeder.SeedCandidateAsync(fixture, world.Database, drift);
+        await fixture.ExecuteAsync(
+            world.Database,
+            $"""
+            update public.healing_candidate set state = 'validated'
+             where id in ('{validated[0]:D}', '{validated[1]:D}');
+            update public.healing_candidate set state = 'rejected' where id = '{rejected:D}';
+            update public.healing_candidate set state = 'expired' where id = '{expired:D}';
+            """);
+
+        await GenerateAsync(world, drift);
+
+        (await CandidatesAsync(world, drift)).ShouldBe(5);
+        (await CountAsync(
+            world,
+            $"public.healing_candidate where incident_id = '{drift.Incident:D}' "
+            + "and state in ('proposed', 'validated')"))
+            .ShouldBe(3);
+        var reads = world.Outline.Calls;
+        await GenerateAsync(world, drift);
+        (await CandidatesAsync(world, drift)).ShouldBe(5);
+        world.Outline.Calls.ShouldBe(reads);
         Stopped(world, drift, "candidate_cap");
     }
 
@@ -231,7 +276,7 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
         }
     }
 
-    private async Task<World> StartAsync(string? database = null)
+    private async Task<World> StartAsync(string? database = null, Action<IServiceCollection>? extra = null)
     {
         database ??= await fixture.SharedDatabaseAsync();
         var outline = new OutlineDouble();
@@ -253,6 +298,7 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
                 TaskType = IncidentTasks.GenerateCandidates,
                 Queue = IncidentTasks.GenerateCandidates,
             }));
+            extra?.Invoke(services);
         });
         var client = api.CreateClient();
         var founder = Guid.CreateVersion7();

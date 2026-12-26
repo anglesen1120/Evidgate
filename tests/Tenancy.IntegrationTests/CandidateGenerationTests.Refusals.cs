@@ -1,5 +1,8 @@
 using System.Diagnostics.Metrics;
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.Modules.Healing.Application;
+using Evidgate.Modules.Healing.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 
@@ -27,6 +30,47 @@ public sealed partial class CandidateGenerationTests
     }
 
     [Fact]
+    public async Task project_shadow_allows_generation_and_tenant_disabled_overrides()
+    {
+        await using var world = await StartAsync();
+        var allowed = await SeedAsync(world);
+        await SetSwitchAsync(world, "project", "shadow");
+
+        await GenerateAsync(world, allowed);
+
+        (await CandidatesAsync(world, allowed)).ShouldBe(1);
+        await SetSwitchAsync(world, "tenant", "disabled");
+        var blocked = await SeedAsync(world);
+        await GenerateAsync(world, blocked);
+
+        (await CandidatesAsync(world, blocked)).ShouldBe(0);
+        Stopped(world, blocked, "healing_disabled");
+        (await CountAsync(
+            world,
+            $"public.outbox where org_id = '{world.Org:D}' and task_type = 'healing.candidate_changed' "
+            + $"and payload->>'incident_id' = '{blocked.Incident:D}'")).ShouldBe(0);
+        (await CandidatesAsync(world, allowed)).ShouldBe(1);
+        world.Storage.Objects.Count.ShouldBe(1);
+        world.Retrieval.Calls.ShouldBe(1);
+        world.Outline.Calls.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task unavailable_switch_blocks_generation_with_no_side_effects()
+    {
+        await using var world = await StartAsync(extra: services =>
+            services.AddSingleton<IHealingAvailabilityResolver>(new UnavailableSwitch()));
+        var drift = await SeedAsync(world);
+
+        await GenerateAsync(world, drift);
+
+        await NothingMintedAsync(world, drift, "healing_disabled");
+        world.Storage.Objects.ShouldBeEmpty();
+        world.Retrieval.Calls.ShouldBe(0);
+        world.Outline.Calls.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task switch_turned_off_before_the_write_transaction_leaves_no_row()
     {
         await using var world = await StartAsync();
@@ -39,6 +83,39 @@ public sealed partial class CandidateGenerationTests
         // The file was already stored: it stays unreferenced for the orphan sweep.
         world.Storage.Objects.Count.ShouldBe(1);
         (await CountAsync(world, $"public.artifact where org_id = '{world.Org:D}' and kind = 'patch'")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task context_artifact_no_longer_ready_blocks_generation_until_it_is()
+    {
+        await using var world = await StartAsync();
+        var drift = await SeedAsync(world, new DriftSpec(LinkedTraceState: "rejected"));
+
+        await GenerateAsync(world, drift);
+
+        await NothingMintedAsync(world, drift, "context_not_ready");
+        world.Outline.Calls.ShouldBe(0);
+        world.Retrieval.Calls.ShouldBe(0);
+        world.Storage.Objects.ShouldBeEmpty();
+        await fixture.ExecuteAsync(
+            world.Database,
+            $"update public.artifact set state = 'ready' where org_id = '{world.Org:D}' and kind = 'trace'");
+        await GenerateAsync(world, drift);
+        (await CandidatesAsync(world, drift)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task no_locator_blocks_generation()
+    {
+        await using var world = await StartAsync();
+        var drift = await SeedAsync(world, new DriftSpec(Locator: false));
+
+        await GenerateAsync(world, drift);
+
+        await NothingMintedAsync(world, drift, "no_locator");
+        world.Outline.Calls.ShouldBe(0);
+        world.Retrieval.Calls.ShouldBe(0);
+        world.Storage.Objects.ShouldBeEmpty();
     }
 
     [Fact]
@@ -101,6 +178,55 @@ public sealed partial class CandidateGenerationTests
     }
 
     [Theory]
+    [InlineData("element_removed", "no_close_node")]
+    [InlineData("two_same_name_buttons", "ambiguous_nodes")]
+    [InlineData("price_and_confirm_buttons", "no_close_node")]
+    [InlineData("login_page", "no_close_node")]
+    [InlineData("error_page", "no_close_node")]
+    [InlineData("outline_cut", "outline_truncated")]
+    [InlineData("old_locator_present", "old_locator_present")]
+    [InlineData("element_scope", "outline_unavailable")]
+    public async Task traps_stop_generation_with_counted_reasons(string trap, string reason)
+    {
+        await using var world = await StartAsync();
+        var drift = await SeedAsync(world);
+        switch (trap)
+        {
+            case "element_removed":
+                world.Outline.Names = _ => ["Cancel", "Back"];
+                break;
+            case "two_same_name_buttons":
+                world.Outline.Names = _ => ["Save the order", "Save the order"];
+                break;
+            case "price_and_confirm_buttons":
+                world.Outline.Names = _ => ["Pay $12.00", "Pay now", "Confirm order"];
+                break;
+            case "login_page":
+                world.Outline.Names = _ => ["Sign in", "Email", "Password"];
+                break;
+            case "error_page":
+                world.Outline.Names = _ => ["Try again", "Back to home"];
+                break;
+            case "outline_cut":
+                world.Outline.Truncated = true;
+                world.Outline.Names = _ => ["Save the order"];
+                break;
+            case "old_locator_present":
+                world.Outline.Names = _ => [HealingCandidateSeeder.OldName];
+                break;
+            case "element_scope":
+                world.Outline.Scope = IncidentSnapshotScope.Element;
+                world.Outline.Names = _ => ["Save the order"];
+                break;
+        }
+
+        await GenerateAsync(world, drift);
+
+        await NothingMintedAsync(world, drift, reason);
+        world.Storage.Objects.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("Save order\")")]
     [InlineData("Save order\\")]
     [InlineData("Save order`")]
@@ -158,13 +284,21 @@ public sealed partial class CandidateGenerationTests
         fixture.ScalarAsync<string>(
             world.Database, $"select content from public.script_revision where id = '{drift.ScriptRevision:D}'");
 
-    private Task DisableAsync(World world, string scope)
+    private Task DisableAsync(World world, string scope) => SetSwitchAsync(world, scope, "disabled");
+
+    private Task SetSwitchAsync(World world, string scope, string mode)
     {
         var project = scope == "project" ? $"'{world.Project:D}'" : "null";
         return fixture.ExecuteAsync(
             world.Database,
             "insert into public.healing_switch (id, scope, org_id, project_id, mode, reason, set_by, at) "
-            + $"values (gen_random_uuid(), '{scope}', '{world.Org:D}', {project}, 'disabled', null, gen_random_uuid(), now())");
+            + $"values (gen_random_uuid(), '{scope}', '{world.Org:D}', {project}, '{mode}', null, gen_random_uuid(), now())");
+    }
+
+    private sealed class UnavailableSwitch : IHealingAvailabilityResolver
+    {
+        public ValueTask<HealingAvailability> ResolveAsync(Guid? projectId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(HealingAvailability.Unavailable);
     }
 
     private async Task NothingMintedAsync(World world, DriftIncident drift, string reason)

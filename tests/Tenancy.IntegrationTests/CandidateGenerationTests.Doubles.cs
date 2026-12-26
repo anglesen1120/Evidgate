@@ -22,6 +22,10 @@ public sealed partial class CandidateGenerationTests
 
         internal Func<int, Task> OnRead { get; set; } = _ => Task.CompletedTask;
 
+        internal bool Truncated { get; set; }
+
+        internal IncidentSnapshotScope Scope { get; set; } = IncidentSnapshotScope.Page;
+
         public async Task<IncidentSnapshotRead> ReadAsync(
             Guid orgId, Guid projectId, Guid incidentId, CancellationToken cancellationToken)
         {
@@ -31,7 +35,7 @@ public sealed partial class CandidateGenerationTests
                 .Select(name => new IncidentSnapshotNode(0, "button", name, null, null, null, false, false, false))
                 .ToArray();
             return new IncidentSnapshotRead(
-                new IncidentSnapshotPage(IncidentSnapshotScope.Page, false, nodes), null, []);
+                new IncidentSnapshotPage(Scope, Truncated, nodes), null, []);
         }
     }
 
