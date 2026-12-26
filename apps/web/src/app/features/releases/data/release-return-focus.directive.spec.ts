@@ -91,6 +91,19 @@ describe('ReleaseReturnFocusDirective', () => {
     expect(document.activeElement).not.toBe(first());
   });
 
+  it('passes the key on when a host is replaced before the deferred focus runs', async () => {
+    first().click();
+    await hideFirst();
+    host.showFirst.set(true);
+    fixture.detectChanges();
+    host.showFirst.set(false);
+    fixture.detectChanges();
+
+    host.showFirst.set(true);
+    await settle(fixture);
+    expect(document.activeElement).toBe(first());
+  });
+
   it('keeps focus after the shell focuses main around the same navigation', async () => {
     const link = first();
     link.focus();

@@ -190,7 +190,8 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
                 $"update public.run set collection_deadline_at = now() - interval '1 second' where id = '{runId:D}'");
         }
 
-        await EvaluateAsync(scene, runId, await ReconcileAsync(scene, runId));
+        await EvaluateAsync(
+            scene.Host.Services, scene.Org, runId, await ReconcileAsync(scene.Host.Services, scene.Org, runId));
 
         var decision = await scene.Producer.SendAsync(HttpMethod.Get, $"/v1/runs/{runId:D}/decision", _ => { });
         decision.Status.ShouldBe(HttpStatusCode.OK, decision.ErrorMessage);
@@ -244,11 +245,11 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
     }
 
     /// <summary>One reconcile attempt and its freeze, in one tenant transaction; returns the frozen revision's number.</summary>
-    private static async Task<int> ReconcileAsync(Scene scene, Guid runId)
+    internal static async Task<int> ReconcileAsync(IServiceProvider host, Guid org, Guid runId)
     {
-        await using var services = scene.Host.Services.CreateAsyncScope();
+        await using var services = host.CreateAsyncScope();
         await using var scope = await services.ServiceProvider.GetRequiredService<ITenantScopeFactory>()
-            .BeginAsync(scene.Org, null, false, Token);
+            .BeginAsync(org, null, false, Token);
         var outcome = await services.ServiceProvider.GetRequiredService<IRunReconciler>()
             .ReconcileAsync(runId, lateTrigger: false, reprocessTrigger: false, Token);
         outcome.Disposition.ShouldBe(ReconcileDisposition.Compared);
@@ -263,11 +264,11 @@ public sealed class SuiteCoverageProducerTests(PostgresTenancyFixture fixture)
     }
 
     /// <summary>The live evaluation of the frozen revision, as the queue's frozen-evidence task would run it.</summary>
-    private static async Task EvaluateAsync(Scene scene, Guid runId, int revisionNo)
+    internal static async Task EvaluateAsync(IServiceProvider host, Guid org, Guid runId, int revisionNo)
     {
-        await using var scope = await scene.Host.Services.GetRequiredService<ITenantScopeFactory>()
-            .BeginAsync(scene.Org, cancellationToken: Token);
-        await using var services = scene.Host.Services.CreateAsyncScope();
+        await using var scope = await host.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(org, cancellationToken: Token);
+        await using var services = host.CreateAsyncScope();
         var result = await services.ServiceProvider.GetRequiredService<EvaluateRunCommandHandler>()
             .Handle(new EvaluateRunCommand(runId, revisionNo, EvaluationMode.Live), Token);
         await scope.CommitAsync(Token);

@@ -15,7 +15,53 @@ public sealed record ReleaseComponentDecision(
     int? EvidenceRevision,
     string Status,
     [property: JsonPropertyName("decision")] string? DecisionValue,
-    IReadOnlyList<string> Reasons);
+    IReadOnlyList<string> Reasons)
+{
+    // The members below describe the evidence at read time. The route fills them; the stored row holds none of them.
+
+    /// <summary>Completeness of the evaluation used; null when the component used none.</summary>
+    public string? Completeness { get; init; }
+
+    /// <summary>Outcome of the evaluation used; null when the component used none.</summary>
+    public string? Outcome { get; init; }
+
+    /// <summary>Policy hash of the evaluation used; null when the component used none.</summary>
+    public string? PolicyHash { get; init; }
+
+    /// <summary>One <see cref="ReleaseEvidenceState"/> word.</summary>
+    public string? EvidenceState { get; init; }
+
+    /// <summary>When the used evidence revision was frozen; null when the component used none.</summary>
+    public DateTimeOffset? EvidenceAt { get; init; }
+
+    /// <summary>The end of the window in which the run still accepts late results; null when no window is open.</summary>
+    public DateTimeOffset? LateUntil { get; init; }
+}
+
+/// <summary>
+/// The closed values of <see cref="ReleaseComponentDecision.EvidenceState"/>. When several are true the first of
+/// <see cref="RunCanceled"/>, <see cref="NotEvaluated"/>, <see cref="NewerEvidence"/>, <see cref="PredatesBuild"/> is served.
+/// </summary>
+public static class ReleaseEvidenceState
+{
+    /// <summary>The decision rests on the run's newest evidence, and none of the states below applies.</summary>
+    public const string Current = "current";
+
+    /// <summary>The run has a newer evaluated revision than the one the decision used.</summary>
+    public const string NewerEvidence = "newer_evidence";
+
+    /// <summary>The run's newest revision has no evaluation yet, or the run has frozen none.</summary>
+    public const string NotEvaluated = "not_evaluated";
+
+    /// <summary>The run is canceled.</summary>
+    public const string RunCanceled = "run_canceled";
+
+    /// <summary>The run ended before the release recorded this component's build digest.</summary>
+    public const string PredatesBuild = "predates_build";
+
+    /// <summary>The decision names no run for this component.</summary>
+    public const string NoRun = "no_run";
+}
 
 /// <summary>One frozen manual evidence revision of a stored aggregate: ids, hash, status and codes only.</summary>
 /// <param name="ManualRunId">The closed manual run.</param>

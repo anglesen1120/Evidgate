@@ -17,7 +17,7 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class RunDecisionApiTests
 {
     /// <summary>The members of the body: it always serializes every one of them.</summary>
-    private const int BodyMembers = 14;
+    private const int BodyMembers = 15;
 
     /// <summary>The two code lists the incomplete verdict of <see cref="TwoLiveEvaluations_ServeTheNewestRevision"/> copies.</summary>
     private static readonly string[] ExpectedMissing = ["setup_error", "missing_result"];
@@ -89,6 +89,7 @@ public sealed partial class RunDecisionApiTests
             .ShouldBe(Codes(reasons));
         answer.Body.GetProperty("url").ValueKind.ShouldBe(JsonValueKind.Null, "no public base url is configured");
         answer.Text("run_state").ShouldBe("created");
+        answer.Body.GetProperty("newer_evidence_revision").ValueKind.ShouldBe(JsonValueKind.Null, "no revision is frozen above it");
     }
 
     /// <summary>
@@ -127,6 +128,7 @@ public sealed partial class RunDecisionApiTests
             .ShouldBe(ExpectedMissing);
         answer.Body.GetProperty("reasons").EnumerateArray().Select(code => code.GetString())
             .ShouldBe(ExpectedReasons);
+        answer.Body.GetProperty("newer_evidence_revision").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     /// <summary>
@@ -145,6 +147,7 @@ public sealed partial class RunDecisionApiTests
         answer.Status.ShouldBe(HttpStatusCode.OK);
         answer.Body.EnumerateObject().Count().ShouldBe(BodyMembers, "every member of the body is always serialized");
         answer.Text("status").ShouldBe("pending");
+        answer.Body.GetProperty("newer_evidence_revision").ValueKind.ShouldBe(JsonValueKind.Null, "pending names no revision");
 
         foreach (var member in new[]
                  {
@@ -289,9 +292,10 @@ public sealed partial class RunDecisionApiTests
         second.Text("decision").ShouldBe("FAIL");
         second.Body.GetProperty("reasons").GetArrayLength().ShouldBe(500);
 
-        smallStatements.Count.ShouldBe(2, Join(smallStatements));
+        smallStatements.Count.ShouldBe(3, Join(smallStatements));
         smallStatements[0].ShouldContain("from public.run r");
         smallStatements[1].ShouldContain("from public.evaluation e");
+        smallStatements[2].ShouldContain("from public.evidence_revision er");
         largeStatements.ShouldBe(smallStatements, "the size of reasons never changes the statement set");
     }
 
@@ -299,7 +303,7 @@ public sealed partial class RunDecisionApiTests
     /// The captured statements minus the tenant-scope setup, which every request emits, and the settings refresh and
     /// its listen, which a background service runs on its own clock and can land inside any request's window.
     /// </summary>
-    private static List<string> WorkStatements(IReadOnlyList<string> statements) =>
+    internal static List<string> WorkStatements(IReadOnlyList<string> statements) =>
         [.. statements.Where(statement => !statement.Contains("set_config", StringComparison.Ordinal)
             && !statement.Contains("platform_setting_effective", StringComparison.Ordinal)
             && statement != "listen evidgate_platform_setting")];

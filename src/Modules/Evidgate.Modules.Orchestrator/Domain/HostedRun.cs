@@ -28,7 +28,4 @@ internal static class HostedRun
         "lost" => (Refused, "lease_lost"),
         _ => (Refused, "canceled"),
     };
-
-    /// <summary>The producer slot's owner of a hosted job; the runner of that job reports under this identity.</summary>
-    internal static string ProducerOwner(Guid jobId) => $"hosted:{jobId:D}";
 }

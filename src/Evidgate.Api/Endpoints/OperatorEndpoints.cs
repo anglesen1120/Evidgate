@@ -72,6 +72,9 @@ public static class OperatorEndpoints
         // Cutting off every agent identity of one organization.
         app.MapServiceIdentityOperatorEndpoints();
 
+        // Evidgate's own hosted workers: create, list, revoke.
+        app.MapHostedWorkerOperatorEndpoints();
+
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();
 

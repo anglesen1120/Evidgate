@@ -42,6 +42,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
       derived.map((entry) => entry.name),
       'a new derived row needs its own pin here',
     ).toEqual([
+      'run-decision-newer-evidence',
       'run-detail-canceled',
       'run-detail-many-producers',
       'run-detail-no-producers',
@@ -93,7 +94,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
       throw new Error('fixtures/web-api holds no run-detail document to derive from');
     }
     const ready = readDocument(readyFixture);
-    expect(derived[0]?.document).toEqual({
+    expect(derived[1]?.document).toEqual({
       ...ready,
       variant: 'detail-canceled',
       body: { ...(ready.body as object), state: 'canceled', releases: [] },
@@ -107,7 +108,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
       delete members['shard_count'];
       return members;
     };
-    const many = derived[1]?.document;
+    const many = derived[2]?.document;
     const manyBody: unknown = many?.body;
     if (!isRecord(manyBody)) {
       throw new Error('the fifty-slot row carries no object body to pin');
@@ -126,7 +127,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
     const manySlots: unknown = manyBody['producers'];
     expect(Array.isArray(manySlots) ? manySlots.length : -1, 'one fact per slot').toBe(50);
     expect(untouched(manyBody)).toEqual(untouched(ready.body as object));
-    expect(derived[2]?.document).toEqual({
+    expect(derived[3]?.document).toEqual({
       ...ready,
       variant: 'detail-no-producers',
       body: {
@@ -136,7 +137,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
         shard_count: 0,
       },
     });
-    for (const entry of derived.slice(3)) {
+    for (const entry of [...derived.slice(0, 1), ...derived.slice(4)]) {
       const document = entry.document;
       expect(
         VALIDATOR.validateResponse(document.operation_id, document.status, document.body).errors,

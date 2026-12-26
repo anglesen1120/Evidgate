@@ -41,7 +41,7 @@ internal static class JobLeaseSql
     internal const string FreeExpiredLeases = """
         with target as (
             select x.job_id::uuid as job_id, x.lease_id::uuid as lease_id,
-                   l.epoch as epoch, l.service_identity_id as holder_id,
+                   l.epoch as epoch, coalesce(l.service_identity_id, l.hosted_worker_id) as holder_id,
                    (ps.closed_at is not null) as slot_closed
               from unnest(@job_ids::text[], @lease_ids::text[]) as x(job_id, lease_id)
               join public.job j on j.org_id = @org_id and j.id = x.job_id::uuid
@@ -185,7 +185,7 @@ internal static class JobLeaseSql
          where org_id = @org_id and id = @job_id and state = 'queued'
         """;
 
-    internal const string Lease = """
+    private const string ClaimedJob = """
         with claimed as (
             update public.job j
                set state = 'leased', epoch = j.epoch + 1,
@@ -193,6 +193,10 @@ internal static class JobLeaseSql
              where j.org_id = @org_id and j.id = @job_id and j.state = 'queued'
          returning j.id, j.org_id, j.epoch, j.execution_timeout_at
         )
+
+        """;
+
+    internal const string Lease = ClaimedJob + """
         insert into public.job_lease
                (id, org_id, job_id, service_identity_id, epoch, leased_at, heartbeat_at, expires_at)
         select @lease_id, c.org_id, c.id, @identity_id, c.epoch, now(), now(),
@@ -201,18 +205,33 @@ internal static class JobLeaseSql
         returning epoch as "Epoch", expires_at as "ExpiresAt"
         """;
 
-    internal const string LockJob = """
+    // The job's execution limit comes back with the lease: the job token outlives it by a fixed margin.
+    internal const string HostedLease = ClaimedJob + """
+        insert into public.job_lease
+               (id, org_id, job_id, hosted_worker_id, claim_key, epoch, leased_at, heartbeat_at, expires_at)
+        select @lease_id, c.org_id, c.id, @worker_id, @claim_key, c.epoch, now(), now(),
+               least(now() + make_interval(secs => @lease_seconds), c.execution_timeout_at)
+          from claimed c
+        returning epoch as "Epoch", expires_at as "ExpiresAt",
+                  (select execution_timeout_at from claimed) as "ExecutionTimeoutAt"
+        """;
+
+    private const string LockJobRow = """
         select j.run_id as "RunId", r.project_id as "ProjectId", j.state as "State", j.epoch as "Epoch",
                j.finish_reason as "FinishReason"
           from public.job j
           join public.run r on r.org_id = j.org_id and r.id = j.run_id
-         where j.org_id = @org_id and j.pool_id = @pool_id and j.id = @job_id
-           for update of j
+         where j.org_id = @org_id and j.id = @job_id
+
         """;
+
+    internal const string LockJob = LockJobRow + "and j.pool_id = @pool_id\n for update of j";
+
+    internal const string LockHostedJob = LockJobRow + "and j.executor = 'hosted'\n for update of j";
 
     // Read after the job lock, in its own statement, so it sees what the lock holder before us committed.
     internal const string HeldLease = """
-        select service_identity_id as "IdentityId", epoch as "Epoch", outcome as "Outcome",
+        select coalesce(service_identity_id, hosted_worker_id) as "HolderId", epoch as "Epoch", outcome as "Outcome",
                expires_at as "ExpiresAt", expires_at > now() as "Live"
           from public.job_lease
          where org_id = @org_id and job_id = @job_id and id = @lease_id

@@ -415,8 +415,8 @@ A hosted run executes a tenant's approved Playwright script on Evidgate's own co
 
 | ID | STRIDE | Threat | Attacker | Impact | Disposition |
 |---|---|---|---|---|---|
-| TH-hosted-1 | S, E | A tenant caller or a guest claims a hosted job or finalizes one | Malicious tenant or hostile script | Forged evidence, another tenant's job | control: the worker has its own service identity and the lease binds job, run, tenant and worker; a human create grant is no worker grant and the guest holds no Evidgate credential; refusal: the claim or finalize is rejected; test: AC1, AC2 — 13.11.1-T3, 13.11.1-T14 [planned] |
-| TH-hosted-2 | T, R | A worker whose lease was lost, or a repeated finalize, overwrites the winning result | Delayed or replaying worker | False evidence, double metering | control: finalize is fenced by the current lease epoch and replay-safe, and a lost lease destroys the guest; refusal: the stale finalize changes nothing; test: AC1, AC6 — 13.11.1-T3, 13.11.1-T11 [planned] |
+| TH-hosted-1 | S, E | A tenant caller or a guest claims a hosted job or finalizes one | Malicious tenant or hostile script | Forged evidence, another tenant's job | control: the worker is a platform identity whose token only claims, the job token binds organization, project, run, job, epoch and worker, and the database refuses an agent lease on a hosted job and the reverse; a human create grant is no worker grant; refusal: the claim or finalize is rejected; test: AC1, AC2; the executor that keeps both tokens out of the guest (SB-03) is not built (13.11.1-T5) — 13.11.1-T3 [implemented: migrations/0209_orchestration_hosted_claim.sql, tests/Tenancy.IntegrationTests/HostedClaimTests.cs] |
+| TH-hosted-2 | T, R | A worker whose lease was lost, or a repeated finalize, overwrites the winning result | Delayed or replaying worker | False evidence, double metering | control: every write of a job token is fenced by the current lease epoch and finalize is replay-safe; refusal: 409 `stale_lease` and no row; test: AC1, AC6; destroying the guest of a lost lease is not built (13.11.1-T5) and minutes are metered later (13.11.1-T11) — 13.11.1-T3 [implemented: migrations/0209_orchestration_hosted_claim.sql, tests/Tenancy.IntegrationTests/HostedClaimTests.cs] |
 | TH-hosted-3 | E | A hostile script or guest kernel reaches the host or another guest | Hostile script | Host compromise, cross-tenant compromise | control: one microVM per job with a read-only image, a fresh writable layer, no file share with the host and an unprivileged VMM with seccomp on (SB-01 to SB-09); refusal: a host that cannot create the boundary does not run the job; test: AC2 and the spike's isolation checks — 11.2.1-T5, 13.11.1-T5 [planned] |
 | TH-hosted-4 | I, E | The browser or script reaches an undeclared, private, metadata or platform address, directly, by redirect or after a DNS answer changes | Hostile script or staging page | Internal network access, credential theft | control: the guest's only route is a filter outside it that allows TLS tunnels to the declared origins only (SB-10 to SB-15), resolves names itself and checks every address at connect time in both families; refusal: no connection is made and the case attempt fails with `egress_refused`; test: AC3 — 13.11.1-T6, 13.11.1-T14 [planned] |
 | TH-hosted-5 | I | A connection to an allowed origin is used to reach another service on the same front end | Hostile script | Traffic to an undeclared service | control: the tunnel is TLS only with a server name equal to the declared host (SB-15), and who may declare an origin, with what proof of control over it, is decided before admission; test: AC3 — 13.11.1-T6 [planned] |
@@ -482,8 +482,8 @@ Steps at each milestone exit:
 
 | State | Count |
 |---|---|
-| control (implemented) | 75 |
-| control (planned) | 104 |
+| control (implemented) | 77 |
+| control (planned) | 102 |
 | accepted | 3 |
 | open | 0 |
 

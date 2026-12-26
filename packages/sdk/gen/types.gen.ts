@@ -1504,7 +1504,7 @@ export type ReleaseComponentDetail = {
 };
 
 /**
- * One declared component of a release and what the aggregation found for it.
+ * One declared component of a release, what the aggregation found for it and what is true about that evidence now. The first six members are copied from the stored row; the others are read when the body is served and never change the stored decision.
  */
 export type ReleaseComponentDecision = {
     /**
@@ -1525,6 +1525,30 @@ export type ReleaseComponentDecision = {
      */
     decision: 'PASS' | 'FAIL' | 'INCONCLUSIVE' | null;
     reasons: Array<'component_digest_mismatch' | 'component_run_unbound' | 'component_not_evaluated' | 'component_failed' | 'component_inconclusive' | 'aggregation_bound_exceeded'>;
+    /**
+     * Completeness of the evaluation used; null when the component used none.
+     */
+    completeness: 'complete' | 'incomplete' | null;
+    /**
+     * Outcome of the evaluation used; null when the component used none.
+     */
+    outcome: 'all_passed' | 'has_failures' | 'no_results' | null;
+    /**
+     * Policy hash of the evaluation used; null when the component used none.
+     */
+    policy_hash: string | null;
+    /**
+     * `no_run`: the decision names no run for the component. `run_canceled`: that run is canceled. `not_evaluated`: its newest frozen evidence revision has no evaluation yet, or it has frozen none. `newer_evidence`: it has a newer evaluated revision than the one the decision used. `predates_build`: it ended before the release recorded the component's build digest. `current`: none of these. When several apply, the first of `run_canceled`, `not_evaluated`, `newer_evidence`, `predates_build` is served.
+     */
+    evidence_state: 'current' | 'newer_evidence' | 'not_evaluated' | 'run_canceled' | 'predates_build' | 'no_run';
+    /**
+     * When the used evidence revision was frozen; null when the component used none.
+     */
+    evidence_at: string | null;
+    /**
+     * The end of the window in which the run still accepts late results. Null when no window is open: the run has not finished, the window has passed, or the run is canceled. No age limit is applied to evidence.
+     */
+    late_until: string | null;
 };
 
 /**
@@ -1565,7 +1589,7 @@ export type ReleaseDecision = {
 };
 
 /**
- * Body of `GET /runs/{r}/decision`: one shape for an evaluated and a pending run. Every member is required; a pending run has `status: pending` and null in every other member except `url`. Evaluated members are copied from one immutable live `evaluation` row.
+ * Body of `GET /runs/{r}/decision`: one shape for an evaluated and a pending run. Every member but `newer_evidence_revision` and `run_state` is required; a pending run has `status: pending` and null in every other member except `url` and `run_state`. Evaluated members are copied from one immutable live `evaluation` row.
  */
 export type Decision = unknown & {
     /**
@@ -1602,6 +1626,10 @@ export type Decision = unknown & {
      * Run page URL; null when the deployment has no public base URL.
      */
     url: string | null;
+    /**
+     * The run's newest frozen evidence revision when it is above `evidence_revision`: the answer no longer covers all the evidence and a client must not treat it as final. Null otherwise and while pending. Not required, so a client of an older server still reads the body.
+     */
+    newer_evidence_revision?: number | null;
     /**
      * The run's current state (00 §8.1), filled for pending and evaluated runs alike. It is not copied from the evaluation row: the CLI polls it to stop the tests of a canceled run. Optional, so a client of an older server still reads the body.
      */
@@ -2635,6 +2663,65 @@ export type AgentTokenResponse = {
     token: string;
     expires_at: string;
     pool_id: string;
+};
+
+export type HostedWorkerTokenRequest = {
+    /**
+     * The signed ES256 assertion.
+     */
+    assertion: string;
+};
+
+export type HostedWorkerTokenResponse = {
+    token: string;
+    expires_at: string;
+};
+
+export type HostedJobClaimDto = {
+    /**
+     * The job now leased to the hosted worker, or null.
+     */
+    job: HostedClaimedJobDto | null;
+};
+
+export type HostedClaimedJobDto = {
+    job_id: string;
+    lease_id: string;
+    /**
+     * A later claim of the job has a higher epoch.
+     */
+    epoch: number;
+    expires_at: string;
+    heartbeat_interval_seconds: number;
+    job_spec: JobspecV2;
+    /**
+     * The shard id the worker sends its events, artifacts and finalize under.
+     */
+    producer_id: string;
+    /**
+     * The shard index a finalize body compares against.
+     */
+    shard: number;
+    manifest_hash: string;
+    /**
+     * The artifact kinds the run's capture document switched off, sorted; empty when none.
+     */
+    disabled_kinds: Array<string>;
+    /**
+     * The highest attempt number already recorded for this shard.
+     */
+    attempt_offset: number;
+    job_spec_hash: string;
+    project_id: string;
+    /**
+     * The generated script whose pinned revision the job token may read.
+     */
+    script_id: string;
+    /**
+     * The bearer token for every later call about this job.
+     */
+    job_token: string;
+    job_token_expires_at: string;
 };
 
 export type JobClaimDto = {
@@ -6876,6 +6963,61 @@ export type QueueTimeoutS = number;
 export type Repo = string;
 
 export type SecretRefs = Array<string>;
+
+/**
+ * JobSpec v2
+ *
+ * The immutable document a hosted run executes, stored once under sha256 over its RFC 8785 canonical form. The test code is one approved script revision named by id and content hash; no member carries a repository, a URL to load code from, a command line, an image name or a secret. The sites the browser may reach are a copy of what the project declared when the run was requested. Agents are only handed the major version they know, so no agent ever reads this document.
+ */
+export type JobspecV2 = {
+    schema_version: 2;
+    /**
+     * Derived from the run id by the server; scopes what cleanup removes
+     */
+    run_namespace: string;
+    /**
+     * True when the job changes state outside its workspace, so it is never run a second time by itself
+     */
+    side_effecting: boolean;
+    source: {
+        kind: 'script_revision';
+        script_revision_id: JobspecV2Uuid;
+        /**
+         * The content hash of the approved revision; the runner refuses other bytes
+         */
+        sha256: JobspecV2Digest;
+    };
+    allowed_origins: Array<Origin>;
+    /**
+     * The one of allowed_origins the script starts at
+     */
+    start_origin: Origin;
+    suite_revision_id: JobspecV2Uuid;
+    environment_revision_id: JobspecV2Uuid;
+    app_digest: JobspecV2Digest;
+    /**
+     * The runner image the operator configured
+     */
+    image_digest: JobspecV2Digest;
+    queue_timeout_s: number;
+    execution_timeout_s: number;
+    limits: {
+        cpu_count: number;
+        memory_mb: number;
+        max_processes: number;
+        disk_mb: number;
+        wall_clock_s: number;
+    };
+};
+
+export type JobspecV2Digest = string;
+
+/**
+ * https, a lower-case ASCII host, a port only when it is not 443; no path, query or fragment
+ */
+export type Origin = string;
+
+export type JobspecV2Uuid = string;
 
 /**
  * Policy revision v1
@@ -16951,6 +17093,94 @@ export type ClaimJobResponses = {
 
 export type ClaimJobResponse = ClaimJobResponses[keyof ClaimJobResponses];
 
+export type ExchangeHostedWorkerTokenData = {
+    body: HostedWorkerTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/hosted-workers/token';
+};
+
+export type ExchangeHostedWorkerTokenErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ExchangeHostedWorkerTokenError = ExchangeHostedWorkerTokenErrors[keyof ExchangeHostedWorkerTokenErrors];
+
+export type ExchangeHostedWorkerTokenResponses = {
+    /**
+     * A token that lives 15 minutes
+     */
+    200: HostedWorkerTokenResponse;
+};
+
+export type ExchangeHostedWorkerTokenResponse = ExchangeHostedWorkerTokenResponses[keyof ExchangeHostedWorkerTokenResponses];
+
+export type ClaimHostedJobData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/hosted-workers/jobs/claim';
+};
+
+export type ClaimHostedJobErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ClaimHostedJobError = ClaimHostedJobErrors[keyof ClaimHostedJobErrors];
+
+export type ClaimHostedJobResponses = {
+    /**
+     * The lease, or `job` null
+     */
+    200: HostedJobClaimDto;
+};
+
+export type ClaimHostedJobResponse = ClaimHostedJobResponses[keyof ClaimHostedJobResponses];
+
 export type HeartbeatJobData = {
     body: JobHeartbeatRequest;
     path: {
@@ -24352,6 +24582,10 @@ export type GetGeneratedScriptRevisionErrors = {
      * 404 not found — also for other-tenant ids (00 §9.2)
      */
     404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
     /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */

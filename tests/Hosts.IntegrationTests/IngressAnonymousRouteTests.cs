@@ -52,6 +52,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
         new("POST", "/v1/auth/link/{provider}", PostgresLink),
         new("POST", "/v1/ci/token", PostgresCiExchange),
         new("POST", "/v1/agents/token", PostgresCiExchange),
+        new("POST", "/v1/hosted-workers/token", PostgresCiExchange),
         new("GET", "/v1/shared-report", PostgresReportShare),
         new("POST", "/v1/webhooks/email-provider", AnonymousBudget),
     ];
@@ -109,7 +110,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
                 var key = (method, template);
                 discovered.Add(key);
                 using var response = await SendAsync(client, method, ProbePath(template));
-                if (await NeedsCallerAsync(response) && key != AgentExchange)
+                if (await NeedsCallerAsync(response) && !MachineExchanges.Contains(key))
                 {
                     continue;
                 }
@@ -172,7 +173,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
                 {
                     using var response = await SendAsync(client, row.Method, path);
                     Assert.False(
-                        await NeedsCallerAsync(response) && (row.Method, row.Template) != AgentExchange,
+                        await NeedsCallerAsync(response) && !MachineExchanges.Contains((row.Method, row.Template)),
                         $"{row.Method} {row.Template} asks for a caller");
                     if ((int)response.StatusCode != 429)
                     {
@@ -190,8 +191,9 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
         }
     }
 
-    // The agent exchange refuses every bad credential, an empty one too, as 401 unauthenticated.
-    private static readonly (string Method, string Template) AgentExchange = ("POST", "/v1/agents/token");
+    // The machine exchanges refuse every bad credential, an empty one too, as 401 unauthenticated.
+    private static readonly (string Method, string Template)[] MachineExchanges =
+        [("POST", "/v1/agents/token"), ("POST", "/v1/hosted-workers/token")];
 
     // A credential exchange also answers 401 to an empty request, with its own code.
     private static async Task<bool> NeedsCallerAsync(HttpResponseMessage response) =>

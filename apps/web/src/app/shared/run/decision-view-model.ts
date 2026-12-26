@@ -27,5 +27,7 @@ export type DecisionViewModel =
       readonly manifestHash: string;
       readonly evaluatorVersion: string;
       readonly mode: 'live';
+      /** A frozen revision above `evidenceRevision` that this body does not cover; absent: none. */
+      readonly newerEvidenceRevision?: number;
     }
   | { readonly kind: 'unavailable'; readonly cause: 'contract' | 'shadow-ignored' | 'error' };

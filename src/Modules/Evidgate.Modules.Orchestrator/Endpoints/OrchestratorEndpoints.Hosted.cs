@@ -18,7 +18,9 @@ public static partial class OrchestratorEndpoints
     /// <summary>The schema's <c>x-max-bytes</c>.</summary>
     internal const int MaxHostedRunBytes = 64 * 1024;
 
-    private static void MapHostedRuns(RouteGroupBuilder group) =>
+    private static void MapHostedRuns(RouteGroupBuilder group)
+    {
+        HostedClaimEndpoints.Map(group);
         group.MapPost("/projects/{p}/hosted-runs", CreateHostedRunAsync)
             .WithContractBodyLimit(ContractSchemaKeys.HostedRunRequest)
             .Produces<HostedRunCreated>(StatusCodes.Status201Created)
@@ -30,6 +32,7 @@ public static partial class OrchestratorEndpoints
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Ask for an approved script to run against a declared staging origin");
+    }
 
     private static async Task<Result<HostedRunCreated>> CreateHostedRunAsync(
         Guid p,

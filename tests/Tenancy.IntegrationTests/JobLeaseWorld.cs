@@ -307,7 +307,7 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
         return (user, membership);
     }
 
-    internal static string SignAssertion(ECDsa key, Guid identityId)
+    internal static string SignAssertion(ECDsa key, Guid identityId, string audience = "urn:evidgate:agents:token")
     {
         var issued = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var header = Segment(new { alg = "ES256", typ = "JWT" });
@@ -315,7 +315,7 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
         {
             iss = identityId.ToString("D"),
             sub = identityId.ToString("D"),
-            aud = "urn:evidgate:agents:token",
+            aud = audience,
             jti = Guid.CreateVersion7().ToString("D"),
             iat = issued,
             exp = issued + 60,

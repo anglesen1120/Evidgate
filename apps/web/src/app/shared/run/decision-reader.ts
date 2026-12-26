@@ -73,12 +73,15 @@ export function readDecisionBody(value: unknown): ReceivedDecision | null {
   if (body['completeness'] !== null && !allows(COMPLETENESS, body['completeness'])) return null;
   if (body['outcome'] !== null && !allows(OUTCOMES, body['outcome'])) return null;
   if (body['mode'] !== null && !allows(MODES, body['mode'])) return null;
-  const revision = body['evidence_revision'];
-  if (
-    revision !== null &&
-    (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1)
-  ) {
-    return null;
+  // `newer_evidence_revision` is optional: a server that does not serve it omits the member.
+  for (const member of ['evidence_revision', 'newer_evidence_revision']) {
+    const revision = body[member] ?? null;
+    if (
+      revision !== null &&
+      (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1)
+    ) {
+      return null;
+    }
   }
   for (const member of [
     'evaluation_id',

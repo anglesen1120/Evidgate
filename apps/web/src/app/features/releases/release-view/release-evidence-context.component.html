@@ -15,31 +15,45 @@
         tabindex="-1"
         [attr.data-component]="entry.componentKey"
         class="min-w-0 border-0 border-s-2 border-solid border-(--eg-border-control) ps-3 focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-(--eg-focus) focus-visible:outline-solid"
-        [class.border-s-(--eg-warning-fg)]="entry.evaluation?.status === 'missing'"
+        [class.border-s-(--eg-warning-fg)]="
+          entry.evaluation?.status === 'missing' || stale(entry) !== null
+        "
       >
         <h3 class="eg-type-body m-0 font-semibold">
           <bdi>{{ escape(entry.componentKey) }}</bdi>
-          @if (status(entry); as word) {
+          @if (entry.evaluation?.status === 'evaluated' && stale(entry); as state) {
+            — {{ stateWords[state].label }}
+          } @else if (status(entry); as word) {
             — {{ word.label }}
           }
         </h3>
         @for (line of reasons(entry); track line.text) {
           <p class="m-0 text-sm">{{ line.text }}</p>
         }
+        @if (sentence(entry); as text) {
+          <p class="m-0 text-sm" data-context-freshness>{{ text }}</p>
+        }
+        @if (entry.evaluation?.lateUntil; as until) {
+          <p class="m-0 text-sm" data-context-late>
+            {{ copy.lateUntil }} <app-absolute-time [value]="until" />
+          </p>
+        }
         @if (entry.evaluation?.runId; as runId) {
           <a
             hlmBtn
             [variant]="'link'"
-            class="h-auto justify-start gap-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+            class="h-auto flex-wrap justify-start gap-x-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
             [routerLink]="['../../runs', runId]"
             [queryParams]="runQuery(entry, runId)"
             [appReleaseReturnFocus]="
               'context:' + view().header.releaseId + ':' + entry.componentKey + ':' + runId
             "
           >
-            {{ copy.run }} <bdi class="font-mono">…{{ shortId(runId) }}</bdi>
+            <!-- The word and the short id each stay whole; the link wraps between its parts. -->
+            <span class="whitespace-nowrap">{{ copy.run }}</span>
+            <bdi class="font-mono whitespace-nowrap">…{{ shortId(runId) }}</bdi>
             @if (entry.evaluation.evidenceRevision !== null) {
-              · {{ copy.evidenceRevision(entry.evaluation.evidenceRevision) }}
+              <span>· {{ copy.evidenceRevision(entry.evaluation.evidenceRevision) }}</span>
             }
             <span class="sr-only"
               ><bdi>{{ runId }}</bdi></span
@@ -104,6 +118,33 @@
             </dd>
           </div>
         }
+        <div class="min-w-0" data-policy-hash>
+          <dt>{{ copy.policyHash }}</dt>
+          <dd>
+            @if (policyHashes().shared; as hash) {
+              <app-copyable-identifier
+                [value]="hash"
+                [label]="copy.policyHash"
+                [iconOnlyCopy]="true"
+              />
+            } @else if (policyHashes().rows.length === 0) {
+              {{ copy.noPolicyHash }}
+            } @else {
+              <ul class="m-0 grid list-none gap-1 p-0">
+                @for (row of policyHashes().rows; track row.componentKey) {
+                  <li class="min-w-0">
+                    <bdi>{{ escape(row.componentKey) }}</bdi>
+                    <app-copyable-identifier
+                      [value]="row.hash"
+                      [label]="copy.policyHashOf(escape(row.componentKey))"
+                      [iconOnlyCopy]="true"
+                    />
+                  </li>
+                }
+              </ul>
+            }
+          </dd>
+        </div>
         <div>
           <dt>{{ copy.evaluatedAt }}</dt>
           <dd><app-absolute-time [value]="decision.evaluatedAt" /></dd>

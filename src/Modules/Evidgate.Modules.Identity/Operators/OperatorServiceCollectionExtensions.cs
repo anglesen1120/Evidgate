@@ -39,6 +39,7 @@ internal static class OperatorServiceCollectionExtensions
         services.TryAddSingleton<SupportGrantRequests>();
         services.TryAddSingleton<SupportGrantRelinquish>();
         services.TryAddSingleton<ServiceIdentityRevokeAll>();
+        services.TryAddSingleton<HostedWorkerAdministration>();
         services.TryAddSingleton<OperatorDataSource>();
         services.TryAddSingleton<SupportGrantAccess>();
         services.TryAddSingleton<OrganizationDirectory>();

@@ -33,6 +33,12 @@ function evaluated(key: string, decision: Verdict): ComponentDecision {
     status: 'evaluated',
     decision,
     reasons: [],
+    completeness: 'complete',
+    outcome: 'all_passed',
+    policy_hash: 'sha256:policy-hash',
+    evidence_state: 'current',
+    evidence_at: '2026-12-01T00:00:30Z',
+    late_until: null,
   };
 }
 
@@ -44,6 +50,12 @@ function missing(key: string): ComponentDecision {
     status: 'missing',
     decision: null,
     reasons: ['component_not_evaluated'],
+    completeness: null,
+    outcome: null,
+    policy_hash: null,
+    evidence_state: 'no_run',
+    evidence_at: null,
+    late_until: null,
   };
 }
 

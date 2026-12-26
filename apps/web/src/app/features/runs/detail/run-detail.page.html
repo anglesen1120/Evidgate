@@ -42,6 +42,7 @@
       >
         <app-cancel-run-action />
       </app-run-header>
+      <app-newer-evidence-notice [decision]="store.decision()" />
       <!-- A live region inside the inactive tab would not announce revision changes. -->
       <p
         class="sr-only"

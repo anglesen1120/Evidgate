@@ -20,6 +20,44 @@ internal sealed class JobSpecReader(ITenantDb db, ITenantScopeAccessor scopes) :
     /// <inheritdoc />
     public async ValueTask<Result<StoredJobSpec>> ReadAsync(string jobSpecHash, CancellationToken cancellationToken)
     {
+        var read = await ReadCanonicalAsync(jobSpecHash, cancellationToken).ConfigureAwait(false);
+        if (!read.IsSuccess)
+        {
+            return Result.Failure<StoredJobSpec>(read.Error!);
+        }
+
+        var spec = JobSpecCodec.Deserialize(read.Value.Utf8);
+        return spec is null || !InRun(spec.RunNamespace, read.Value.RunId)
+            ? Result.Failure<StoredJobSpec>(JobSpecRules.Corrupt)
+            : Result.Success(new StoredJobSpec(jobSpecHash, read.Value.RunId, spec));
+    }
+
+    /// <summary>A hosted run's document, verified the same way; a document of another version is corrupt here.</summary>
+    internal async ValueTask<Result<StoredHostedJobSpec>> ReadHostedAsync(
+        string jobSpecHash,
+        CancellationToken cancellationToken)
+    {
+        var read = await ReadCanonicalAsync(jobSpecHash, cancellationToken).ConfigureAwait(false);
+        if (!read.IsSuccess)
+        {
+            return Result.Failure<StoredHostedJobSpec>(read.Error!);
+        }
+
+        var spec = JobSpecCodec.Read<HostedJobSpec>(read.Value.Utf8);
+        return spec is not { SchemaVersion: HostedJobSpec.Version, Source.Kind: HostedJobSpec.ScriptRevisionSource }
+            || !InRun(spec.RunNamespace, read.Value.RunId)
+                ? Result.Failure<StoredHostedJobSpec>(JobSpecRules.Corrupt)
+                : Result.Success(new StoredHostedJobSpec(read.Value.RunId, read.Value.Utf8, spec));
+    }
+
+    private static bool InRun(string runNamespace, Guid runId) =>
+        string.Equals(runNamespace, JobSpec.NamespaceOf(runId), StringComparison.Ordinal);
+
+    /// <summary>The stored document's canonical bytes; a text that no longer hashes to its key is corrupt.</summary>
+    private async ValueTask<Result<CanonicalRow>> ReadCanonicalAsync(
+        string jobSpecHash,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(jobSpecHash);
 
         var scope = scopes.Require();
@@ -27,7 +65,7 @@ internal sealed class JobSpecReader(ITenantDb db, ITenantScopeAccessor scopes) :
         // A hash outside the sha256 shape names no row; it gets the same NotFound as a well-formed absent one.
         if (!DigestShape.IsSha256(jobSpecHash))
         {
-            return Result.Failure<StoredJobSpec>(JobSpecRules.SpecNotFound);
+            return Result.Failure<CanonicalRow>(JobSpecRules.SpecNotFound);
         }
 
         var row = await db.QuerySingleOrDefaultAsync<StoredRow>(
@@ -36,15 +74,9 @@ internal sealed class JobSpecReader(ITenantDb db, ITenantScopeAccessor scopes) :
             cancellationToken).ConfigureAwait(false);
         if (row is null)
         {
-            return Result.Failure<StoredJobSpec>(JobSpecRules.SpecNotFound);
+            return Result.Failure<CanonicalRow>(JobSpecRules.SpecNotFound);
         }
 
-        return Verify(row, jobSpecHash);
-    }
-
-    /// <summary>Recomputes the canonical hash and the namespace of the stored document; any disagreement is corrupt.</summary>
-    private static Result<StoredJobSpec> Verify(StoredRow row, string jobSpecHash)
-    {
         byte[] canonical;
         try
         {
@@ -52,25 +84,21 @@ internal sealed class JobSpecReader(ITenantDb db, ITenantScopeAccessor scopes) :
         }
         catch (Exception exception) when (exception is JsonException or JsonCanonicalizationException or ArgumentException)
         {
-            return Result.Failure<StoredJobSpec>(JobSpecRules.Corrupt);
+            return Result.Failure<CanonicalRow>(JobSpecRules.Corrupt);
         }
 
-        if (!string.Equals(JobSpecCodec.Hash(canonical), jobSpecHash, StringComparison.Ordinal))
-        {
-            return Result.Failure<StoredJobSpec>(JobSpecRules.Corrupt);
-        }
-
-        var spec = JobSpecCodec.Deserialize(canonical);
-        if (spec is null || !string.Equals(spec.RunNamespace, JobSpec.NamespaceOf(row.RunId), StringComparison.Ordinal))
-        {
-            return Result.Failure<StoredJobSpec>(JobSpecRules.Corrupt);
-        }
-
-        return Result.Success(new StoredJobSpec(jobSpecHash, row.RunId, spec));
+        return string.Equals(JobSpecCodec.Hash(canonical), jobSpecHash, StringComparison.Ordinal)
+            ? Result.Success(new CanonicalRow(row.RunId, canonical))
+            : Result.Failure<CanonicalRow>(JobSpecRules.Corrupt);
     }
 
     /// <summary>The columns the reader's one statement returns.</summary>
     /// <param name="RunId">The run the row was written for.</param>
     /// <param name="Spec">The stored JSON document text.</param>
     private sealed record StoredRow(Guid RunId, string Spec);
+
+    private sealed record CanonicalRow(Guid RunId, byte[] Utf8);
 }
+
+/// <summary>A verified hosted job document: the run it was written for, its canonical bytes and their reading.</summary>
+internal sealed record StoredHostedJobSpec(Guid RunId, byte[] Utf8, HostedJobSpec Spec);

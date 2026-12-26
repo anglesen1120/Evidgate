@@ -6,23 +6,23 @@ using Evidgate.Modules.Ingestion.Domain.Events;
 namespace Evidgate.Modules.Ingestion.Application.Commands;
 
 /// <summary>
-/// The agent half of the batch ingest: an agent token writes to a run only through a job of that run whose lease
-/// its own identity holds or held. Its project always comes from the job, never from the caller, and a job it
+/// The lease-holder half of the batch ingest: an agent or hosted job token writes to a run only through a job of that
+/// run whose lease it holds or held. Its project always comes from the job, never from the caller, and a job it
 /// never held answers exactly like a job that does not exist.
 /// </summary>
 internal sealed partial class IngestEventBatchHandler
 {
     /// <summary>
-    /// The job the batch writes through, or null for a non-agent caller. The agent's job lookup and lease checks
-    /// run before any run row is read, so a caller outside the lease learns nothing about the run.
+    /// The job the batch writes through, or null for a caller that leases no jobs. The holder's job lookup and lease
+    /// checks run before any run row is read, so a caller outside the lease learns nothing about the run.
     /// </summary>
     private async ValueTask<Result<AgentJob?>> ResolveJobAsync(
         IngestEventBatch command,
-        Guid? identityId,
+        JobHolder? holder,
         IReadOnlyList<ParsedEvent> events,
         CancellationToken cancellationToken)
     {
-        if (identityId is not { } agentId)
+        if (holder is null)
         {
             return RefuseNonAgentJob(events) is { } named
                 ? Result.Failure<AgentJob?>(named)
@@ -34,16 +34,25 @@ internal sealed partial class IngestEventBatchHandler
             return Result.Failure<AgentJob?>(malformed);
         }
 
-        var job = await jobs.FindByIdAsync(agentId, command.RunId, jobId, cancellationToken).ConfigureAwait(false);
+        var job = await jobs.FindByIdAsync(holder, command.RunId, jobId, cancellationToken).ConfigureAwait(false);
         if (job is null)
         {
             return Result.Failure<AgentJob?>(AgentJobErrors.NotFound);
+        }
+
+        if (RefusesStale(holder, job))
+        {
+            return Result.Failure<AgentJob?>(AgentJobErrors.StaleLease);
         }
 
         return CheckHeldJob(events, job) is { } unheld
             ? Result.Failure<AgentJob?>(unheld)
             : Result.Success<AgentJob?>(job);
     }
+
+    // An agent's stale evidence is kept and counts for nothing; Evidgate's own worker is told to stop and writes no row.
+    private static bool RefusesStale(JobHolder holder, AgentJob job) =>
+        holder.Hosted is not null && job.LiveEpoch is null;
 
     /// <summary>Every agent event names a job_id and an epoch, and one batch names one job.</summary>
     private static Error? RequireAgentJob(IReadOnlyList<ParsedEvent> events, out Guid jobId)

@@ -159,11 +159,11 @@ internal sealed partial class RequestArtifactUploadUrlHandler(
         }
 
         var scope = scopes.Require();
-        var identityId = AgentCaller.IdentityId(principals.Current);
+        var holder = JobHolder.From(principals.Current);
 
-        // An agent uploads only through a job of the run whose lease it holds or held; an unknown, foreign or
-        // never-held job is the one 404 before the run is read, so the answer says nothing about the run.
-        var held = await ResolveJobAsync(command, identityId, cancellationToken).ConfigureAwait(false);
+        // An agent or hosted worker uploads only through a job of the run whose lease it holds or held; an unknown,
+        // foreign or never-held job is the one 404 before the run is read, so the answer says nothing about the run.
+        var held = await ResolveJobAsync(command, holder, cancellationToken).ConfigureAwait(false);
         if (!held.IsSuccess)
         {
             return Result.Failure<UploadUrlResponse>(held.Error!);
@@ -191,7 +191,7 @@ internal sealed partial class RequestArtifactUploadUrlHandler(
 
         // The agent's slot lock (job row, then lease) and the job's own shard gate: a stale lease answers 409 and an
         // execution key planned in another shard answers 422, both before the binding, the mint or the presign.
-        var lease = await LockLeaseAsync(command, identityId, held.Value, cancellationToken).ConfigureAwait(false);
+        var lease = await LockLeaseAsync(command, holder, held.Value, cancellationToken).ConfigureAwait(false);
         if (!lease.IsSuccess)
         {
             return Result.Failure<UploadUrlResponse>(lease.Error!);
