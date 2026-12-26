@@ -4893,6 +4893,7 @@
       <trans-unit id="authoring.import-export.reason.duplicate-key" datatype="html"><source>This file-local key is duplicated. All rows are retained; nothing was imported.</source><target>Khoá cục bộ trong tệp bị trùng. Giữ nguyên mọi dòng; chưa nhập dữ liệu nào.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.code-conflict" datatype="html"><source>The case code conflicts with the project's prefix or allowed number. Nothing was written.</source><target>Mã ca kiểm thử xung đột với tiền tố dự án hoặc số được phép. Không ghi dữ liệu nào.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.value-invalid" datatype="html"><source>This field does not meet the import contract.</source><target>Trường này không đáp ứng hợp đồng nhập.</target></trans-unit>
+      <trans-unit id="authoring.import-export.reason.not-applicable" datatype="html"><source>This kind of row has no such column. Leave the cell empty.</source><target>Loại dòng này không có cột đó. Hãy để trống ô.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.steps-invalid" datatype="html"><source>The paired action and expected-result steps do not meet the steps contract.</source><target>Các cặp bước hành động và kết quả mong đợi không đáp ứng hợp đồng bước kiểm thử.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.invalid-text" datatype="html"><source>This text does not meet the server's text requirements.</source><target>Văn bản này không đáp ứng yêu cầu văn bản của máy chủ.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.unsupported-format" datatype="html"><source>The file structure, CSV header or chosen format is not supported.</source><target>Cấu trúc tệp, tiêu đề CSV hoặc định dạng đã chọn không được hỗ trợ.</target></trans-unit>
@@ -7321,6 +7322,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
           <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.report-document.copy-id" datatype="html">
+        <source>Copy the ID of <x id="NAME" equiv-text="name"/></source>
+        <target>Sao chép mã của <x id="NAME" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/report-document/report-document-table.component.ts</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.report-document.scope-feature-nodes" datatype="html">
@@ -31505,7 +31514,6 @@
       <trans-unit id="authoring.manual-runs.case.position" datatype="html"><source>Case <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/> · version <x id="version" equiv-text="version"/></source><target>Ca <x id="position" equiv-text="position"/>/<x id="total" equiv-text="total"/> · phiên bản <x id="version" equiv-text="version"/></target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.latest" datatype="html"><source>Latest result (earlier ones are kept)</source><target>Kết quả mới nhất (kết quả cũ vẫn được lưu)</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.executed-by" datatype="html"><source>Recorded by</source><target>Người ghi</target></trans-unit>
-      <trans-unit id="authoring.manual-runs.result.executor-id" datatype="html"><source>Executor ID</source><target>Mã người thực hiện</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.executed-at" datatype="html"><source>Recorded at</source><target>Ghi lúc</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.note" datatype="html"><source>Note</source><target>Ghi chú</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.files" datatype="html"><source>Files</source><target>Tệp</target></trans-unit>
@@ -31605,7 +31613,6 @@
       <trans-unit id="authoring.manual-runs.release.bind" datatype="html"><source>Bind release</source><target>Gắn bản phát hành</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.binding" datatype="html"><source>Binding</source><target>Đang gắn</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.not-active" datatype="html"><source>This release is not active. Nothing changed.</source><target>Bản phát hành này chưa hoạt động. Không có gì thay đổi.</target></trans-unit>
-      <trans-unit id="authoring.manual-runs.release.missing" datatype="html"><source>No release with this ID. Nothing changed.</source><target>Không có bản phát hành nào mang mã này. Không có gì thay đổi.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.bind-refused" datatype="html"><source>The release was not bound.</source><target>Chưa gắn được bản phát hành.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.bind-unknown" datatype="html"><source>We don&apos;t know whether the release was bound.</source><target>Chưa rõ bản phát hành đã được gắn hay chưa.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.bound-done" datatype="html"><source>Release bound.</source><target>Đã gắn bản phát hành.</target></trans-unit>
@@ -31684,7 +31691,6 @@
       <trans-unit id="authoring.manual-runs.create.node-hint" datatype="html"><source>Choose one node. Its whole branch is taken.</source><target>Chọn một nút. Toàn bộ nhánh của nút được lấy.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.node-chosen" datatype="html"><source>Chosen node</source><target>Nút đã chọn</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.env-id" datatype="html"><source>Environment revision ID (optional)</source><target>Mã phiên bản môi trường (không bắt buộc)</target></trans-unit>
-      <trans-unit id="authoring.manual-runs.create.release-id" datatype="html"><source>Release ID (optional)</source><target>Mã bản phát hành (không bắt buộc)</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.empty-or-large" datatype="html"><source>No approved case in this selection, or more than 500. Nothing was created.</source><target>Lựa chọn không có ca đã duyệt, hoặc nhiều hơn 500 ca. Chưa tạo gì.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.release-not-active" datatype="html"><source>This release is not active. Choose an active release.</source><target>Bản phát hành này không còn hoạt động. Hãy chọn bản đang hoạt động.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.not-found" datatype="html"><source>Something you chose was not found. Nothing was created.</source><target>Không tìm thấy mục bạn đã chọn. Chưa tạo gì.</target></trans-unit>
@@ -31721,6 +31727,27 @@
       <trans-unit id="authoring.manual-runs.reference.hint" datatype="html"><source>Paste the ID, then check it.</source><target>Dán mã, rồi kiểm tra.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.active" datatype="html"><source>Active</source><target>Đang hoạt động</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.draft" datatype="html"><source>Draft. A draft release cannot be bound.</source><target>Bản nháp. Không thể gắn bản phát hành nháp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.release" datatype="html"><source>Release (optional)</source><target>Bản phát hành (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.dismiss" datatype="html"><source>Dismiss</source><target>Ẩn thông báo</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.dialog-label" datatype="html"><source>Release</source><target>Bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.gone" datatype="html"><source>This release no longer exists. Nothing changed.</source><target>Bản phát hành này không còn tồn tại. Không có gì thay đổi.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.none" datatype="html"><source>No release</source><target>Không gắn bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.choose" datatype="html"><source>Choose a release</source><target>Chọn bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.loading" datatype="html"><source>Loading releases</source><target>Đang tải bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.empty" datatype="html"><source>This project has no active release. Only an active release can be attached to a run.</source><target>Dự án này chưa có bản phát hành đang hoạt động. Chỉ gắn được bản đang hoạt động vào lượt chạy.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.only-active" datatype="html"><source>Only active releases can be attached.</source><target>Chỉ gắn được bản phát hành đang hoạt động.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.one-draft" datatype="html"><source>1 draft release is not offered until it is activated.</source><target>1 bản phát hành nháp chưa được đưa vào danh sách cho đến khi được kích hoạt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.drafts" datatype="html"><source><x id="count" equiv-text="count"/> draft releases are not offered until they are activated.</source><target><x id="count" equiv-text="count"/> bản phát hành nháp chưa được đưa vào danh sách cho đến khi được kích hoạt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.more" datatype="html"><source>Load more releases</source><target>Tải thêm bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.stalled" datatype="html"><source>The release list did not advance. Reload it.</source><target>Danh sách bản phát hành không tiến thêm. Hãy tải lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.id-label" datatype="html"><source>Release ID</source><target>Mã bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.copy-id" datatype="html"><source>Copy release ID</source><target>Sao chép mã bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.member" datatype="html"><source>Project member</source><target>Thành viên dự án</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.loading" datatype="html"><source>Loading name…</source><target>Đang tải tên…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.failed" datatype="html"><source>Member names could not be loaded.</source><target>Không tải được tên thành viên.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.id-label" datatype="html"><source>Recorder ID</source><target>Mã người ghi</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.copy-id" datatype="html"><source>Copy recorder ID</source><target>Sao chép mã người ghi</target></trans-unit>
+      <trans-unit id="project.dashboard.manual-runs" datatype="html"><source>Latest manual runs</source><target>Lượt chạy thủ công gần nhất</target></trans-unit>
       <trans-unit id="authoring.reports.builder.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
       <trans-unit id="authoring.reports.builder.scope-release" datatype="html">
         <source>Release</source>

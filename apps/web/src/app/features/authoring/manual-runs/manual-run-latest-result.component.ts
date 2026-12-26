@@ -12,10 +12,10 @@ import { HlmButton } from '@evidgate/ui/button';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
-import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { formatBytes } from '../../../shared/ui/values/format-bytes';
 import type { DownloadProblem } from './manual-run-files.model';
+import { ManualRunRecorderComponent } from './manual-run-recorder.component';
 import { MANUAL_RUN_STATUS_LABELS } from './manual-runs.copy';
 import {
   fileDownloadName,
@@ -56,7 +56,7 @@ interface LinkedRow {
     StatusPillComponent,
     InlineFeedbackComponent,
     AbsoluteTimeComponent,
-    CopyableIdentifierComponent,
+    ManualRunRecorderComponent,
   ],
   template: `
     <h3 id="manual-run-latest-title" tabindex="-1" class="m-0 text-base font-semibold outline-ring">
@@ -68,11 +68,7 @@ interface LinkedRow {
         <div class="min-w-0">
           <dt class="text-sm text-muted-foreground">{{ copy.executor }}</dt>
           <dd class="m-0 min-w-0">
-            <app-copyable-identifier
-              [value]="current.executed_by"
-              [label]="copy.executorId"
-              [compact]="true"
-            />
+            <app-manual-run-recorder [membershipId]="current.executed_by" />
           </dd>
         </div>
         <div class="min-w-0">

@@ -24,6 +24,7 @@ describe('authoring import/export typed refusal presentation', () => {
     ['duplicate_key', 'All rows are retained'],
     ['code_conflict', "project's prefix"],
     ['value_invalid', 'import contract'],
+    ['not_applicable', 'Leave the cell empty'],
     ['steps_invalid', 'paired action'],
     ['invalid_text', "server's text requirements"],
     ['unsupported_format', 'CSV header'],

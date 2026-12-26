@@ -1,5 +1,12 @@
 import { formatDate, formatNumber } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  LOCALE_ID,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { SessionStore } from '../../core/session/session.store';
@@ -29,6 +36,7 @@ import { NavViewService } from '../../shell/nav/nav-view';
 import { ProjectDashboardStore } from './dashboard/project-dashboard.store';
 import { DASHBOARD_COPY } from './dashboard/dashboard.copy';
 import { DashboardRunsComponent } from './dashboard/dashboard-runs.component';
+import { DashboardManualRunsComponent } from './dashboard/dashboard-manual-runs.component';
 import { DashboardMetricComponent } from './dashboard/dashboard-metric.component';
 import {
   decisionsByDay,
@@ -63,6 +71,7 @@ function localizedCredit(micro: number, locale: string): string {
     DashboardMeterComponent,
     DecisionTrendComponent,
     DashboardRunsComponent,
+    DashboardManualRunsComponent,
     DashboardMetricComponent,
     DashboardActivityComponent,
     AbsoluteTimeComponent,
@@ -91,6 +100,24 @@ export class ProjectOverviewPage {
     return ['/orgs', org.id, 'projects', project.id, 'runs'];
   });
   readonly project = this.session.currentProject;
+  protected readonly manualRunsLink = computed(() => {
+    const org = this.session.currentOrg();
+    const project = this.project();
+    if (!org || !project) return null;
+    return ['/orgs', org.id, 'projects', project.id, 'authoring', 'manual-runs'];
+  });
+  /** Only with a run to show or a read that failed; the last answer holds while it reloads. */
+  protected readonly manualRunsShown = linkedSignal<{ loading: boolean; wanted: boolean }, boolean>(
+    {
+      source: () => {
+        const read = this.store.manualRuns;
+        const found = (read.value()?.items.length ?? 0) > 0;
+        return { loading: read.loading(), wanted: read.error() !== null || found };
+      },
+      computation: ({ loading, wanted }, previous) =>
+        loading ? (previous?.value ?? false) : wanted,
+    },
+  );
   protected readonly context = computed(() =>
     [this.project()?.name, this.session.currentOrg()?.name].filter(Boolean).join(' · '),
   );

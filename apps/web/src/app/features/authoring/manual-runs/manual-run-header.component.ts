@@ -21,6 +21,7 @@ import {
   MANUAL_RUN_STATE_TONES,
 } from './manual-runs.copy';
 import { RUN_PAGE_COPY } from './manual-run.copy';
+import { releasesOffered } from './manual-run-release-offer';
 import type { OutcomeCounts, RefCheck, RunHeader } from './manual-run.model';
 
 /** The run's name, frozen references and live counts, with the two run-level writes. */
@@ -40,17 +41,19 @@ import type { OutcomeCounts, RefCheck, RunHeader } from './manual-run.model';
       <div appPageHeaderActions class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
         <app-status-pill [tone]="tones[run().state]" [label]="states[run().state]" />
         @if (canWrite()) {
-          <button
-            #releaseButton
-            hlmBtn
-            type="button"
-            data-change-release
-            [variant]="'outline'"
-            class="min-h-(--eg-control-touch) whitespace-normal"
-            (click)="bind.emit()"
-          >
-            {{ copy.changeRelease }}
-          </button>
+          @if (releases()) {
+            <button
+              #releaseButton
+              hlmBtn
+              type="button"
+              data-change-release
+              [variant]="'outline'"
+              class="min-h-(--eg-control-touch) whitespace-normal"
+              (click)="bind.emit()"
+            >
+              {{ copy.changeRelease }}
+            </button>
+          }
           <button
             #closeButton
             hlmBtn
@@ -129,6 +132,7 @@ export class ManualRunHeaderComponent {
   readonly closeRun = output<void>();
   readonly bind = output<void>();
 
+  protected readonly releases = releasesOffered();
   protected readonly copy = RUN_PAGE_COPY;
   protected readonly words = MANUAL_RUN_COPY;
   protected readonly states = MANUAL_RUN_STATE_LABELS;

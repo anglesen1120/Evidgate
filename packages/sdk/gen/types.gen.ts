@@ -4819,13 +4819,35 @@ export type ManualRunCaseDto = {
     authoring_version_id: string;
     version_no: number;
     position: number;
-    /**
-     * The case exactly as the pinned version stored it.
-     */
-    content: {
-        [key: string]: unknown;
-    };
+    content: ManualRunCaseContent;
     latest_result: ManualResultDto | null;
+};
+
+/**
+ * The `manual_test_case` content exactly as the pinned version stored it. The expected results belong to the steps; a case has no expected result of its own.
+ */
+export type ManualRunCaseContent = {
+    checklist_item_id?: string;
+    code?: string;
+    title: string;
+    description?: string | null;
+    precondition?: string | null;
+    priority?: string;
+    state?: string;
+    steps: ManualRunCaseSteps;
+    [key: string]: unknown;
+};
+
+/**
+ * The stored steps document, `authoring-steps.v1.json`.
+ */
+export type ManualRunCaseSteps = {
+    steps: Array<{
+        no: number;
+        action: string;
+        expected: string;
+        data?: string;
+    }>;
 };
 
 /**

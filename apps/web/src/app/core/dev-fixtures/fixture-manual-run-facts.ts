@@ -22,7 +22,6 @@ export interface ManualResultFacts {
   readonly caseCode: string;
   readonly caseTitle: string;
   readonly steps: readonly ManualResultStep[];
-  readonly expected: string | null;
   readonly note: string | null;
 }
 
@@ -31,7 +30,9 @@ function text(value: unknown): string | null {
 }
 
 function stepsOf(content: Readonly<Record<string, unknown>>): ManualResultStep[] {
-  const raw = content['steps'];
+  const document = content['steps'];
+  if (typeof document !== 'object' || document === null) return [];
+  const raw: unknown = Object.fromEntries(Object.entries(document))['steps'];
   if (!Array.isArray(raw)) return [];
   const steps: ManualResultStep[] = [];
   for (const item of raw as readonly unknown[]) {
@@ -67,7 +68,6 @@ export function manualResultFacts(
         caseCode: text(runCase.content['code']) ?? `MR-${runCase.position}`,
         caseTitle: text(runCase.content['title']) ?? 'Untitled case',
         steps: stepsOf(runCase.content),
-        expected: text(runCase.content['expected']),
         note: result.note,
       };
     }

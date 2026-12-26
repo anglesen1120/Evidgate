@@ -143,7 +143,7 @@ internal sealed partial class ImportValidator(ManualCaseStepsValidator steps)
                 NotApplicable(issues, row.Index, text.NodeKind, "/node_kind");
                 if (row.Position is not null)
                 {
-                    Issue(issues, row.Index, "/position", "value_invalid");
+                    Issue(issues, row.Index, "/position", NotApplicableReason);
                 }
 
                 break;

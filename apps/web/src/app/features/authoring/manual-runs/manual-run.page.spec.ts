@@ -1,145 +1,26 @@
-import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
-import type { ManualResultDto, ManualRunCaseDto, ManualRunDetailDto } from '@evidgate/sdk';
+import { Router } from '@angular/router';
 import { vi } from 'vitest';
 
-import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
-import { ReleasesDataService } from '../../../core/data/releases-data.service';
-import { TrackerDataService } from '../../../core/data/tracker-data.service';
-import { SessionStore } from '../../../core/session/session.store';
-import { ManualRunPage } from './manual-run.page';
-import { manualRunLeaveGuard } from './manual-run-leave';
 import { SHORTCUT_STORAGE_KEY } from './manual-run-shortcuts';
+import {
+  ALL,
+  chooseRelease,
+  detail,
+  HOSTILE,
+  liveText,
+  open,
+  press,
+  query,
+  RELEASE_ID,
+  saved,
+  settle,
+} from './manual-run.page.test-support';
 import { apiRequestError } from './manual-run.testing';
-
-const HOSTILE = '<img src=x onerror=alert(1)> \u202Eevil';
-const ALL = ['authoring:read', 'authoring:write', 'manual_run:write', 'artifact:read'];
-
-function row(position: number, latest: ManualResultDto | null = null): ManualRunCaseDto {
-  return {
-    run_case_id: `rc-${position}`,
-    manual_test_case_id: `mtc-${position}`,
-    authoring_version_id: 'av1',
-    version_no: 1,
-    position,
-    content: { title: position === 1 ? HOSTILE : `Case ${position}` },
-    latest_result: latest,
-  };
-}
-
-function detail(
-  state: 'open' | 'closed' = 'open',
-  latest: ManualResultDto | null = null,
-): ManualRunDetailDto {
-  return {
-    run_id: 'r1',
-    project_id: 'p1',
-    name: 'Sprint \u202E12',
-    build_label: '1.4.0',
-    state,
-    environment_revision_id: null,
-    release_id: null,
-    case_count: 3,
-    counts: { total: 3, passed: 0, failed: 0, blocked: 0, skipped: 0, not_executed: 3 },
-    created_at: '2026-12-20T09:00:00Z',
-    closed_at: state === 'closed' ? '2026-12-21T09:00:00Z' : null,
-    manual_evidence_revision_id: null,
-    content_hash: null,
-    cases: [row(1, latest), row(2), row(3)],
-    next_cursor: null,
-  };
-}
-
-function saved(status: ManualResultDto['status']): ManualResultDto {
-  return {
-    result_id: 'res-1',
-    run_case_id: 'rc-1',
-    status,
-    note: null,
-    executed_by: 'user-1',
-    executed_at: '2026-12-20T10:00:00Z',
-    sequence: 1,
-    files: [],
-  };
-}
-
-async function open(
-  permissions: readonly string[] = ALL,
-  state: 'open' | 'closed' = 'open',
-  latest: ManualResultDto | null = null,
-  projectId = 'p1',
-) {
-  const data = {
-    get: vi.fn().mockResolvedValue(detail(state, latest)),
-    record: vi.fn(),
-    bind: vi.fn(),
-    summary: vi.fn(),
-    close: vi.fn(),
-    requestUpload: vi.fn(),
-    send: vi.fn(),
-    complete: vi.fn(),
-    getArtifactDownloadUrl: vi.fn(),
-  };
-  const releases = { get: vi.fn().mockResolvedValue({ name: 'Release 1', state: 'active' }) };
-  const trackers = { listConnections: vi.fn().mockResolvedValue({ items: [] }) };
-  TestBed.configureTestingModule({
-    providers: [
-      provideZonelessChangeDetection(),
-      provideRouter([
-        {
-          path: 'manual-runs/:manualRunId',
-          component: ManualRunPage,
-          canDeactivate: [manualRunLeaveGuard],
-        },
-        { path: 'elsewhere', children: [] },
-      ]),
-      { provide: ManualRunsDataService, useValue: data },
-      { provide: ReleasesDataService, useValue: releases },
-      { provide: TrackerDataService, useValue: trackers },
-      {
-        provide: SessionStore,
-        useValue: {
-          has: (permission: string) => permissions.includes(permission),
-          currentOrg: () => ({ id: 'o1' }),
-          currentProject: () => ({ id: projectId }),
-          onSessionEnd: () => () => undefined,
-        },
-      },
-    ],
-  });
-  const harness = await RouterTestingHarness.create();
-  const page = await harness.navigateByUrl('/manual-runs/r1', ManualRunPage);
-  const root = harness.routeNativeElement as HTMLElement;
-  document.body.append(root);
-  await settle();
-  return { data, page, root, releases, trackers };
-}
-
-/** Zoneless: let promises, navigation and after-render focus work finish. */
-async function settle(): Promise<void> {
-  for (let turn = 0; turn < 4; turn += 1) {
-    await TestBed.inject(ApplicationRef).whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
-  }
-}
-
-function press(key: string, target: Element = document.body): void {
-  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-}
-
-function query<T extends Element>(root: ParentNode, selector: string): T {
-  const found = root.querySelector<T>(selector);
-  if (!found) throw new Error(`missing ${selector}`);
-  return found;
-}
-
-function liveText(root: ParentNode): string {
-  return query(root, 'app-live-status').textContent.trim();
-}
+import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 
 describe('ManualRunPage', () => {
+  provideLayoutTestStubs();
   beforeEach(() => localStorage.removeItem(SHORTCUT_STORAGE_KEY));
   afterEach(() => {
     TestBed.resetTestingModule();
@@ -222,22 +103,20 @@ describe('ManualRunPage', () => {
   });
 
   it('moves focus to the closed notice when a bind finds the run closed', async () => {
-    const { data, root } = await open();
+    const { data, root } = await open([...ALL, 'run:read'], 'open', null, 'p1', true);
     data.bind.mockRejectedValue(
       apiRequestError({ kind: 'conflict', status: 409, code: 'manual_run_closed' }),
     );
     data.get.mockResolvedValue(detail('closed'));
     query<HTMLButtonElement>(root, '[data-change-release]').click();
     await settle();
-    const field = query<HTMLInputElement>(document, '#manual-run-bind-release');
-    field.value = '0192f3a0-0000-7000-8000-000000000001';
-    field.dispatchEvent(new Event('input'));
-    await settle();
+    await chooseRelease('Storefront 12');
 
     query<HTMLButtonElement>(document, '[data-bind-confirm]').click();
     await vi.waitFor(() => expect(document.querySelector('[data-bind-dialog]')).toBeNull());
     await settle();
 
+    expect(data.bind).toHaveBeenCalledWith('r1', RELEASE_ID, expect.anything(), expect.anything());
     expect(document.activeElement).toBe(query(root, '[data-closed-by-other]'));
   });
 
@@ -343,30 +222,40 @@ describe('ManualRunPage', () => {
     expect(root.querySelector('textarea')).toBeNull();
   });
 
-  it('keeps the id after a refused bind and returns focus to its button', async () => {
-    const { data, root } = await open();
+  it('keeps the release after a refused bind and returns focus to its button', async () => {
+    const { data, root } = await open([...ALL, 'run:read'], 'open', null, 'p1', true);
     data.bind.mockRejectedValue(
       apiRequestError({ kind: 'validation', status: 422, code: 'release_not_active' }),
     );
     query<HTMLButtonElement>(root, '[data-change-release]').click();
     await settle();
 
-    const field = query<HTMLInputElement>(document, '#manual-run-bind-release');
+    const field = query<HTMLButtonElement>(document, '#manual-run-bind-release');
     expect(document.activeElement).toBe(field);
-    field.value = '0192f3a0-0000-7000-8000-000000000001';
-    field.dispatchEvent(new Event('input'));
-    await settle();
+    await chooseRelease('Storefront 12');
     query<HTMLButtonElement>(document, '[data-bind-confirm]').click();
     await settle();
 
     expect(query(document, '[data-bind-dialog]').textContent).toContain(
       'This release is not active. Nothing changed.',
     );
-    expect(field.value).toBe('0192f3a0-0000-7000-8000-000000000001');
+    expect(field.textContent).toContain('Storefront 12');
+    expect(query(document, '[data-bind-dialog]').textContent).not.toContain(RELEASE_ID);
 
     query<HTMLButtonElement>(document, '[data-bind-cancel]').click();
     await settle();
     expect(document.activeElement).toBe(query(root, '[data-change-release]'));
+  });
+
+  it.each([
+    ['releases are closed', [...ALL, 'run:read'], false],
+    ['the role cannot read runs', ALL, true],
+  ])('offers no release change where %s', async (_case, permissions, releasesOpen) => {
+    const { root, releases } = await open(permissions, 'open', null, 'p1', releasesOpen);
+
+    expect(root.querySelector('app-manual-run-header')).not.toBeNull();
+    expect(root.querySelector('[data-change-release]')).toBeNull();
+    expect(releases.list).not.toHaveBeenCalled();
   });
 
   it('asks before leaving with an unsent note, but not for a query change', async () => {

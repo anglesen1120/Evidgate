@@ -62,6 +62,7 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
         cases.Length.ShouldBe(2);
 
         var withResultCase = cases.First(c => c.GetProperty("manual_test_case_id").GetGuid() == withResult);
+        AssertStoredCaseContent(withResultCase.GetProperty("content"));
         withResultCase.GetProperty("version_no").GetInt32().ShouldBe(2, "create and approve are two versions");
         withResultCase.GetProperty("content").GetProperty("title").GetString().ShouldBe("Case with results");
         var latest = withResultCase.GetProperty("latest_result");
@@ -81,6 +82,24 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
             $"AC3: case without result latest_result={without.GetProperty("latest_result").ValueKind}; " +
             $"case with two results reads seq={latest.GetProperty("sequence").GetInt32()} status={latest.GetProperty("status").GetString()} note={latest.GetProperty("note").GetString()}");
     }
+
+    /// <summary>
+    /// The run page reads <c>content.steps.steps</c>: the served content is the stored document, so the steps sit inside
+    /// an object, and no case-level expected result exists.
+    /// </summary>
+    private static void AssertStoredCaseContent(JsonElement content)
+    {
+        Members(content).ShouldBe("checklist_item_id,code,description,precondition,priority,state,steps,title");
+        var document = content.GetProperty("steps");
+        Members(document).ShouldBe("steps");
+        var step = document.GetProperty("steps").EnumerateArray().ShouldHaveSingleItem();
+        Members(step).ShouldBe("action,expected,no");
+        step.GetProperty("action").GetString().ShouldBe("Open the screen");
+        step.GetProperty("expected").GetString().ShouldBe("It shows");
+    }
+
+    private static string Members(JsonElement element) =>
+        string.Join(',', element.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal));
 
     /// <summary>The detail pages its cases by position, refuses a bad cursor or limit, reads a closed run, and hides a foreign run.</summary>
     [Fact]

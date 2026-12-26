@@ -136,16 +136,18 @@
           (valueChange)="store.patch({ environmentId: $event })"
           (checkRequested)="checkEnvironment()"
         />
-        <app-manual-run-reference-field
-          [inputId]="ids.release"
-          [label]="copy.releaseId"
-          [value]="store.draft().releaseId"
-          [check]="store.releaseCheck()"
-          [error]="fields.release.correction()"
-          [readOnly]="store.busy()"
-          (valueChange)="store.patch({ releaseId: $event })"
-          (checkRequested)="checkRelease()"
-        />
+        @if (releases() && store.projectId(); as projectId) {
+          <app-manual-run-release-picker
+            [inputId]="ids.release"
+            [label]="copy.release"
+            [projectId]="projectId"
+            [value]="store.draft().releaseId"
+            [allowNone]="true"
+            [readOnly]="store.busy()"
+            [error]="fields.release.correction()"
+            (picked)="store.patch({ releaseId: $event })"
+          />
+        }
       </div>
     </section>
 

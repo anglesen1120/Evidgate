@@ -80,7 +80,7 @@ const DETAIL: ManualRunDetailDto = {
       authoring_version_id: 'av1',
       version_no: 1,
       position: 1,
-      content: { title: 'Case one' },
+      content: { title: 'Case one', steps: { steps: [] } },
       latest_result: null,
     },
   ],

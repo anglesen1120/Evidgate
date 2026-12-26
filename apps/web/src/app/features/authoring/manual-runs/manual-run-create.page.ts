@@ -33,6 +33,8 @@ import { refusedAt, selectionWords, textFieldWords } from './manual-run-create.e
 import type { CreateResult, CreateSelection, SelectionMode } from './manual-run-create.model';
 import { ManualRunCreateStore } from './manual-run-create.store';
 import { ManualRunReferenceFieldComponent } from './manual-run-reference-field.component';
+import { releasesOffered } from './manual-run-release-offer';
+import { ManualRunReleasePickerComponent } from './manual-run-release-picker.component';
 import { ManualRunSelectionComponent } from './manual-run-selection.component';
 import {
   BUILD_LABEL_MAX,
@@ -83,6 +85,7 @@ const IDS = {
     ShellIconComponent,
     ManualRunCasePickerComponent,
     ManualRunReferenceFieldComponent,
+    ManualRunReleasePickerComponent,
     ManualRunSelectionComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +100,8 @@ export class ManualRunCreatePage {
   private readonly injector = inject(Injector);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
+  /** Without releases the run takes none: the field is not there at all. */
+  protected readonly releases = releasesOffered();
   protected readonly copy = MANUAL_RUN_CREATE_COPY;
   protected readonly shared = MANUAL_RUN_COPY;
   protected readonly ids = IDS;
@@ -139,7 +144,7 @@ export class ManualRunCreatePage {
     },
     {
       id: IDS.release,
-      label: MANUAL_RUN_CREATE_COPY.releaseId,
+      label: MANUAL_RUN_CREATE_COPY.release,
       error: () =>
         refusedAt(this.store.failure(), 'release') ??
         textFieldWords(this.store.fieldErrors().releaseId, '', 0),
@@ -189,10 +194,6 @@ export class ManualRunCreatePage {
     effect(() => {
       const id = this.store.prefillRequirementId();
       if (id) untracked(() => this.preselect('requirements', id));
-    });
-    effect(() => {
-      const words = referenceSentence(this.store.releaseCheck());
-      if (words) this.announcement.set(words);
     });
     effect(() => {
       const words = referenceSentence(this.store.environmentCheck());
@@ -273,11 +274,6 @@ export class ManualRunCreatePage {
     if (added > 0) this.announcement.set(manualRunMoreLoaded(added));
   }
 
-  protected checkRelease(): void {
-    this.fields.release.blur();
-    void this.store.checkRelease();
-  }
-
   protected checkEnvironment(): void {
     this.fields.environment.blur();
     void this.store.checkEnvironment();
@@ -295,18 +291,12 @@ export class ManualRunCreatePage {
   protected async submit(event?: Event): Promise<void> {
     event?.preventDefault();
     if (!this.route.canWrite() || this.store.submitState() === 'sending') return;
-    const releasePending = this.store.releaseUnchecked();
     const environmentPending = this.store.environmentUnchecked();
     const pending = this.store.submit(this.selection());
     if (!this.feedback.submit()) return;
     // A first press on an unchecked id only checks it; show that answer before the second press.
     if (environmentPending && this.store.submitState() !== 'sending') {
-      if (releasePending) void this.store.checkRelease();
       this.focusAfterRender(`${IDS.environment}-result`);
-      return;
-    }
-    if (releasePending && this.store.submitState() !== 'sending') {
-      this.focusAfterRender(`${IDS.release}-result`);
       return;
     }
     const created = await pending;

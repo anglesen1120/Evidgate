@@ -77,14 +77,6 @@ import type { ManualRunCaseView } from './manual-run.model';
           <p class="m-0 text-muted-foreground">{{ copy.noSteps }}</p>
         }
       </section>
-      @if (current.case.expected; as expected) {
-        <section class="grid min-w-0 gap-(--eg-space-2)">
-          <h3 class="m-0 text-base font-semibold">{{ copy.expected }}</h3>
-          <p class="m-0 whitespace-pre-wrap wrap-anywhere">
-            <bdi dir="auto">{{ expected }}</bdi>
-          </p>
-        </section>
-      }
     } @else {
       <app-loading-pattern [busy]="true" [label]="copy.loading" [announceProgress]="false" />
     }

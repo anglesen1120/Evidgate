@@ -104,6 +104,7 @@ import {
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 import { ReportsFixtureScenario } from './fixture-reports';
+import { manualRunReleaseList } from './fixture-manual-run-releases';
 import { ManualRunsFixtureScenario, manualRunPermissions } from './fixture-manual-run-scenario';
 import { TrackerFixtureScenario } from './fixture-tracker';
 import { SupportGrantsFixtureScenario } from './fixture-support';
@@ -249,6 +250,8 @@ export class FixtureHttpBackend implements HttpBackend {
       request.urlWithParams,
     );
     if (dashboard !== undefined) return dashboard;
+    const manualReleases = manualRunReleaseList(request, relativePath, this.variant);
+    if (manualReleases !== undefined) return manualReleases;
     const releases = this.releases.entry(request, relativePath, this.variant);
     if (releases !== undefined) return releases;
     const generatedScripts = this.generatedScripts.entry(request, relativePath, this.variant);

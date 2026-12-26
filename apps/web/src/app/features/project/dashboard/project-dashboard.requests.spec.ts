@@ -2,6 +2,7 @@ import { BrowserPlatformLocation, PlatformLocation } from '@angular/common';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
 import { provideApi } from '../../../core/http/api-client';
 import { API_BASE_PATH } from '../../../core/http/api-origin';
@@ -21,6 +22,7 @@ describe('ProjectDashboard requests', () => {
         provideHttpClientTesting(),
         { provide: PlatformLocation, useClass: BrowserPlatformLocation },
         ProjectDashboardDataService,
+        ManualRunsDataService,
         ProjectDashboardStore,
         {
           provide: SessionStore,
@@ -46,6 +48,7 @@ describe('ProjectDashboard requests', () => {
       'projects/p/authoring/tree',
       'projects/p/authoring/manual-cases',
       'projects/p/authoring/changes',
+      'projects/p/manual-runs?limit=5',
       'orgs/o/usage/summary',
       'orgs/o/ai-credit',
       'projects/p/ingest-tokens',

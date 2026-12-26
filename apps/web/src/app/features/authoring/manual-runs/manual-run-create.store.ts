@@ -15,7 +15,6 @@ import type { CreateManualRunRequest } from '@evidgate/sdk';
 
 import { AuthoringReadsService } from '../../../core/data/authoring-reads.service';
 import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
-import { ReleasesDataService } from '../../../core/data/releases-data.service';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
@@ -43,7 +42,6 @@ import {
   environmentCheckOf,
   isUnknownOutcome,
   REF_IDLE,
-  releaseCheckOf,
   type RefCheck,
 } from './manual-run.model';
 
@@ -51,7 +49,6 @@ export const ManualRunCreateStore = signalStore(
   withState<CreateState>(EMPTY_CREATE_STATE),
   withProps(() => ({
     data: inject(ManualRunsDataService),
-    releases: inject(ReleasesDataService),
     requirements: inject(RequirementsDataService),
     reads: inject(AuthoringReadsService),
     session: inject(SessionStore),
@@ -60,13 +57,6 @@ export const ManualRunCreateStore = signalStore(
   withComputed((store) => ({
     busy: computed(() => store.submitState() === 'sending'),
     trimmedQuery: computed(() => store.caseQuery().trim()),
-    releaseUnchecked: computed(() =>
-      uncheckedId(
-        store.draft().releaseId,
-        store.releaseCheck().kind,
-        store.fieldErrors().releaseId,
-      ),
-    ),
     environmentUnchecked: computed(() =>
       uncheckedId(
         store.draft().environmentId,
@@ -224,33 +214,11 @@ export const ManualRunCreateStore = signalStore(
       }
     }
 
-    async function checkRelease(): Promise<void> {
-      const id = store.draft().releaseId.trim();
-      store.io.releaseAbort?.abort();
-      store.io.releaseAbort = null;
-      const start = startRefCheck(id, 'releaseId', store.fieldErrors());
-      patchState(store, { releaseCheck: start.check, fieldErrors: start.fieldErrors });
-      if (!start.run) return;
-      const abort = new AbortController();
-      store.io.releaseAbort = abort;
-      try {
-        const release = await store.releases.get(id);
-        if (abort.signal.aborted || store.draft().releaseId.trim() !== id) return;
-        patchState(store, {
-          releaseCheck: releaseCheckOf({ name: release.name, state: release.state }, null),
-        });
-      } catch (error) {
-        if (abort.signal.aborted || store.draft().releaseId.trim() !== id) return;
-        if (!isApiRequestError(error)) throw error;
-        patchState(store, { releaseCheck: releaseCheckOf(null, error.error) });
-      }
-    }
-
     async function checkEnvironment(): Promise<void> {
       const id = store.draft().environmentId.trim();
       store.io.envAbort?.abort();
       store.io.envAbort = null;
-      const start = startRefCheck(id, 'environmentId', store.fieldErrors());
+      const start = startRefCheck(id, store.fieldErrors());
       patchState(store, { environmentCheck: start.check, fieldErrors: start.fieldErrors });
       if (!start.run) return;
       const abort = new AbortController();
@@ -323,7 +291,6 @@ export const ManualRunCreateStore = signalStore(
         store.io.submitAbort = null;
         cancelCaseSearch();
         store.io.prefillAbort?.abort();
-        store.io.releaseAbort?.abort();
         store.io.envAbort?.abort();
         store.io.intent.settle(null);
         store.io.caseCursor = null;
@@ -338,7 +305,6 @@ export const ManualRunCreateStore = signalStore(
         const errors: { -readonly [K in keyof FieldErrors]: FieldErrors[K] } = {
           ...store.fieldErrors(),
         };
-        let releaseReset: RefCheck | undefined;
         let environmentReset: RefCheck | undefined;
         if (partial.name !== undefined && errors.name !== undefined) delete errors.name;
         if (partial.buildLabel !== undefined && errors.buildLabel !== undefined)
@@ -352,16 +318,13 @@ export const ManualRunCreateStore = signalStore(
           environmentReset = REF_IDLE;
         }
         if (partial.releaseId !== undefined && partial.releaseId !== previous.releaseId) {
-          store.io.releaseAbort?.abort();
           if (errors.releaseId !== undefined) delete errors.releaseId;
-          releaseReset = REF_IDLE;
         }
         const modeChanged = partial.mode !== undefined && partial.mode !== previous.mode;
         patchState(store, {
           draft,
           fieldErrors: errors,
           ...(environmentReset === undefined ? {} : { environmentCheck: environmentReset }),
-          ...(releaseReset === undefined ? {} : { releaseCheck: releaseReset }),
           ...(modeChanged ? { selectionError: null } : {}),
         });
         noteEdit(
@@ -437,7 +400,6 @@ export const ManualRunCreateStore = signalStore(
         return prefillRequest(request);
       },
 
-      checkRelease,
       checkEnvironment,
 
       async submit(selection: CreateSelection): Promise<CreateResult | null> {
@@ -456,10 +418,6 @@ export const ManualRunCreateStore = signalStore(
           store.environmentCheck().kind === 'idle'
         ) {
           void checkEnvironment();
-          return null;
-        }
-        if (body.release_id !== undefined && store.releaseCheck().kind === 'idle') {
-          void checkRelease();
           return null;
         }
         return send(projectId, body);

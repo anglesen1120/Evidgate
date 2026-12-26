@@ -8,6 +8,7 @@ import type {
   IngestTokenListResponse,
   ManualCaseListItemDto,
   ManualCaseListResponse,
+  ManualRunListResponse,
   PolicyActivationStateDto,
   RunSummary,
 } from '@evidgate/sdk';
@@ -166,6 +167,7 @@ export function mount(
     audit: read(page),
     credit: read(CREDIT),
     tokens: read<IngestTokenListResponse>(page),
+    manualRuns: read<ManualRunListResponse>({ items: [], next_cursor: null }),
     policy: read<PolicyActivationStateDto | null>(null),
     decisionsVisible: signal(true),
   };

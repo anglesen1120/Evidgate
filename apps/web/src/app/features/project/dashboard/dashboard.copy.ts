@@ -2,6 +2,7 @@ export const DASHBOARD_COPY = {
   title: $localize`:@@shell.overview.title:Project overview`,
   noProject: $localize`:@@shell.overview.no-project:No project selected`,
   runs: $localize`:@@project.dashboard.runs:Recent runs`,
+  manualRuns: $localize`:@@project.dashboard.manual-runs:Latest manual runs`,
   summary: $localize`:@@project.dashboard.summary:Run summary`,
   collecting: $localize`:@@project.dashboard.collecting:Still collecting`,
   pending: $localize`:@@project.dashboard.pending:Not evaluated`,

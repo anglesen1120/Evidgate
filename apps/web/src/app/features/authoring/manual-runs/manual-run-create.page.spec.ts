@@ -12,13 +12,15 @@ import { ReleasesDataService } from '../../../core/data/releases-data.service';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { AuthoringDataService } from '../authoring-data.service';
 import { ManualRunCreatePage } from './manual-run-create.page';
-import { deferred } from './manual-run.testing';
+import { deferred, releaseSummary } from './manual-run.testing';
 
 const BASE = '/orgs/o1/projects/p1/authoring/manual-runs';
 const RELEASE = '0b1f3c2a-9d4e-4a7b-8c11-2f6d5e8a9c10';
+const OFFERED = ['authoring:read', 'manual_run:write', 'run:read'];
 const ENVIRONMENT = '6a2e9d14-1c7b-4f3a-9b52-0d8e4c6a7f21';
 
 @Component({ template: '' })
@@ -74,6 +76,7 @@ interface CreatePageHarness {
   readonly click: (selector: string) => Promise<void>;
   readonly type: (selector: string, value: string) => Promise<void>;
   readonly words: () => string;
+  readonly chooseRelease: (name: string) => Promise<void>;
   readonly settle: () => Promise<void>;
 }
 
@@ -82,7 +85,12 @@ function dataStubs() {
     create: vi.fn<ManualRunsDataService['create']>().mockResolvedValue(created),
     getEnvironmentRevision: vi.fn().mockResolvedValue({ revision_no: 1, name: 'Staging' }),
   };
-  const releases = { get: vi.fn().mockResolvedValue({ name: 'R 1', state: 'active' }) };
+  const releases = {
+    list: vi.fn().mockResolvedValue({
+      items: [releaseSummary(RELEASE, 'Storefront 12')],
+      next_cursor: null,
+    }),
+  };
   const requirements = {
     listRequirements: vi.fn().mockResolvedValue({
       items: Array.from({ length: 51 }, (_, index) => requirement(index + 1)),
@@ -119,13 +127,22 @@ function driverFor(
     await settle();
   };
   const words = (): string => host().textContent ?? '';
-  return { find, click, type, words, settle };
+  const chooseRelease = async (name: string): Promise<void> => {
+    await click('#manual-run-release');
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) =>
+      item.textContent?.includes(name),
+    );
+    if (!option) throw new Error('No option ' + name);
+    option.click();
+    await settle();
+  };
+  return { find, click, type, words, chooseRelease, settle };
 }
 
 async function setup(
-  options: { url?: string; permissions?: readonly string[] } = {},
+  options: { url?: string; permissions?: readonly string[]; releasesOpen?: boolean } = {},
 ): Promise<CreatePageHarness> {
-  const permissions = options.permissions ?? ['authoring:read', 'manual_run:write'];
+  const permissions = options.permissions ?? OFFERED;
   const { runs, releases, requirements, tree, reads } = dataStubs();
   TestBed.configureTestingModule({
     providers: [
@@ -140,6 +157,7 @@ async function setup(
       ]),
       { provide: ManualRunsDataService, useValue: runs },
       { provide: ReleasesDataService, useValue: releases },
+      { provide: ENTRY_ACTIVE, useValue: () => options.releasesOpen ?? true },
       { provide: RequirementsDataService, useValue: requirements },
       { provide: AuthoringDataService, useValue: tree },
       { provide: AuthoringReadsService, useValue: reads },
@@ -224,7 +242,7 @@ describe('ManualRunCreatePage', () => {
     );
     await named(page);
     await page.type('#manual-run-environment', ENVIRONMENT);
-    await page.type('#manual-run-release', RELEASE);
+    await page.chooseRelease('Storefront 12');
     await page.click('[data-start]');
     await page.click('[data-start]');
 
@@ -232,39 +250,33 @@ describe('ManualRunCreatePage', () => {
     expect(page.find<HTMLInputElement>('#manual-run-environment')?.value).toBe(ENVIRONMENT);
     expect(page.find<HTMLInputElement>('#manual-run-name')?.value).toBe('Sprint 12');
     expect(page.find<HTMLInputElement>('#manual-run-build')?.value).toBe('1.4.0');
-    expect(page.find<HTMLInputElement>('#manual-run-release')?.value).toBe(RELEASE);
+    expect(page.find('#manual-run-release')?.textContent).toContain('Storefront 12');
     expect(page.find('#report-pick-n1')?.getAttribute('aria-checked')).toBe('true');
   });
 
-  it('checks a filled release id before it sends', async () => {
+  it('sends the release chosen by name and never shows its id', async () => {
     const page = await setup({ url: `${BASE}/new?node_id=n1` });
     await named(page);
-    await page.type('#manual-run-release', RELEASE);
-
-    await page.click('[data-start]');
-
-    expect(page.runs.create).not.toHaveBeenCalled();
-    expect(page.find('#manual-run-release-result')?.textContent).toContain('R 1 · Active');
+    await page.chooseRelease('Storefront 12');
 
     await page.click('[data-start]');
 
     expect(page.runs.create.mock.calls[0]?.[1]).toMatchObject({ release_id: RELEASE });
+    expect(document.body.textContent).not.toContain(RELEASE);
   });
 
-  it('does not send on the press that leaves an unchecked release id', async () => {
-    const page = await setup({ url: `${BASE}/new?node_id=n1` });
+  it.each([
+    ['releases are closed', { releasesOpen: false }],
+    ['the role cannot read runs', { permissions: ['authoring:read', 'manual_run:write'] }],
+  ])('offers no release field where %s', async (_case, options) => {
+    const page = await setup({ url: `${BASE}/new?node_id=n1`, ...options });
     await named(page);
-    await page.type('#manual-run-release', RELEASE);
-    const field = page.find<HTMLInputElement>('#manual-run-release');
-    field?.focus();
 
-    // A browser moves focus on mousedown unless the pressed control prevents it.
-    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-    if (page.find('[data-start]')?.dispatchEvent(press)) field?.blur();
+    expect(page.find('#manual-run-release')).toBeNull();
+    expect(page.words()).not.toContain('Release');
     await page.click('[data-start]');
 
-    expect(page.runs.create).not.toHaveBeenCalled();
-    expect(page.find('#manual-run-release-result')?.textContent).toContain('R 1 · Active');
+    expect(page.runs.create.mock.calls[0]?.[1]).not.toHaveProperty('release_id');
   });
 
   it('retries an unknown outcome with the same key, and warns once the form is edited', async () => {
@@ -323,8 +335,7 @@ describe('ManualRunCreatePage', () => {
       refused({ kind: 'validation', status: 422, code: 'release_not_active', details: [] }),
     );
     await named(page);
-    await page.type('#manual-run-release', RELEASE);
-    await page.click('[data-start]');
+    await page.chooseRelease('Storefront 12');
     await page.click('[data-start]');
 
     expect(page.words()).toContain('This release is not active. Choose an active release.');

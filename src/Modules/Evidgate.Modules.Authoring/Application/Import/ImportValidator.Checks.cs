@@ -216,6 +216,8 @@ internal sealed partial class ImportValidator
         return string.IsNullOrEmpty(normalised) ? null : normalised;
     }
 
+    private const string NotApplicableReason = "not_applicable";
+
     /// <summary>Reports a column that carries a value on a row kind it does not belong to.</summary>
     /// <param name="issues">The issue list of the file.</param>
     /// <param name="index">The row's file position.</param>
@@ -225,7 +227,7 @@ internal sealed partial class ImportValidator
     {
         if (value is not null)
         {
-            Issue(issues, index, path, "value_invalid");
+            Issue(issues, index, path, NotApplicableReason);
         }
     }
 

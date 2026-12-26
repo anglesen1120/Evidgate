@@ -10,16 +10,20 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
-import { ReleaseReferenceStore } from './release-reference.store';
-import { ManualRunReferenceFieldComponent } from './manual-run-reference-field.component';
-import { MANUAL_RUN_REFERENCE_COPY, referenceSentence } from './manual-runs.copy';
+import { ManualRunReleasePickerComponent } from './manual-run-release-picker.component';
 import { RUN_BIND_COPY, RUN_PAGE_COPY } from './manual-run.copy';
 import type { BindOutcome } from './manual-run.model';
 import { ManualRunStore } from './manual-run.store';
+import { ManualRunsRoute } from './manual-runs-route';
+
+const COPY = {
+  release: $localize`:@@authoring.manual-runs.release-picker.dialog-label:Release`,
+  gone: $localize`:@@authoring.manual-runs.release-picker.gone:This release no longer exists. Nothing changed.`,
+};
 
 /**
- * Binds a release to the open run. The id stays after a refusal; `closed` says whether the run was
- * found closed, so the page can show what stayed unsaved.
+ * Binds a release, chosen by name, to the open run. The choice stays after a refusal; `closed` says
+ * the dialog is gone, so the page can return focus.
  */
 @Component({
   selector: 'app-manual-run-bind-dialog',
@@ -28,9 +32,8 @@ import { ManualRunStore } from './manual-run.store';
     HlmDialogImports,
     InlineFeedbackComponent,
     LiveStatusComponent,
-    ManualRunReferenceFieldComponent,
+    ManualRunReleasePickerComponent,
   ],
-  providers: [ReleaseReferenceStore],
   template: `
     <hlm-dialog
       [state]="opened() ? 'open' : 'closed'"
@@ -51,16 +54,17 @@ import { ManualRunStore } from './manual-run.store';
         <header hlmDialogHeader>
           <h2 hlmDialogTitle>{{ title }}</h2>
         </header>
-        <app-manual-run-reference-field
-          [inputId]="'manual-run-bind-release'"
-          [label]="copy.releaseId"
-          [value]="store.releaseId()"
-          [check]="store.check()"
-          [error]="fieldError()"
-          [readOnly]="busy()"
-          (valueChange)="edit($event)"
-          (checkRequested)="store.verify()"
-        />
+        @if (route.scope(); as scope) {
+          <app-manual-run-release-picker
+            [inputId]="'manual-run-bind-release'"
+            [label]="releaseLabel"
+            [projectId]="scope.projectId"
+            [value]="releaseId()"
+            [readOnly]="busy()"
+            [error]="fieldError()"
+            (picked)="pick($event)"
+          />
+        }
         @if (failure(); as problem) {
           <app-inline-feedback
             data-bind-failure
@@ -100,22 +104,23 @@ import { ManualRunStore } from './manual-run.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManualRunBindDialogComponent {
-  protected readonly store = inject(ReleaseReferenceStore);
+  protected readonly route = inject(ManualRunsRoute);
   private readonly run = inject(ManualRunStore);
   readonly closed = output<void>();
 
   protected readonly copy = RUN_BIND_COPY;
   protected readonly title = RUN_PAGE_COPY.changeRelease;
+  protected readonly releaseLabel = COPY.release;
   protected readonly opened = signal(true);
   protected readonly busy = signal(false);
+  protected readonly releaseId = signal('');
   private readonly outcome = signal<BindOutcome | null>(null);
 
   protected readonly fieldError = computed(() => {
-    if (this.store.malformed()) return MANUAL_RUN_REFERENCE_COPY.invalid;
     const outcome = this.outcome();
     if (outcome?.kind !== 'refused') return null;
     if (outcome.error.code === 'release_not_active') return this.copy.notActive;
-    return outcome.error.status === 404 ? this.copy.notFound : null;
+    return outcome.error.status === 404 ? COPY.gone : null;
   });
   protected readonly failure = computed(() => {
     const outcome = this.outcome();
@@ -123,30 +128,19 @@ export class ManualRunBindDialogComponent {
     if (outcome?.kind !== 'refused' || this.fieldError() !== null) return null;
     return { title: this.copy.refused, detail: outcome.error.message };
   });
-  protected readonly blocked = computed(() => {
-    const kind = this.store.check().kind;
-    return (
-      this.busy() ||
-      this.store.releaseId().trim() === '' ||
-      this.store.malformed() ||
-      kind === 'checking' ||
-      kind === 'draft'
-    );
-  });
-  protected readonly spoken = computed(
-    () => this.fieldError() ?? referenceSentence(this.store.check()),
-  );
+  protected readonly blocked = computed(() => this.busy() || this.releaseId() === '');
+  protected readonly spoken = computed(() => this.fieldError() ?? '');
 
-  protected edit(releaseId: string): void {
+  protected pick(releaseId: string): void {
     this.outcome.set(null);
-    this.store.setReleaseId(releaseId);
+    this.releaseId.set(releaseId);
   }
 
   protected async bind(): Promise<void> {
     if (!this.opened() || this.blocked()) return;
     this.busy.set(true);
     this.outcome.set(null);
-    const outcome = await this.run.bind(this.store.releaseId());
+    const outcome = await this.run.bind(this.releaseId());
     this.busy.set(false);
     if (outcome.kind === 'bound' || outcome.kind === 'closed') this.close();
     else this.outcome.set(outcome);

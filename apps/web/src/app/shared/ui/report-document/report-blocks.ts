@@ -24,6 +24,8 @@ export interface ReportTableBlock {
   readonly columns: string[];
   readonly rows: string[][];
   readonly status?: ReportStatusColumn | undefined;
+  /** Per row, an identifier offered as a copy action in the first cell and never printed. */
+  readonly copyIds?: readonly string[] | undefined;
 }
 
 export type ReportBlock = ReportHeadingBlock | ReportParagraphBlock | ReportTableBlock;

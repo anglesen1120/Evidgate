@@ -122,6 +122,7 @@ export const IMPORT_REASONS: Readonly<Record<string, string>> = {
   duplicate_key: $localize`:@@authoring.import-export.reason.duplicate-key:This file-local key is duplicated. All rows are retained; nothing was imported.`,
   code_conflict: $localize`:@@authoring.import-export.reason.code-conflict:The case code conflicts with the project's prefix or allowed number. Nothing was written.`,
   value_invalid: $localize`:@@authoring.import-export.reason.value-invalid:This field does not meet the import contract.`,
+  not_applicable: $localize`:@@authoring.import-export.reason.not-applicable:This kind of row has no such column. Leave the cell empty.`,
   steps_invalid: $localize`:@@authoring.import-export.reason.steps-invalid:The paired action and expected-result steps do not meet the steps contract.`,
   invalid_text: $localize`:@@authoring.import-export.reason.invalid-text:This text does not meet the server's text requirements.`,
   unsupported_format: $localize`:@@authoring.import-export.reason.unsupported-format:The file structure, CSV header or chosen format is not supported.`,

@@ -13612,7 +13612,9 @@ paths:
         whole file is validated before anything is written, and the refusals come in two classes.
         ROW-LEVEL entries carry `index` (the 1-based data row), a fixed member pointer (`/title`,
         `/steps`, `/code`, `/position`, …) and one of `unknown_parent`, `orphan_row`,
-        `duplicate_key`, `code_conflict`, `value_invalid`, `steps_invalid` or `invalid_text`; a case
+        `duplicate_key`, `code_conflict`, `value_invalid`, `not_applicable` (a filled cell of a column
+        the row's kind does not have, for example a `description` on a `node` row), `steps_invalid` or
+        `invalid_text`; a case
         `steps` document is checked against `authoring-steps.v1` first, so a document that is valid
         JSON but violates that contract is `index=N`, `path=/steps`, `reason=steps_invalid` in every
         format. FILE-LEVEL entries OMIT `index` and point at `/file` (the document is not
@@ -24408,13 +24410,47 @@ components:
         version_no: { type: integer, minimum: 1 }
         position: { type: integer, minimum: 1 }
         content:
-          type: object
-          additionalProperties: true
-          description: The case exactly as the pinned version stored it.
+          $ref: '#/components/schemas/ManualRunCaseContent'
         latest_result:
           oneOf:
             - $ref: '#/components/schemas/ManualResultDto'
             - type: 'null'
+    ManualRunCaseContent:
+      type: object
+      additionalProperties: true
+      description: >-
+        The `manual_test_case` content exactly as the pinned version stored it. The expected results
+        belong to the steps; a case has no expected result of its own.
+      required: [title, steps]
+      properties:
+        checklist_item_id: { type: string, format: uuid }
+        code: { type: string }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        precondition: { type: [string, 'null'] }
+        priority: { type: string }
+        state: { type: string }
+        steps:
+          $ref: '#/components/schemas/ManualRunCaseSteps'
+    ManualRunCaseSteps:
+      type: object
+      description: The stored steps document, `authoring-steps.v1.json`.
+      additionalProperties: false
+      required: [steps]
+      properties:
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [no, action, expected]
+            properties:
+              no: { type: integer, minimum: 1, maximum: 1000 }
+              action: { type: string, maxLength: 2000 }
+              expected: { type: string, maxLength: 2000 }
+              data: { type: string, maxLength: 2000 }
     ManualRunDetailDto:
       type: object
       description: The 200 body of `getManualRun`.
