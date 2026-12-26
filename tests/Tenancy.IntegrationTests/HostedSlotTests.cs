@@ -128,19 +128,20 @@ public sealed class HostedSlotTests(PostgresTenancyFixture fixture, TenancyHostP
         // A limit neither organization reaches: the turn order alone decides.
         await using var busy = await StartAsync(database, limit: 10);
         await using var other = await StartAsync(database, limit: 10);
-        var first = (await QueueAsync(busy, 1))[0];
+        var queued = await QueueAsync(busy, 2);
+        // The copies have no shard of their own, so they queue behind the two real jobs and are never reached.
         await fixture.ExecuteAsync(
             database,
             HostedClaimLoadTests.CopyJob(
-                first.JobId,
+                queued[1].JobId,
                 copies: 10_000,
                 shardBase: 1000,
                 executor: "j.executor",
                 pool: "null",
-                createdAt: "now() - interval '1 minute' + n * interval '1 millisecond'"));
+                createdAt: "j.created_at + n * interval '1 microsecond'"));
         var workers = await AddWorkersAsync(busy, 4);
         var held = await HostedChain.ClaimJobAsync(busy.Client, workers[0]);
-        held.ProjectId.ShouldBe(busy.Project);
+        held.JobId.ShouldBe(queued[0].JobId);
 
         var waiting = (await QueueAsync(other, 1))[0];
         var next = await HostedChain.ClaimJobAsync(busy.Client, workers[1]);
