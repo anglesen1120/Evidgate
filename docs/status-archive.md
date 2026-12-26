@@ -2686,6 +2686,12 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 | Operator re-evaluation route (07.5.1-T1.2, S483) | `POST /internal/operator/runs/{r}/evaluations` (platform-operator role, audit row, `202 + task_id`) is not built: it needs real `platform_operator` auth (02.8.1). No migration is needed (0059 already revokes UPDATE/DELETE, grants SELECT+INSERT and carries `evaluation_immutable`; TRUNCATE denial and the absence of a tenant-facing route are pinned by S483 tests). The first `OperatorReevaluationTests` must keep `NoV1ReevaluationRoute` green by mapping the route outside `/v1`. | receiver: 02.8.1 / 07.5.1-T1.2 |
 | Re-evaluation test gaps (07.5.1, S483) | Not exercised: a late event accepted before the window closes but evaluated after it, and a canceled run that already has frozen evidence. `LateEval_CanceledRun_AfterCancel_NoRevisionNoEvaluation` has a positive control that is a different world, not a one-variable pair. 07.5.1-T2.1 (`ReleaseConsumedDecision_ByteIdentical_AfterN1`) is still open. | receiver: 07.5.1-T2.1 |
 
+## Carried rows closed by S825 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| ASVS L2 gaps: 11.7.1-T1 | ASVS-GAP-18 (V8 8.2.2/8.2.3): object-level and field-level ownership and attribute rules are covered only indirectly by tenant scoping, and no decision record states the model (8.4.1 cross-tenant control is met by RLS and its gate). Source: `docs/security/asvs-l2-mapping.md` §4 (line 77). Recorded owner: solo founder (Tech Lead = QA/PO, O2, `plans/00-overview.md:531`). | receiver: 11.7.1-T1; hand-over Notes: none: receiving plan not edited by this task (out of scope); the gap table is the hand-over |
+
 ## Carried rows closed by S826 (moved verbatim from docs/status-carried.md)
 
 Each was measured at pilot size; the numbers and the reason to close are in `docs/load-tests/10.6.1-t1.md`, "Carried read measurements". The allocator row closes on SQL-only transactions and pool arithmetic: pool acquire waits were not measured.

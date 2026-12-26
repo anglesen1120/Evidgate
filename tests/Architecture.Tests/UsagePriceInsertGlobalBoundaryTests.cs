@@ -22,6 +22,9 @@ public sealed class UsagePriceInsertGlobalBoundaryTests
     private static readonly string[] AllowedTestFiles =
     [
         "tests/Architecture.Tests/UsagePriceInsertGlobalBoundaryTests.cs",
+        // Lists the signature only, and calls it as the app role expecting a refusal every time: neither writes a price.
+        "tests/Isolation.Tests/RedTeam/DefinerCatalogue.cs",
+        "tests/Isolation.Tests/RedTeam/DefinersCrossOrgTests.cs",
         "tests/Isolation.Tests/Rls/ResolverTests.OwnerDefinerAllowlist.cs",
         "tests/Tenancy.IntegrationTests/DefinerExecuteScopeTests.cs",
         "tests/Tenancy.IntegrationTests/UsagePriceSchemaTests.Helpers.cs",
