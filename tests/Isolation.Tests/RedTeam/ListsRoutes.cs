@@ -88,6 +88,8 @@ internal static class ListsRoutes
         Project("drafts"),
         Project("fixtures"),
         Project("generated-scripts"),
+        Project("generated-scripts/{s}/artifacts", s => $"generated-scripts/{s.Project.GeneratedScriptIds[0]}/artifacts")
+            with { Paged = false },
         Project("healing/candidates") with { Triage = true },
         Project("hosted-origins") with { Paged = false },
         Project("incidents") with { Triage = true },

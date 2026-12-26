@@ -24,7 +24,7 @@ public sealed class FilesDownloadTests(RedTeamFixture red) : RedTeamTest(red)
         Guid[] theirs =
         [
             Red.VictimFiles.Report.Id, Red.VictimFiles.Trace.Id, Red.VictimMarked.Id, Red.VictimStaged.Id,
-            Red.VictimPendingDelete.Id, Red.VictimDeleted.Id,
+            Red.VictimPendingDelete.Id, Red.VictimDeleted.Id, Red.VictimProject.ScriptFileArtifactId,
         ];
 
         // The ids are real: their own org reads each one, so a refusal below is a refusal of the attacker.
