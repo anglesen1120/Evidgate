@@ -37,10 +37,10 @@ import { DesktopRequiredNoticeComponent, NarrowMutationPolicy } from '../../../s
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ForbiddenPatternComponent } from '../../../shared/ui/states/forbidden-pattern.component';
 import { ConflictDialogComponent } from '../../../shared/ui/conflict/conflict-dialog.component';
-import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { AiSettingsTemplateDialogComponent } from './ai-settings-template-dialog.component';
 import { isApiRequestError } from '../../../core/http/api-error';
+import { AiConsentCardComponent } from './ai-consent-card.component';
 import { AiSettingsHistoryComponent } from './ai-settings-history.component';
 import { AiSettingsVersionCardComponent } from './ai-settings-version-card.component';
 import { AiSettingsTemplatePickerComponent } from './ai-settings-template-picker.component';
@@ -115,7 +115,6 @@ function headingLevel(data: Record<string, unknown>): number {
     HlmCheckbox,
     HlmTabsImports,
     HlmIcon,
-    StatusPillComponent,
     InlineFeedbackComponent,
     AiSettingsTemplateDialogComponent,
     FieldFeedbackComponent,
@@ -125,6 +124,7 @@ function headingLevel(data: Record<string, unknown>): number {
     RequestStateComponent,
     ForbiddenPatternComponent,
     ConflictDialogComponent,
+    AiConsentCardComponent,
     AiSettingsHistoryComponent,
     AiSettingsVersionCardComponent,
     AiSettingsTemplatePickerComponent,

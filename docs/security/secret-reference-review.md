@@ -133,9 +133,9 @@ Resolution of these names is audited nowhere and need not be: they are read at s
 |---|---|---|---|
 | Platform setting published (includes a secret slot) | `platform_setting.secret.stage` + `platform_setting.publish` (`0162:310,416`), `platform_operator_audit` | Yes, `audit-taxonomy.md:186` (paragraph, no table row) | group, revision, slot names; never value, hash or ciphertext |
 | Project AI key set | **Does not exist.** The project AI settings command holds no key (`SaveAiSettingsCommand.cs`; `authoring.ai_settings.update` records a settings version). The provider key is platform-level (above). | `authoring.ai_settings.update` is catalogued at row 126 | n/a |
-| Tracker credential set | `tracker.connection.connect` (`TrackerCallbackCommands.cs:127`) | Yes, rows 118-125 | provider, outcome |
+| Tracker credential set | `tracker.connection.connect` (`TrackerCallbackCommands.cs:127`) | Yes, rows 119-126 | provider, outcome |
 | Webhook signing secret created | `webhook_endpoint.create` | Yes, `audit-taxonomy.md:334` | endpoint id; never URL or secret |
-| Ingest and API tokens created, rotated, revoked | `ingest_token.*`; `api_token.create\|revoke` | Yes; API rows 116-117 | ids |
+| Ingest and API tokens created, rotated, revoked | `ingest_token.*`; `api_token.create\|revoke` | Yes; API rows 117-118 | ids |
 | Agent identity | `service_identity.*` | Yes (rows 109-113) | ids |
 | Hosted worker identity | `hosted_worker.create\|revoke` (`0209:327,410`), `platform_operator_audit` | Named in the staff note | ids |
 | Reference resolved | **None, by design**: the server never resolves a reference (§2) | n/a | n/a |
@@ -195,8 +195,8 @@ Severities were triaged with one `judge_batch` (`typesafe/jev-1.14.0`, advisory)
 
 | Id | Sev | Where | What and scenario | Smallest fix |
 |---|---|---|---|---|
-| F-1 | P3 | `AuthorizeTrackerConnectionCommand.cs:37`, `TrackerCallbackCommands.cs:54,127`, `DisconnectTrackerConnectionCommand.cs:31`, `TrackerWriteConsentCommands.cs:69,140,216`, `TrackerSyncJob.Unit.cs:319`, `TrackerTokenSource.cs:213` | Eight tracker credential audit actions are written but missing from `audit-taxonomy.md`; an auditor reading the catalogue sees no record of a tracker credential being set or dropped. 51 code literals in all are uncatalogued, and so are the `operator.*` and `hosted_worker.*` definer actions. | Fixed for the secret actions (rows 118-125, staff note). Still open: the other literals and a diff test (O-5). |
-| F-2 | P3 | `CreateApiToken.cs:77`, `RevokeApiToken.cs:26` | `api_token.create` and `api_token.revoke` are not catalogued. | Fixed: rows 116-117. |
+| F-1 | P3 | `AuthorizeTrackerConnectionCommand.cs:37`, `TrackerCallbackCommands.cs:54,127`, `DisconnectTrackerConnectionCommand.cs:31`, `TrackerWriteConsentCommands.cs:69,140,216`, `TrackerSyncJob.Unit.cs:319`, `TrackerTokenSource.cs:213` | Eight tracker credential audit actions are written but missing from `audit-taxonomy.md`; an auditor reading the catalogue sees no record of a tracker credential being set or dropped. 51 code literals in all are uncatalogued, and so are the `operator.*` and `hosted_worker.*` definer actions. | Fixed for the secret actions (rows 119-126, staff note). Still open: the other literals and a diff test (O-5). |
+| F-2 | P3 | `CreateApiToken.cs:77`, `RevokeApiToken.cs:26` | `api_token.create` and `api_token.revoke` are not catalogued. | Fixed: rows 117-118. |
 | F-3 | P2 | `WebhookEndpointSql.cs:74-79`; `0131:19-21,122,155` | A leaked webhook signing secret cannot be rotated: no route writes `secret_version`, and delete keeps the sealed ciphertext forever. Contain = delete the endpoint, register a new one, update the receiver; the old ciphertext remains under the ring (reachable with F-7). | Add `POST .../webhook-endpoints/{e}/rotate` (new ciphertext, bump `secret_version`, overlap), and let delete null the ciphertext. Needs a migration: not this lane. |
 | F-4 | P3 | `0162` (no clear path); `PlatformSecretRetireTask.cs:21-29` | An active platform secret cannot be cleared, only replaced; a replaced value stays readable for up to 1 hour. The AI key may also be set in the environment (§3.1), so containment needs both. | State both paths in the leak runbook; optional operator "retire now" definer later. |
 | F-5 | P3 | `0162:569` | `platform_secret_read` is not audited. A compromised host process reading every platform secret leaves no row. | Accept and record in the runbook, or add a read audit as a later migration. |

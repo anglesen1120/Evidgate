@@ -15,7 +15,7 @@ public sealed class HealingLlmProviderBoundaryTests
 
     private const string AdmittedNeedle = "IHealingAdmittedProvider";
 
-    private const string HttpAdapterNeedle = "HttpHealingLlmProvider";
+    private const string HttpAdapterNeedle = "AnthropicMessagesProvider";
 
     private const string KeyCheckFile =
         "src/Modules/Evidgate.Modules.Healing/Application/AiProviderKeyCheck.cs";
@@ -24,7 +24,7 @@ public sealed class HealingLlmProviderBoundaryTests
         "src/Modules/Evidgate.Modules.Healing/Application/HealingLlmGateway.cs";
 
     private const string HttpAdapterFile =
-        "src/Modules/Evidgate.Modules.Healing/Application/HttpHealingLlmProvider.cs";
+        "src/Modules/Evidgate.Modules.Healing/Application/AnthropicMessagesProvider.cs";
 
     private const string ModuleFile = "src/Modules/Evidgate.Modules.Healing/HealingModule.cs";
 
@@ -35,10 +35,10 @@ public sealed class HealingLlmProviderBoundaryTests
     private static readonly string[] AllowedFiles =
     [
         "src/Modules/Evidgate.Modules.Healing.Contracts/IHealingLlmProvider.cs",
+        HttpAdapterFile,
         "src/Modules/Evidgate.Modules.Healing/Application/DisabledHealingLlmProvider.cs",
         "src/Modules/Evidgate.Modules.Healing/Application/HealingLlmGateway.Attempt.cs",
         GatewayFile,
-        HttpAdapterFile,
         "src/Modules/Evidgate.Modules.Healing/Application/MockHealingLlmProvider.cs",
         ModuleFile,
     ];
@@ -60,7 +60,9 @@ public sealed class HealingLlmProviderBoundaryTests
     /// </summary>
     [Fact]
     public void Only_the_key_check_builds_its_own_adapter() =>
-        Scan("src", "new HttpHealingLlmProvider(").ShouldBe([KeyCheckFile]);
+        Scan("src", "new AnthropicMessagesProvider(")
+            .Union(Scan("src", "CreateInstance<AnthropicMessagesProvider>"))
+            .ShouldBe([KeyCheckFile]);
 
     /// <summary>What that send carries is fixed in the file: no caller text reaches its prompt.</summary>
     [Fact]

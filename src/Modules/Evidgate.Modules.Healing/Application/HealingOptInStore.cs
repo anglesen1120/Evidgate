@@ -15,6 +15,16 @@ internal static class HealingOptInStates
     internal static readonly TimeSpan RequestWindow = TimeSpan.FromDays(30);
 }
 
+/// <summary>How an active consent was given; <c>0214</c> holds the same set and binds each mode to its persons.</summary>
+internal static class HealingOptInModes
+{
+    /// <summary>A second member approved a request another member made.</summary>
+    internal const string TwoPerson = "two_person";
+
+    /// <summary>The only active member of the workspace requested and approved alone.</summary>
+    internal const string SoleMember = "sole_member";
+}
+
 /// <summary>One <c>healing_optin</c> row; <see cref="Scope"/> is the stored JSON text.</summary>
 internal sealed record HealingOptInRow(
     Guid Id,
@@ -32,7 +42,8 @@ internal sealed record HealingOptInRow(
     string? CloseReason,
     Guid? RevokedBy,
     DateTimeOffset? RevokedAt,
-    string? RevokeReason);
+    string? RevokeReason,
+    string Mode);
 
 /// <summary>
 /// The only data path to <c>healing_optin</c>, inside the caller's tenant transaction: RLS keeps another org's rows
@@ -42,7 +53,8 @@ internal sealed class HealingOptInStore(ITenantDb db, ITenantScopeAccessor scope
 {
     private const string Columns = """
         id, provider, state, scope::text as scope, requested_by, requested_at, requested_expires_at, approved_by,
-        approved_at, test_data_only_acknowledged, closed_by, closed_at, close_reason, revoked_by, revoked_at, revoke_reason
+        approved_at, test_data_only_acknowledged, closed_by, closed_at, close_reason, revoked_by, revoked_at, revoke_reason,
+        mode
         """;
 
     // A new request closes the ones past their window before it claims the provider; GET never writes, and a refused
@@ -62,11 +74,14 @@ internal sealed class HealingOptInStore(ITenantDb db, ITenantScopeAccessor scope
         returning {Columns}
         """;
 
+    // The person rule follows the mode: two people for two_person, the same person for sole_member. The database
+    // check (0214) refuses any other pairing, so a wrong mode cannot be stored.
     private const string ApproveSql = $"""
         update public.healing_optin
-           set state = 'active', approved_by = @actor::uuid, approved_at = now(), test_data_only_acknowledged = true
+           set state = 'active', approved_by = @actor::uuid, approved_at = now(), test_data_only_acknowledged = true,
+               mode = @mode::text
          where org_id = @org_id::uuid and id = @id::uuid and state = 'requested' and requested_expires_at > now()
-           and requested_by <> @actor::uuid
+           and (requested_by = @actor::uuid) = (@mode::text = 'sole_member')
         returning {Columns}
         """;
 
@@ -146,10 +161,13 @@ internal sealed class HealingOptInStore(ITenantDb db, ITenantScopeAccessor scope
             },
             cancellationToken);
 
-    /// <summary>The approved row, or null when it is not an unexpired request of another admin.</summary>
-    internal Task<HealingOptInRow?> ApproveAsync(Guid id, Guid actor, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// The approved row, or null when it is not an unexpired request whose requester matches the mode: another
+    /// member for <see cref="HealingOptInModes.TwoPerson"/>, the actor for <see cref="HealingOptInModes.SoleMember"/>.
+    /// </summary>
+    internal Task<HealingOptInRow?> ApproveAsync(Guid id, Guid actor, string mode, CancellationToken cancellationToken) =>
         db.QuerySingleOrDefaultAsync<HealingOptInRow>(
-            ApproveSql, new { org_id = OrgId, id, actor }, cancellationToken);
+            ApproveSql, new { org_id = OrgId, id, actor, mode }, cancellationToken);
 
     internal Task<HealingOptInRow?> RejectAsync(Guid id, Guid actor, string reason, CancellationToken cancellationToken) =>
         db.QuerySingleOrDefaultAsync<HealingOptInRow>(

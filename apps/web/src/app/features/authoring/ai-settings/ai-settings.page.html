@@ -386,26 +386,7 @@
               [class.hidden]="tab() === 'history'"
             >
               <app-ai-settings-version-card hlmCard [version]="base.view" />
-              <div hlmCard>
-                <header hlmCardHeader class="border-b border-border">
-                  <h2 hlmCardTitle [size]="'subsection'" i18n="@@authoring.ai-settings.org-consent">
-                    Organization AI consent
-                  </h2>
-                </header>
-                <div hlmCardContent class="grid min-w-0 gap-(--eg-space-3)">
-                  <p id="ai-consent-status" class="m-0">
-                    <app-status-pill
-                      [tone]="'neutral'"
-                      label="AI consent unavailable"
-                      i18n-label="@@authoring.ai-settings.consent"
-                    />
-                  </p>
-                  <p class="m-0" i18n="@@authoring.ai-settings.consent-reason">
-                    These settings do not report tenant consent. Saving guidance does not opt in to
-                    AI; manual authoring remains available.
-                  </p>
-                </div>
-              </div>
+              <app-ai-consent-card hlmCard />
               @if (tab() === 'settings') {
                 <app-ai-settings-template-picker
                   hlmCard

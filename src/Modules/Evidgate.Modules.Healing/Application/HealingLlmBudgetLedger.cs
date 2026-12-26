@@ -83,6 +83,19 @@ internal sealed class HealingLlmBudgetLedger(ITenantDb db, ITenantScopeAccessor 
     }
 
     /// <summary>
+    /// Opens the project's first daily row with the platform's default caps (the database names them, the caller cannot).
+    /// A project that has any row already, on any day, keeps it: a cap lowered by an operator stays lowered.
+    /// </summary>
+    /// <param name="projectId">A project of the current organization.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>Whether this call opened the row.</returns>
+    internal Task<bool> ProvisionAsync(Guid projectId, CancellationToken cancellationToken) =>
+        db.ScalarAsync<bool>(
+            HealingLlmBudgetSql.Provision,
+            new { org_id = scopes.Require().OrgId, project_id = projectId },
+            cancellationToken);
+
+    /// <summary>
     /// <see cref="ReserveAsync"/> inside a transaction that still has work to commit: a failed statement is rolled back
     /// to a savepoint, so an unreadable budget refuses this hold without aborting what came before it.
     /// </summary>
@@ -144,6 +157,9 @@ internal sealed class HealingLlmBudgetLedger(ITenantDb db, ITenantScopeAccessor 
 /// <summary>The statements of <see cref="HealingLlmBudgetLedger"/>.</summary>
 internal static class HealingLlmBudgetSql
 {
+    /// <summary>The definer of migration 0214: it refuses any organization but the current one.</summary>
+    internal const string Provision = "select evidgate.provision_healing_llm_budget(@org_id::uuid, @project_id::uuid)";
+
     /// <summary>Marks the point an in-transaction hold can be undone to.</summary>
     internal const string Savepoint = "savepoint healing_budget_hold";
 

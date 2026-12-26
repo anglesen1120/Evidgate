@@ -88,15 +88,24 @@ public sealed partial class HealingLlmGatewayTests
 
     /// <summary>
     /// Makes the module's own HTTP adapter the provider over <paramref name="handler"/>: no socket is opened, and every
-    /// request the adapter sends is observable. The HTTP adapter is not the default (O4 is open), so these cases wire it
-    /// on purpose.
+    /// request the adapter sends is observable. The world runs the mock kind, so these cases wire the adapter on purpose
+    /// and price the test model, which it needs to send anything.
     /// </summary>
     /// <param name="services">The collection the test composes, before its provider is built.</param>
     /// <param name="handler">The handler that stands in for the provider's endpoint.</param>
     private static void UseHttpProvider(IServiceCollection services, HttpMessageHandler handler)
     {
         services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(provider =>
-            provider.GetRequiredService<HttpHealingLlmProvider>()));
+            provider.GetRequiredService<AnthropicMessagesProvider>()));
+        services.Configure<AiModelCatalogOptions>(options =>
+        {
+            options.CatalogVersion = "test";
+            options.Catalog = $$"""
+                [{"model":"{{Model}}","inputUsdPerMTok":0.1,"outputUsdPerMTok":0.5,"cacheReadUsdPerMTok":0.01,
+                  "cacheWriteUsdPerMTok":0.125,"maxOutputTokens":1000,"structuredOutput":true,
+                  "priceDate":"2026-01-02","priceSource":"https://prices.example/models"}]
+                """;
+        });
 
         // The key handler resolves the configured secret per request; this world has no secret store, so one fixed value.
         services.Replace(ServiceDescriptor.Singleton(HealingLlmTestSeams.ReadableKey()));
@@ -109,7 +118,7 @@ public sealed partial class HealingLlmGatewayTests
         });
 
         services
-            .AddHttpClient<HttpHealingLlmProvider>()
+            .AddHttpClient<AnthropicMessagesProvider>()
             .ConfigureHttpClient(client => client.BaseAddress = new Uri("http://healing.invalid/"))
             .ConfigurePrimaryHttpMessageHandler(() => handler);
     }

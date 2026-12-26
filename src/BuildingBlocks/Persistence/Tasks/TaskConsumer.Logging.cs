@@ -83,6 +83,12 @@ public sealed partial class TaskConsumer
     private partial void LogReleasedOnShutdown(Guid taskId, string taskType);
 
     [LoggerMessage(
+        EventId = 2316,
+        Level = LogLevel.Information,
+        Message = "Task {TaskId} ({TaskType}) was released unstarted: too little of its lease was left for its handler; the attempt is given back")]
+    private partial void LogReleasedForLease(Guid taskId, string taskType);
+
+    [LoggerMessage(
         EventId = 2315,
         Level = LogLevel.Information,
         Message = "Task {TaskId} ({TaskType}) deferred for {DelaySeconds}s at the handler's request; the attempt is given back and nothing failed")]

@@ -1,13 +1,17 @@
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Modules.Healing.Domain;
 using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Healing.Application;
 
 /// <summary>What one call was admitted with. It keeps these until it ends, whatever is published meanwhile.</summary>
 /// <param name="CapMicro">The platform's daily ceiling.</param>
-/// <param name="AttemptMicro">The micro-credit one attempt holds at the admitted model's price.</param>
+/// <param name="AttemptMicro">
+/// The micro-credit one attempt holds. For a priced model the gateway replaces the flat estimate with the worst case of
+/// the request it actually sends.
+/// </param>
 /// <param name="Credential">The published key, or null to present the deployment's configured secret.</param>
 internal sealed record AiAdmission(long CapMicro, long AttemptMicro, HealingProviderCredential? Credential)
 {
@@ -16,6 +20,9 @@ internal sealed record AiAdmission(long CapMicro, long AttemptMicro, HealingProv
     /// read this one value, so a send can never produce more tokens than were held for it.
     /// </summary>
     public int? MaxOutputTokens { get; init; }
+
+    /// <summary>The priced model, or null when the deployment lists none, which leaves the flat estimate.</summary>
+    public AiModelSpec? Spec { get; init; }
 }
 
 /// <summary>The published AI configuration as a new call takes it.</summary>
@@ -36,8 +43,11 @@ internal sealed class AiCallAdmission(
     IPlatformSettings settings,
     AiModelCatalog catalog,
     ISecretProvider secrets,
-    IOptions<HealingProviderOptions> options) : IAiCallAdmission
+    IOptions<HealingProviderOptions> options,
+    IOptions<HealingLlmOptions> llmOptions) : IAiCallAdmission
 {
+    /// <summary>The flat hold of one attempt where no price is known.</summary>
+    internal static long FlatAttemptMicro(HealingLlmOptions llm) => Math.Max(1, CreditMath.ToMicro(llm.ReservedCostPerCall));
     public async Task<(AiAdmission? Admission, string? Refusal)> AdmitAsync(string model, CancellationToken cancellationToken)
     {
         var ai = await settings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken).ConfigureAwait(false);
@@ -47,13 +57,15 @@ internal sealed class AiCallAdmission(
             return (null, HealingLlmRefusals.HealingUnavailable);
         }
 
-        if (catalog.ReserveMicroOf(model) is not { } attemptMicro)
+        // A catalog prices every model it serves: a model it lacks is never sent unpriced.
+        var spec = catalog.SpecOf(model);
+        if (spec is null && catalog.IsConfigured)
         {
             return (null, HealingLlmRefusals.ModelNotSupported);
         }
 
         HealingProviderCredential? credential = null;
-        if (options.Value.Kind == HealingProviderKind.Http)
+        if (options.Value.Kind == HealingProviderKind.Anthropic)
         {
             // Before any hold, so a missing key leaves nothing reserved.
             if (ai.SecretVersion(AiSettingsContract.ProviderKey) is not null)
@@ -73,7 +85,7 @@ internal sealed class AiCallAdmission(
             }
         }
 
-        return (new AiAdmission(capMicro.Value, attemptMicro, credential), null);
+        return (new AiAdmission(capMicro.Value, FlatAttemptMicro(llmOptions.Value), credential) { Spec = spec }, null);
     }
 
     public async Task<long?> CapMicroAsync(CancellationToken cancellationToken)

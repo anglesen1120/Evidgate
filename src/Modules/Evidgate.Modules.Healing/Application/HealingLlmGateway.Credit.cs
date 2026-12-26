@@ -14,6 +14,7 @@ internal sealed partial class HealingLlmGateway
         string? Content,
         int Tokens,
         decimal Cost,
+        bool ProviderAccount,
         Guid CallId,
         bool RetryPlanned,
         HealingLlmReservation? RetryReservation,
@@ -48,8 +49,20 @@ internal sealed partial class HealingLlmGateway
         /// <summary>The ceiling, price and key the call was admitted with; every hold and settlement uses them.</summary>
         internal AiAdmission Admission { get; }
 
+        /// <summary>The tokens one attempt holds on the project's budget.</summary>
+        internal required int HoldTokens { get; init; }
+
+        /// <summary>The opaque id both attempts of the call carry to the provider.</summary>
+        internal required string SessionId { get; init; }
+
+        /// <summary>The one instant both attempts, and any rate-limit wait, must finish by.</summary>
+        internal required DateTimeOffset Deadline { get; init; }
+
         /// <summary>The daily ceiling this call is judged on: a lowering published before its reservation applies.</summary>
         internal long CapMicro { get; set; }
+
+        /// <summary>Whether the reserving transaction opened the project's first budget row.</summary>
+        internal bool BudgetOpened { get; set; }
 
         internal Guid OrgId { get; }
 
@@ -174,6 +187,25 @@ internal sealed partial class HealingLlmGateway
         }
     }
 
+    // A project nobody has capped gets the platform's default caps on its first paid call, in the same transaction.
+    private async Task<(HealingLlmBudgetVerdict Verdict, HealingLlmReservation? Reservation)> ReserveBudgetAsync(
+        Guid projectId, CallCredit credit, CancellationToken cancellationToken)
+    {
+        var cost = AttemptCost(credit.Admission);
+        var reserved = await ledger.ReserveAsync(projectId, credit.HoldTokens, cost, cancellationToken)
+            .ConfigureAwait(false);
+        if (reserved.Verdict != HealingLlmBudgetVerdict.NotProvisioned || options.Value.Kind == HealingProviderKind.Mock)
+        {
+            return reserved;
+        }
+
+        // A concurrent first call may have opened the row instead, so the hold is tried again either way; in a
+        // savepoint, because the transaction still has the audit entry of an opened row to write.
+        credit.BudgetOpened = await ledger.ProvisionAsync(projectId, cancellationToken).ConfigureAwait(false);
+        return await ledger.ReserveInSavepointAsync(projectId, credit.HoldTokens, cost, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Reserves the budget hold and the call's credit together, in the first attempt's short transaction. A refused
     /// budget takes no credit; a refused credit gives the budget hold back in the same transaction, so a refusal
@@ -185,65 +217,29 @@ internal sealed partial class HealingLlmGateway
         CallCredit credit,
         CancellationToken cancellationToken)
     {
-        SpendThresholdAlert? alert = null;
         (HealingLlmReservation? Reservation, string? Refusal) reserved;
         try
         {
             reserved = await transactions
-            .RunAsync(
-                orgId,
-                request.ProjectId,
-                async ct =>
-                {
-                    // The first gate, before any budget or credit hold: without an active consent nothing is reserved,
-                    // masked or sent, and the refused row plus its audit entry commit here with no report.
-                    var optin = await optins.FindActiveAsync(ProviderName, request.ProjectId, ct).ConfigureAwait(false);
-                    if (optin is null)
+                .RunAsync(
+                    orgId,
+                    request.ProjectId,
+                    async ct =>
                     {
-                        await recorder
-                            .RecordAsync(request, credit.CallId, 1, HealingLlmStatuses.BlockedNoOptin, 0, 0m, null, ProviderName, null, ct)
-                            .ConfigureAwait(false);
-                        return ((HealingLlmReservation?)null, HealingLlmRefusals.ProviderNotApproved);
-                    }
+                        credit.BudgetOpened = false;
+                        credit.Alert = null;
+                        var held = await HoldAsync(orgId, request, credit, ct).ConfigureAwait(false);
 
-                    var (verdict, reservation) = await ledger
-                        .ReserveAsync(request.ProjectId, EstimatedTokens(request, credit.Admission), AttemptCost(credit.Admission), ct)
-                        .ConfigureAwait(false);
-                    if (BudgetRefusal(verdict) is { } budgetReason)
-                    {
-                        return ((HealingLlmReservation?)null, budgetReason);
-                    }
+                        // Last, so the audit chain is locked after the credit account, as every settlement locks them.
+                        if (credit.BudgetOpened)
+                        {
+                            await recorder.AuditBudgetOpenedAsync(request.ProjectId, ct).ConfigureAwait(false);
+                        }
 
-                    if (!await ArmCurrentCapAsync(credit, ct).ConfigureAwait(false))
-                    {
-                        await ReleaseHoldAsync(request.ProjectId, reservation, ct).ConfigureAwait(false);
-                        return ((HealingLlmReservation?)null, HealingLlmRefusals.HealingUnavailable);
-                    }
-
-                    var amount = ReserveMicro(credit.Admission.AttemptMicro);
-                    var appended = await meter
-                        .ReserveAsync(orgId, request.ProjectId, credit.CallId, amount, ct)
-                        .ConfigureAwait(false);
-                    if (!appended.IsSuccess)
-                    {
-                        await ReleaseHoldAsync(request.ProjectId, reservation, ct).ConfigureAwait(false);
-                        return ((HealingLlmReservation?)null, HealingLlmRefusals.AiCreditExhausted);
-                    }
-
-                    if (appended.Value.Replayed)
-                    {
-                        // The id already held a reserve: sending again would bill a second call under one id, so the
-                        // budget hold is given back and no provider is reached.
-                        await ReleaseHoldAsync(request.ProjectId, reservation, ct).ConfigureAwait(false);
-                        return ((HealingLlmReservation?)null, HealingLlmRefusals.CallIdReused);
-                    }
-
-                    credit.ReservedMicro = amount;
-                    alert = await spendCap.ClaimedAlertAsync(credit.CapMicro, ct).ConfigureAwait(false);
-                    return (reservation, (string?)null);
-                },
-                cancellationToken)
-            .ConfigureAwait(false);
+                        return held;
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (PostgresException refused) when (refused.SqlState is GlobalCapState or TenantCapState)
         {
@@ -252,12 +248,64 @@ internal sealed partial class HealingLlmGateway
                 : HealingLlmRefusals.AiCreditExhausted);
         }
 
-        if (alert is not null)
+        if (credit.Alert is { } alert)
         {
             await NotifySpendAsync(alert).ConfigureAwait(false);
         }
 
         return reserved;
+    }
+
+    // The body of the reserving transaction.
+    private async Task<(HealingLlmReservation? Reservation, string? Refusal)> HoldAsync(
+        Guid orgId, HealingLlmRequest request, CallCredit credit, CancellationToken cancellationToken)
+    {
+        // The first gate, before any budget or credit hold: without an active consent nothing is reserved, masked or
+        // sent, and the refused row plus its audit entry commit here with no report.
+        var optin = await optins.FindActiveAsync(ProviderName, request.ProjectId, cancellationToken)
+            .ConfigureAwait(false);
+        if (optin is null)
+        {
+            await recorder
+                .RecordAsync(request, credit.CallId, 1, HealingLlmStatuses.BlockedNoOptin, 0, 0m, null, ProviderName, null, cancellationToken)
+                .ConfigureAwait(false);
+            return (null, HealingLlmRefusals.ProviderNotApproved);
+        }
+
+        var (verdict, reservation) = await ReserveBudgetAsync(request.ProjectId, credit, cancellationToken)
+            .ConfigureAwait(false);
+        if (BudgetRefusal(verdict) is { } budgetReason)
+        {
+            return (null, budgetReason);
+        }
+
+        if (!await ArmCurrentCapAsync(credit, cancellationToken).ConfigureAwait(false))
+        {
+            await ReleaseHoldAsync(request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
+            return (null, HealingLlmRefusals.HealingUnavailable);
+        }
+
+        var amount = ReserveMicro(credit.Admission.AttemptMicro);
+        var appended = await meter
+            .ReserveAsync(orgId, request.ProjectId, credit.CallId, amount, cancellationToken)
+            .ConfigureAwait(false);
+        if (!appended.IsSuccess)
+        {
+            await ReleaseHoldAsync(request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
+            return (null, HealingLlmRefusals.AiCreditExhausted);
+        }
+
+        if (appended.Value.Replayed)
+        {
+            // The id already held a reserve: sending again would bill a second call under one id, so the budget
+            // hold is given back and no provider is reached.
+            await ReleaseHoldAsync(request.ProjectId, reservation, cancellationToken).ConfigureAwait(false);
+            return (null, HealingLlmRefusals.CallIdReused);
+        }
+
+        credit.ReservedMicro = amount;
+        credit.Alert = await spendCap.ClaimedAlertAsync(credit.CapMicro, cancellationToken).ConfigureAwait(false);
+        return (reservation, null);
     }
 
     /// <summary>

@@ -108,7 +108,9 @@ internal sealed class EstimateGenerationQueryHandler(
             return Result.Failure<GenerationEstimateResponse>(GenerationErrors.Unavailable("routing_unconfigured"));
         }
 
-        var cost = quote.CacheHit ? 0 : gateway.CallReserveMicro(quote.Route.Model);
+        var cost = quote.CacheHit
+            ? 0
+            : gateway.CallReserveMicro(quote.Route.Model, prepared.InputChars, planner.MaxOutputTokens(prepared.Spec));
         var available = await gateway.AvailableCreditMicroAsync(orgId, cancellationToken).ConfigureAwait(false);
         return Result.Success(new GenerationEstimateResponse(
             quote.Route.Tier,

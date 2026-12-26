@@ -82,9 +82,7 @@ internal static class SeatQuota
 
         // A separate statement after the lock on purpose: it starts once the lock is held, so its
         // snapshot sees every invite or bind that committed while this one waited.
-        var gate = await db
-            .QuerySingleOrDefaultAsync<SeatGateRow>(LockSql, new { org_id = orgId }, cancellationToken)
-            .ConfigureAwait(false);
+        var gate = await LockOrganizationAsync(db, orgId, cancellationToken).ConfigureAwait(false);
 
         // No row (an org this connection may not see) keeps the old "no limit" answer, so the 429
         // envelope of the invite path is unchanged; it is not `active`, so nothing binds into it.
@@ -110,10 +108,20 @@ internal static class SeatQuota
         return new SeatCheck(HasRoom: count < max, Limit: max, IsOrgActive: isActive);
     }
 
+    /// <summary>
+    /// Takes the org row lock invites and binds serialise on, held to the end of the caller's transaction. Anything
+    /// that must not race a join takes this lock too.
+    /// </summary>
+    internal static Task<SeatGateRow?> LockOrganizationAsync(
+        ITenantDb db,
+        Guid orgId,
+        CancellationToken cancellationToken) =>
+        db.QuerySingleOrDefaultAsync<SeatGateRow>(LockSql, new { org_id = orgId }, cancellationToken);
+
     /// <summary>One row of <see cref="LockSql"/>, in select order (Dapper's positional materialiser).</summary>
     /// <param name="Status">The org's status: only <c>active</c> may gain a member.</param>
     /// <param name="MaxSeats">The seat limit, or null when unlimited.</param>
-    private sealed record SeatGateRow(string Status, int? MaxSeats);
+    internal sealed record SeatGateRow(string Status, int? MaxSeats);
 
     /// <summary>
     /// The org's status and seat limit under the row lock. <c>FOR NO KEY UPDATE</c>: see the type

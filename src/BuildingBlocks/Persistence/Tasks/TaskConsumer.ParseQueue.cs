@@ -36,17 +36,18 @@ public sealed partial class TaskConsumer
         string queue,
         TaskClaim claim,
         long claimStarted,
+        bool firstInBatch,
         CancellationToken cancellationToken)
     {
         if (!string.Equals(queue, ParseQueueSettings.QueueName, StringComparison.Ordinal))
         {
-            return await ExecuteAsync(claim, claimStarted, cancellationToken).ConfigureAwait(false);
+            return await ExecuteAsync(claim, claimStarted, firstInBatch, cancellationToken).ConfigureAwait(false);
         }
 
         Interlocked.Increment(ref s_parseSlotsInUse);
         try
         {
-            return await ExecuteAsync(claim, claimStarted, cancellationToken).ConfigureAwait(false);
+            return await ExecuteAsync(claim, claimStarted, firstInBatch, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

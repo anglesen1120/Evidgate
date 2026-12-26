@@ -200,7 +200,7 @@ Owner choice of 2026-12-26: AWS, Singapore. AWS has no Vietnam region. An AWS ac
 | G4 | No police-request procedure (24 h, 3 h urgent). `[COUNSEL Q19]` | owner |
 | G5 | Retention job and orphan sweeper in dry run. | 06.4.1 follow-up, owner |
 | G6 | No self sign-up, acceptance record, account deletion or data-request intake. | 11.9.2; owner (no task yet) |
-| G7 | AI opt-in needs two different people, so one person alone cannot turn AI on. `[COUNSEL Q31]` | owner (product decision) |
+| G7 | AI opt-in needs two different people; a workspace with exactly one active member may approve its own request. Counsel to confirm that this is enough. `[COUNSEL Q31]` | owner (product decision) |
 | G8 | OI-11-21: no provider agreement, transfer assessment or zero-retention terms required before the first AI call, against Art. 20 and Art. 37.2 duties. `[COUNSEL Q25]` | owner |
 
 ## 12. Ranked action lists

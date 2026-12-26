@@ -168,7 +168,8 @@ internal sealed class AuthoringSpyProvider(
         var attempt = Interlocked.Increment(ref _calls);
         lock (_payloads)
         {
-            _payloads.Add(request.Payload);
+            // Everything the call sends as text: the platform's part, then the caller's.
+            _payloads.Add(request.SystemPrompt is { } system ? system + "\n\n" + request.Payload : request.Payload);
         }
 
         if (onCall is not null)
@@ -241,7 +242,7 @@ internal sealed class AuthoringSeamWorld(
                 HealingLlmTestConfiguration.Build(
                     provider,
                     baseAddress,
-                    provider == HealingProviderSelection.Http ? SecretNames.HealingLlmApiKey : null),
+                    provider == HealingProviderSelection.Anthropic ? SecretNames.HealingLlmApiKey : null),
                 HealingLlmTestConfiguration.Host(environmentName ?? Environments.Development));
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(spy));
             // The gateway reads the HTTP kind's key before any hold, so the seam world needs a readable one.
@@ -299,7 +300,7 @@ internal sealed class AuthoringSeamWorld(
         var scopes = scope.ServiceProvider.GetRequiredService<ITenantScopeFactory>();
         await using var tenant = await scopes.BeginAsync(
             org, project, readOnlyTransaction: true, TestContext.Current.CancellationToken);
-        return await seam.HasCreditAsync(org, null, TestContext.Current.CancellationToken);
+        return await seam.HasCreditAsync(org, null, 0, 1, TestContext.Current.CancellationToken);
     }
 
     internal async Task SeedSwitchAsync(string mode)
@@ -387,7 +388,8 @@ internal sealed class AuthoringSeamWorld(
     internal long CallReserveMicro()
     {
         using var scope = provider.CreateScope();
-        return scope.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().CallReserveMicro(null);
+        // The unpriced mock holds the flat amount whatever the prompt's size is.
+        return scope.ServiceProvider.GetRequiredService<IAuthoringLlmGateway>().CallReserveMicro(null, 0, 1);
     }
 
     /// <summary>The AI credit account's reserved hold, read as the owner.</summary>

@@ -54,6 +54,11 @@ internal sealed class AuthoringLlmGateway(
         () => ReadResource(TestCasesSchemaKey),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
+    // A quote does not know which answer shape the run will ask for, so it counts the longest one.
+    private static readonly Lazy<int> LongestSchemaChars = new(
+        () => Enum.GetValues<AuthoringOutputSchema>().Max(schema => SchemaText(schema).Length),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
     /// <inheritdoc />
     public async ValueTask<AuthoringLlmRefusal?> CheckAccessAsync(Guid projectId, CancellationToken cancellationToken)
     {
@@ -75,9 +80,10 @@ internal sealed class AuthoringLlmGateway(
     }
 
     /// <inheritdoc />
-    public async ValueTask<bool> HasCreditAsync(Guid orgId, string? model, CancellationToken cancellationToken) =>
+    public async ValueTask<bool> HasCreditAsync(
+        Guid orgId, string? model, long inputChars, int maxOutputTokens, CancellationToken cancellationToken) =>
         await AvailableCreditMicroAsync(orgId, cancellationToken).ConfigureAwait(false) is { } available
-        && available >= gateway.CallReserveMicro(model);
+        && available >= CallReserveMicro(model, inputChars, maxOutputTokens);
 
     /// <inheritdoc />
     public async ValueTask<long?> AvailableCreditMicroAsync(Guid orgId, CancellationToken cancellationToken)
@@ -102,7 +108,8 @@ internal sealed class AuthoringLlmGateway(
         && await optins.FindPendingAsync(provider, projectId, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <inheritdoc />
-    public long CallReserveMicro(string? model) => gateway.CallReserveMicro(model);
+    public long CallReserveMicro(string? model, long inputChars, int maxOutputTokens) =>
+        gateway.CallReserveMicro(model, inputChars + LongestSchemaChars.Value, maxOutputTokens);
 
     /// <inheritdoc />
     public async Task<AuthoringLlmCallRecord> FindCallAsync(Guid orgId, Guid callId, CancellationToken cancellationToken)
@@ -212,6 +219,10 @@ internal sealed class AuthoringLlmGateway(
         }
 
         var context = prompts.Build(request.Instructions, segments);
+
+        // The instructions are the platform's and the data the tenant's: the provider takes them as two parts. A call
+        // with no data keeps one part, since a user message cannot be empty.
+        var split = context.Body.Length > 0;
         return new HealingLlmRequest(
             request.ProjectId,
             HealingLlmPurposes.AuthoringGeneration,
@@ -219,8 +230,11 @@ internal sealed class AuthoringLlmGateway(
             null,
             request.Model,
             request.PromptVersion,
-            context.Payload,
-            SchemaText(request.Schema));
+            split ? context.Body : context.Payload,
+            SchemaText(request.Schema))
+        {
+            SystemPrompt = split ? context.Preamble : null,
+        };
     }
 
     /// <summary>The read row of <see cref="AuthoringGenerationCreditSql.CallState"/>.</summary>

@@ -32,6 +32,28 @@ public sealed partial class TaskConsumer
         LogReleased(batch.Count - started, released);
     }
 
+    /// <summary>Gives back one claim whose handler never started, bounded and independent of shutdown like the other transitions.</summary>
+    private async Task ReleaseUnstartedAsync(TaskClaim claim)
+    {
+        using var budget = new CancellationTokenSource(TransitionWriteBudget);
+
+        try
+        {
+            if (await _leases.ReleaseAsync(claim, budget.Token).ConfigureAwait(false))
+            {
+                LogReleasedForLease(claim.Id, claim.TaskType);
+            }
+            else
+            {
+                LogLeaseLost(claim.Id, claim.TaskType);
+            }
+        }
+        catch (Exception exception)
+        {
+            LogReleaseFailed(claim.Id, exception);
+        }
+    }
+
     /// <summary>
     /// Host shutdown cancelled the handler: hand the row back (`queued`, the attempt
     /// given back) instead of failing it, so a deploy neither burns a retry nor

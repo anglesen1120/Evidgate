@@ -1,52 +1,128 @@
-using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Domain;
 using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Healing.Application;
 
-/// <summary>The models this deployment installed and their prices, bound beside the routing they serve.</summary>
+/// <summary>The priced model catalog a deployment configures, as one JSON array.</summary>
 internal sealed class AiModelCatalogOptions
 {
-    /// <summary>The section the hosts bind.</summary>
     public const string SectionName = "EVIDGATE:Authoring:Generation:Routing";
 
-    /// <summary>The name of this list of models, required with <see cref="Catalog"/>.</summary>
     public string? CatalogVersion { get; set; }
 
-    /// <summary>
-    /// <c>model=micro</c> pairs separated by commas: each supported model with the micro-credit one attempt holds.
-    /// Unset means no catalog, and then staff can change no model.
-    /// </summary>
     public string? Catalog { get; set; }
 
-    /// <summary>The longest model id a generation row stores.</summary>
     internal const int MaxModelLength = 200;
 
-    /// <summary>The entries of <paramref name="catalog"/>, or false when the text is not a catalog.</summary>
-    internal static bool TryParse(string? catalog, out IReadOnlyList<AiModel> models)
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
-        var parsed = new List<AiModel>();
-        models = parsed;
-        foreach (var pair in (catalog ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-        {
-            var separator = pair.LastIndexOf('=');
-            var id = separator > 0 ? pair[..separator].Trim() : string.Empty;
-            if (id.Length is 0 or > MaxModelLength
-                || !long.TryParse(pair.AsSpan(separator + 1).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var micro)
-                || micro <= 0
-                || parsed.Exists(model => string.Equals(model.Id, id, StringComparison.Ordinal)))
-            {
-                return false;
-            }
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
+    };
 
-            parsed.Add(new AiModel(id, micro));
+    /// <summary>Reads the configured array; false when any entry lacks a price or a source, or a model repeats.</summary>
+    internal static bool TryParse(string? catalog, out IReadOnlyList<AiModelSpec> models)
+    {
+        models = [];
+        if (string.IsNullOrWhiteSpace(catalog))
+        {
+            return true;
         }
 
+        Entry[]? entries;
+        try
+        {
+            entries = JsonSerializer.Deserialize<Entry[]>(catalog, Json);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+
+        if (entries is null || !entries.All(IsValid)
+            || entries.Select(entry => entry.Model).Distinct(StringComparer.Ordinal).Count() != entries.Length)
+        {
+            return false;
+        }
+
+        models =
+        [
+            .. entries.Select(entry => new AiModelSpec(
+                entry.Model,
+                entry.ToPrices(),
+                entry.LongPrompt?.AboveTokens,
+                entry.LongPrompt?.ToPrices(),
+                entry.MaxOutputTokens,
+                entry.StructuredOutput,
+                entry.Effort)),
+        ];
         return true;
+    }
+
+    private static bool IsValid(Entry? entry) =>
+        entry is { Model.Length: > 0 and <= MaxModelLength, MaxOutputTokens: > 0 }
+        && entry.Model.Trim().Length == entry.Model.Length
+        && IsPriced(entry.ToPrices())
+        && (entry.LongPrompt is not { } step || (step.AboveTokens > 0 && IsPriced(step.ToPrices())))
+        && entry.Effort is null or "low" or "medium" or "high"
+        && entry.PriceDate != default
+        && Uri.TryCreate(entry.PriceSource, UriKind.Absolute, out var source)
+        && source.Scheme == Uri.UriSchemeHttps;
+
+    private static bool IsPriced(AiTokenPrices prices) =>
+        prices is { Input: > 0 and <= MaxPrice, Output: > 0 and <= MaxPrice, CacheRead: >= 0 and <= MaxPrice, CacheWrite: >= 0 and <= MaxPrice };
+
+    // Far above any published price; it keeps the hold arithmetic away from overflow.
+    private const decimal MaxPrice = 10_000m;
+
+    private sealed record Entry
+    {
+        public required string Model { get; init; }
+
+        public required decimal InputUsdPerMTok { get; init; }
+
+        public required decimal OutputUsdPerMTok { get; init; }
+
+        public required decimal CacheReadUsdPerMTok { get; init; }
+
+        public required decimal CacheWriteUsdPerMTok { get; init; }
+
+        public Step? LongPrompt { get; init; }
+
+        public required int MaxOutputTokens { get; init; }
+
+        public required bool StructuredOutput { get; init; }
+
+        public string? Effort { get; init; }
+
+        public required DateOnly PriceDate { get; init; }
+
+        public required string PriceSource { get; init; }
+
+        internal AiTokenPrices ToPrices() =>
+            new(InputUsdPerMTok, OutputUsdPerMTok, CacheReadUsdPerMTok, CacheWriteUsdPerMTok);
+    }
+
+    private sealed record Step
+    {
+        public required long AboveTokens { get; init; }
+
+        public required decimal InputUsdPerMTok { get; init; }
+
+        public required decimal OutputUsdPerMTok { get; init; }
+
+        public required decimal CacheReadUsdPerMTok { get; init; }
+
+        public required decimal CacheWriteUsdPerMTok { get; init; }
+
+        internal AiTokenPrices ToPrices() =>
+            new(InputUsdPerMTok, OutputUsdPerMTok, CacheReadUsdPerMTok, CacheWriteUsdPerMTok);
     }
 }
 
-/// <summary>A catalog that does not parse, or has no version, stops the start instead of refusing calls later.</summary>
 internal sealed class AiModelCatalogOptionsValidator : IValidateOptions<AiModelCatalogOptions>
 {
     public ValidateOptionsResult Validate(string? name, AiModelCatalogOptions options)
@@ -59,7 +135,8 @@ internal sealed class AiModelCatalogOptionsValidator : IValidateOptions<AiModelC
         if (!AiModelCatalogOptions.TryParse(options.Catalog, out var models) || models.Count == 0)
         {
             return ValidateOptionsResult.Fail(
-                "EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOG must be 'model=micro' pairs with distinct models and positive prices");
+                "EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOG must be a JSON array of distinct models, each with "
+                + "input, output, cache read and cache write prices, an output limit, a price date and an https source");
         }
 
         return string.IsNullOrWhiteSpace(options.CatalogVersion)
@@ -68,46 +145,59 @@ internal sealed class AiModelCatalogOptionsValidator : IValidateOptions<AiModelC
     }
 }
 
-/// <summary>One supported model.</summary>
-/// <param name="Id">The model id the provider is asked for.</param>
-/// <param name="ReserveMicro">The micro-credit one attempt holds.</param>
-internal sealed record AiModel(string Id, long ReserveMicro);
-
-/// <summary>The installed model catalog: the only source of the models staff may choose and of their prices.</summary>
+/// <summary>
+/// The models this deployment can serve and their prices. The offline adapter may run without a catalog; a real provider
+/// falls back to the built-in Claude entries, so no call to it is ever unpriced.
+/// </summary>
 internal sealed class AiModelCatalog
 {
-    private readonly long _defaultReserveMicro;
+    // Published list prices read on 2026-12-27 from platform.claude.com/docs/en/about-claude/pricing.
+    private const string BuiltInVersion = "builtin-2026-12-27";
 
-    public AiModelCatalog(IOptions<AiModelCatalogOptions> options, IOptions<HealingLlmOptions> llmOptions)
+    private static readonly AiModelSpec[] BuiltIn =
+    [
+        new(
+            AiSettingsContract.DefaultGenerationModel,
+            new AiTokenPrices(0.10m, 0.50m, 0.01m, 0.125m),
+            100_000,
+            new AiTokenPrices(0.50m, 2.50m, 0.05m, 0.625m),
+            128_000,
+            StructuredOutput: true,
+            Effort: null),
+        new(
+            "claude-sonnet-5-6",
+            new AiTokenPrices(2m, 10m, 0.10m, 2.50m),
+            null,
+            null,
+            128_000,
+            StructuredOutput: true,
+            Effort: null),
+    ];
+
+    public AiModelCatalog(IOptions<AiModelCatalogOptions> options, IOptions<HealingProviderOptions> provider)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(llmOptions);
-        Models = AiModelCatalogOptions.TryParse(options.Value.Catalog, out var models) ? models : [];
-        Version = Models.Count > 0 ? options.Value.CatalogVersion?.Trim() : null;
-        _defaultReserveMicro = Math.Max(1, CreditMath.ToMicro(llmOptions.Value.ReservedCostPerCall));
+        ArgumentNullException.ThrowIfNull(provider);
+        if (AiModelCatalogOptions.TryParse(options.Value.Catalog, out var configured) && configured.Count > 0)
+        {
+            (Models, Version) = (configured, options.Value.CatalogVersion?.Trim());
+        }
+        else if (provider.Value.Kind == HealingProviderKind.Anthropic)
+        {
+            (Models, Version) = (BuiltIn, BuiltInVersion);
+        }
+        else
+        {
+            Models = [];
+        }
     }
 
-    internal IReadOnlyList<AiModel> Models { get; }
+    internal IReadOnlyList<AiModelSpec> Models { get; }
 
     internal string? Version { get; }
 
-    /// <summary>True when the deployment listed its models; without a list no model can be changed here.</summary>
     internal bool IsConfigured => Models.Count > 0;
 
-    /// <summary>
-    /// The micro-credit one attempt of <paramref name="model"/> holds, or null when a configured catalog does not list
-    /// it. Without a catalog every model is held at the adapter's default.
-    /// </summary>
-    internal long? ReserveMicroOf(string model)
-    {
-        if (!IsConfigured)
-        {
-            return _defaultReserveMicro;
-        }
-
-        return Models.FirstOrDefault(entry => string.Equals(entry.Id, model, StringComparison.Ordinal))?.ReserveMicro;
-    }
-
-    /// <summary>The estimate for <paramref name="model"/>; an unlisted one is quoted at the default and refused later.</summary>
-    internal long QuoteMicroOf(string? model) => (model is null ? null : ReserveMicroOf(model)) ?? _defaultReserveMicro;
+    internal AiModelSpec? SpecOf(string model) =>
+        Models.FirstOrDefault(entry => string.Equals(entry.Id, model, StringComparison.Ordinal));
 }

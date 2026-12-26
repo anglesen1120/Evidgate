@@ -110,10 +110,18 @@ public abstract partial class AuthoringGenerationTestBase(PostgresTenancyFixture
         public ValueTask<AuthoringLlmRefusal?> CheckAccessAsync(Guid projectId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Access);
 
-        public ValueTask<bool> HasCreditAsync(Guid orgId, string? model, CancellationToken cancellationToken) =>
+        public ValueTask<bool> HasCreditAsync(
+            Guid orgId, string? model, long inputChars, int maxOutputTokens, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Credit);
 
-        public long CallReserveMicro(string? model) => ReserveMicro;
+        /// <summary>The largest sizes a quote was asked for.</summary>
+        public (long InputChars, int MaxOutputTokens) QuotedSize { get; private set; }
+
+        public long CallReserveMicro(string? model, long inputChars, int maxOutputTokens)
+        {
+            QuotedSize = (inputChars, maxOutputTokens);
+            return ReserveMicro;
+        }
 
         public bool WouldMask(string text) => Masks(text);
 

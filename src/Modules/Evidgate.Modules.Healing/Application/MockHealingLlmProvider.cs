@@ -43,6 +43,10 @@ internal sealed class MockHealingLlmProvider : IHealingLlmProvider
         // text beyond its length.
         var tokens = request.Payload.Length / 4;
 
-        return Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, content, tokens, 0m));
+        return Task.FromResult(new HealingLlmResult(HealingLlmStatuses.Ok, content, tokens, 0m)
+        {
+            Usage = new HealingLlmUsage(tokens, 0, 0, 0),
+            StopReason = "end_turn",
+        });
     }
 }

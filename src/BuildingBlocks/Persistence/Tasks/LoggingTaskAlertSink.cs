@@ -49,6 +49,22 @@ public sealed partial class LoggingTaskAlertSink : ITaskAlertSink
         return ValueTask.CompletedTask;
     }
 
+    /// <inheritdoc />
+    public ValueTask NotifyAsync(ProviderAccountAlert alert, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+
+        LogProviderAccount(alert.At);
+
+        return ValueTask.CompletedTask;
+    }
+
+    [LoggerMessage(
+        EventId = 2326,
+        Level = LogLevel.Error,
+        Message = "The AI provider refused the platform's key or account at {At:O}; AI calls fail until an operator fixes it")]
+    private partial void LogProviderAccount(DateTimeOffset at);
+
     [LoggerMessage(
         EventId = 2325,
         Level = LogLevel.Warning,

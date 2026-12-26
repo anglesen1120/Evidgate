@@ -13,8 +13,8 @@ internal enum HealingProviderKind
     /// <summary>The deterministic offline adapter, registered only in Development.</summary>
     Mock = 1,
 
-    /// <summary>The configured HTTP provider, reached with the configured key.</summary>
-    Http = 2,
+    /// <summary>A provider that speaks the Anthropic Messages API, reached with the configured key.</summary>
+    Anthropic = 2,
 }
 
 /// <summary>
@@ -27,20 +27,20 @@ internal sealed class HealingProviderOptions
     public const string SectionName = "EVIDGATE:Healing:Llm";
 
     /// <summary>
-    /// <c>none</c>, <c>mock</c> or <c>http</c>, case-insensitive. Unset is allowed in Development only, where it means
+    /// <c>none</c>, <c>mock</c> or <c>anthropic</c>, case-insensitive. Unset is allowed in Development only, where it means
     /// the mock; everywhere else the boot refuses it, because no real provider may be enabled by silence.
     /// </summary>
     public string? Provider { get; set; }
 
     /// <summary>
-    /// Absolute base address of the provider's API, required for <c>http</c>. The adapter posts a relative path under
+    /// Absolute base address of the provider's API, required for <c>anthropic</c>. The adapter posts a relative path under
     /// it, so it must end with <c>/</c>: a base without it would have its last segment replaced instead of extended.
     /// </summary>
     public string? BaseAddress { get; set; }
 
     /// <summary>
     /// The <em>name</em> of the secret the adapter presents, resolved through <see cref="ISecretProvider"/>; required for
-    /// <c>http</c>. It is a name, never the key, so it may appear in configuration and in a start-up message.
+    /// <c>anthropic</c>. It is a name, never the key, so it may appear in configuration and in a start-up message.
     /// </summary>
     public string? ApiKeySecret { get; set; }
 
@@ -52,10 +52,25 @@ internal sealed class HealingProviderOptions
     public string? ApiKey { get; internal set; }
 
     /// <summary>
-    /// The platform's AI spend ceiling per UTC day, in micro-credit; required for <c>http</c>. Bound as text so a
+    /// The platform's AI spend ceiling per UTC day, in micro-credit; required for <c>anthropic</c>. Bound as text so a
     /// malformed value is refused by name instead of failing the binder.
     /// </summary>
     public string? GlobalDailyCapMicro { get; set; }
+
+    /// <summary>How the key travels: <c>x-api-key</c> (the default) or <c>bearer</c>.</summary>
+    public string? KeyHeader { get; set; }
+
+    /// <summary>The header the key travels in unless <see cref="KeyHeader"/> says <c>bearer</c>.</summary>
+    internal const string ApiKeyHeaderName = "x-api-key";
+
+    /// <summary>The <see cref="KeyHeader"/> value that presents the key as a bearer token.</summary>
+    internal const string BearerKeyHeader = "bearer";
+
+    /// <summary>Whether the key travels in <c>Authorization</c>.</summary>
+    internal bool SendsBearer => string.Equals(KeyHeader?.Trim(), BearerKeyHeader, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A header some gateways require to tie the requests of one call together; empty sends none.</summary>
+    public string? SessionHeader { get; set; }
 
     /// <summary>The ceiling as a positive number, or null when unset or malformed.</summary>
     internal long? GlobalDailyCap =>
@@ -70,13 +85,13 @@ internal sealed class HealingProviderOptions
     internal HealingProviderKind Kind;
 
     /// <summary>
-    /// The destination a tenant consents to: <c>mock</c>, or the configured host of the HTTP provider, so pointing the
+    /// The destination a tenant consents to: <c>mock</c>, or the configured host of the provider, so pointing the
     /// deployment at another host leaves every earlier consent behind. Null when no provider is configured.
     /// </summary>
     internal string? ProviderName => Kind switch
     {
         HealingProviderKind.Mock => HealingProviderSelection.Mock,
-        HealingProviderKind.Http => new Uri(BaseAddress!.Trim(), UriKind.Absolute).IdnHost.TrimEnd('.').ToLowerInvariant(),
+        HealingProviderKind.Anthropic => new Uri(BaseAddress!.Trim(), UriKind.Absolute).IdnHost.TrimEnd('.').ToLowerInvariant(),
         _ => null,
     };
 }
@@ -90,13 +105,13 @@ internal static class HealingProviderSelection
     /// <summary>The offline adapter, refused outside Development.</summary>
     internal const string Mock = "mock";
 
-    /// <summary>The configured HTTP provider.</summary>
-    internal const string Http = "http";
+    /// <summary>A provider that speaks the Anthropic Messages API, directly or through a compatible gateway.</summary>
+    internal const string Anthropic = "anthropic";
 
     /// <summary>Parses a stated provider word; <see langword="false"/> for anything outside the three.</summary>
     /// <param name="provider">The configured value, with any surrounding whitespace.</param>
     /// <param name="kind">The kind the word names.</param>
-    /// <returns>Whether <paramref name="provider"/> is one of <see cref="None"/>, <see cref="Mock"/> or <see cref="Http"/>.</returns>
+    /// <returns>Whether <paramref name="provider"/> is one of <see cref="None"/>, <see cref="Mock"/> or <see cref="Anthropic"/>.</returns>
     internal static bool TryParse(string? provider, out HealingProviderKind kind)
     {
         kind = HealingProviderKind.None;
@@ -118,9 +133,9 @@ internal static class HealingProviderSelection
             return true;
         }
 
-        if (value.Equals(Http, StringComparison.OrdinalIgnoreCase))
+        if (value.Equals(Anthropic, StringComparison.OrdinalIgnoreCase))
         {
-            kind = HealingProviderKind.Http;
+            kind = HealingProviderKind.Anthropic;
             return true;
         }
 
@@ -161,4 +176,8 @@ internal static class HealingProviderKeys
 
     /// <summary>The name of the secret holding the provider's key.</summary>
     internal const string ApiKeySecret = "EVIDGATE__HEALING__LLM__APIKEYSECRET";
+
+    internal const string KeyHeader = "EVIDGATE__HEALING__LLM__KEYHEADER";
+
+    internal const string SessionHeader = "EVIDGATE__HEALING__LLM__SESSIONHEADER";
 }

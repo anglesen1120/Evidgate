@@ -14,9 +14,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
-using Polly;
 
 namespace Evidgate.Modules.Healing;
 
@@ -156,7 +154,7 @@ internal static class HealingModule
 
     /// <summary>
     /// The provider-adapter seam and its gateway. Which adapter runs is deployment configuration — the mock is registered
-    /// only in Development, the HTTP adapter needs a base address and a key, and a host that names neither runs the
+    /// only in Development, the real adapter needs a base address and a key, and a host that names neither runs the
     /// disabled adapter so no call can be placed by accident.
     /// </summary>
     private static void AddHealingLlmGateway(
@@ -214,46 +212,17 @@ internal static class HealingModule
         services.TryAddSingleton<ITaskAlertSink, LoggingTaskAlertSink>();
         services.TryAddScoped<HealingLlmBudgetLedger>();
         services.TryAddScoped<HealingLlmTransactions>();
+        services.TryAddSingleton<ProviderAccountLatch>();
         services.TryAddScoped<HealingLlmGateway>();
 
         // The wrapper every caller puts untrusted content through before it becomes a request payload: stateless, so one instance serves all.
         services.TryAddSingleton<IPromptContextBuilder, PromptContextBuilder>();
 
-        // The time budget lives in the pipeline, so the client timeout is infinite: a finite client timeout would abort
-        // the whole pipeline — including a retry — before the per-attempt timeout inside it could ever fire. The
-        // handler follows the Identity precedent: no redirect (a redirect would leave the configured endpoint) and a
-        // connection lifetime that keeps DNS fresh in a client that lives as long as the host. The adapter reads the body
-        // itself under a byte cap, so the client's own buffer limit is not what bounds it.
-        // The key check shares the transport rules and has no resilience handler: it is one request, never repeated.
+        // No resilience handler: a provider call is a billed POST, so only the adapter knows which refusal may be sent
+        // again. It bounds each call by the call's own deadline, so the client timeout is infinite.
         SecureProviderClient(
             services.AddHttpClient(HealingLlmHttpClients.KeyCheck, ConfigureProviderClient), environment);
-        SecureProviderClient(services.AddHttpClient<HttpHealingLlmProvider>(ConfigureProviderClient), environment)
-            .AddResilienceHandler(HealingLlmHttpClients.Pipeline, (builder, context) =>
-            {
-                var options = context.ServiceProvider.GetRequiredService<IOptions<HealingLlmOptions>>().Value;
-
-                // Order is outermost first: the total budget wraps the retry, and the per-attempt timeout sits inside
-                // it, so a slow attempt is bounded on its own and the whole call is bounded on top.
-                builder.AddTimeout(options.TotalTimeout);
-
-                // The call is a POST, and the strategy itself has no method filter, so nothing is retried by default:
-                // it is added only when a host opts in with a positive count (Polly's retry strategy requires at least
-                // one attempt). Its ShouldHandle covers only the transient failures — HttpRequestException,
-                // TimeoutRejectedException, 408/429/5xx — so a permanent status is never sent twice. Jitter has no
-                // effect on a constant delay; it is set so a later exponential backoff is jittered without a second edit.
-                if (options.MaxTransportRetries > 0)
-                {
-                    builder.AddRetry(new HttpRetryStrategyOptions
-                    {
-                        MaxRetryAttempts = options.MaxTransportRetries,
-                        Delay = TimeSpan.FromMilliseconds(200),
-                        BackoffType = DelayBackoffType.Constant,
-                        UseJitter = true,
-                    });
-                }
-
-                builder.AddTimeout(options.AttemptTimeout);
-            });
+        SecureProviderClient(services.AddHttpClient<AnthropicMessagesProvider>(ConfigureProviderClient), environment);
     }
 
     private static void ConfigureProviderClient(IServiceProvider provider, HttpClient client)
@@ -272,6 +241,9 @@ internal static class HealingModule
     /// <summary>The transport rules every request to the provider passes, whichever client sends it.</summary>
     private static IHttpClientBuilder SecureProviderClient(IHttpClientBuilder client, IHostEnvironment environment) =>
         client
+            // The factory's trace logging prints request headers, the key among them.
+            .RedactLoggedHeaders(static _ => true)
+
             // Outside Development the connection also judges the address it really uses, not only the configured name.
             .ConfigurePrimaryHttpMessageHandler(provider => HealingLlmConnector.CreateHandler(
                 pinPublicAddresses: !environment.IsDevelopment(),
@@ -299,7 +271,7 @@ internal static class HealingModule
 
         return kind switch
         {
-            HealingProviderKind.Http => services.GetRequiredService<HttpHealingLlmProvider>(),
+            HealingProviderKind.Anthropic => services.GetRequiredService<AnthropicMessagesProvider>(),
             HealingProviderKind.Mock => services.GetRequiredKeyedService<IHealingLlmProvider>(HealingProviderKind.Mock),
             _ => new DisabledHealingLlmProvider(),
         };

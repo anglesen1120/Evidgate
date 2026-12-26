@@ -66,14 +66,14 @@ describe('AiSettingsPage', () => {
     expect(await harness.count('app-ai-settings-version-card app-copyable-identifier')).toBe(0);
     expect(await harness.text()).toContain('Not supplied');
   });
-  it('keeps a single unavailable consent status when inspecting another settings version', async () => {
+  it('keeps a single consent status when inspecting another settings version', async () => {
     const { harness } = await mount();
     expect(await harness.count('#ai-consent-status')).toBe(1);
-    expect(await harness.text()).toContain('AI consent unavailable');
+    expect(await (await harness.consent()).text()).toBe('AI is off');
     await harness.click('[data-ai-history-tab]');
     await harness.click('[data-ai-inspect]');
     expect(await harness.count('#ai-consent-status')).toBe(1);
-    expect(await harness.text()).toContain('AI consent unavailable');
+    expect(await (await harness.consent()).text()).toBe('AI is off');
     expect(data.read).toHaveBeenCalledTimes(1);
   });
   it('retains the entire draft after a failed save', async () => {

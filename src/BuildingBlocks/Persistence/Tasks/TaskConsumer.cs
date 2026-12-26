@@ -111,8 +111,9 @@ public sealed partial class TaskConsumer
             .ConfigureAwait(false);
 
         var processed = 0;
-        foreach (var claim in batch)
+        for (var index = 0; index < batch.Count; index++)
         {
+            var claim = batch[index];
             if (cancellationToken.IsCancellationRequested)
             {
                 // Shutdown: stop starting new work and give the unstarted claims back
@@ -136,7 +137,7 @@ public sealed partial class TaskConsumer
                 break;
             }
 
-            if (await RunCountedAsync(queue, claim, claimStarted, cancellationToken).ConfigureAwait(false))
+            if (await RunCountedAsync(queue, claim, claimStarted, index == 0, cancellationToken).ConfigureAwait(false))
             {
                 processed++;
             }
@@ -228,6 +229,7 @@ public sealed partial class TaskConsumer
     private async Task<bool> ExecuteAsync(
         TaskClaim claim,
         long claimStarted,
+        bool firstInBatch,
         CancellationToken cancellationToken)
     {
         // A claim's lease starts when the claim statement runs, not when this row's
@@ -271,6 +273,15 @@ public sealed partial class TaskConsumer
                 // it means the registry changed under a claimed batch.
                 throw new InvalidOperationException(
                     $"no handler is registered for the claimed task_type '{claim.TaskType}' (task {claim.Id})");
+            }
+
+            if (!firstInBatch && _handlerWindow - _time.GetElapsedTime(claimStarted) < invoker.MinimumLeaseRemaining)
+            {
+                // The wait behind earlier rows left too little lease for work that cannot be cut short; it has not
+                // started, so the attempt is given back and the next claim starts it with a whole lease.
+                activity?.SetTag("task.released", "lease");
+                await ReleaseUnstartedAsync(claim).ConfigureAwait(false);
+                return false;
             }
 
             if (claim.OrgId is null && invoker.RequiresTenant)
