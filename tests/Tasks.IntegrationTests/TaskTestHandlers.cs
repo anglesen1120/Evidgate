@@ -50,6 +50,9 @@ public sealed class TaskRunRecorder
     /// <summary>How long <see cref="RecordingTaskHandler"/> takes, so a batch can outlive its lease.</summary>
     internal TimeSpan Delay { get; set; }
 
+    /// <summary>What <see cref="RecordingTaskHandler"/> declares it needs of the lease before it may start.</summary>
+    internal TimeSpan MinimumLeaseRemaining { get; set; }
+
     /// <summary>Runs per payload value, as seen by the handler.</summary>
     internal IReadOnlyDictionary<string, int> Runs => _runs;
 
@@ -80,6 +83,9 @@ public sealed class RecordingTaskHandler : ITaskHandler<RecordingPayload>
 
     /// <inheritdoc />
     public bool RequiresTenant => false;
+
+    /// <inheritdoc />
+    public TimeSpan MinimumLeaseRemaining => _recorder.MinimumLeaseRemaining;
 
     /// <inheritdoc />
     public ValueTask HandleAsync(RecordingPayload payload, ITenantScope? scope, CancellationToken cancellationToken)
@@ -348,6 +354,10 @@ public sealed class RecordingTaskAlertSink : ITaskAlertSink
     /// <inheritdoc />
     public ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default) =>
         ValueTask.CompletedTask;
+
+    /// <inheritdoc />
+    public ValueTask NotifyAsync(ProviderAccountAlert alert, CancellationToken cancellationToken = default) =>
+        ValueTask.CompletedTask;
 }
 
 /// <summary>
@@ -363,5 +373,9 @@ public sealed class ThrowingTaskAlertSink : ITaskAlertSink
 
     /// <inheritdoc />
     public ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("the alert sink is down");
+
+    /// <inheritdoc />
+    public ValueTask NotifyAsync(ProviderAccountAlert alert, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("the alert sink is down");
 }

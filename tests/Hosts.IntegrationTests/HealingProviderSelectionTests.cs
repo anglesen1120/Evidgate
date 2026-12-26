@@ -67,17 +67,17 @@ public sealed class HealingProviderSelectionTests
     }
 
     [Fact]
-    public void A_Production_Composition_With_A_Complete_Http_Selection_Resolves_The_Http_Adapter()
+    public void A_Production_Composition_With_A_Complete_Anthropic_Selection_Resolves_The_Messages_Adapter()
     {
         var services = Compose(
             Environments.Production,
-            provider: "http",
+            provider: "anthropic",
             baseAddress: "https://provider.invalid/v1/",
             apiKeySecret: SecretNames.HealingLlmApiKey);
 
         using var provider = services.BuildServiceProvider();
 
-        provider.GetRequiredService<IHealingLlmProvider>().ShouldBeOfType<HttpHealingLlmProvider>();
+        provider.GetRequiredService<IHealingLlmProvider>().ShouldBeOfType<AnthropicMessagesProvider>();
     }
 
     /// <summary>

@@ -4420,7 +4420,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "`EVIDGATE:Healing:Llm:Provider` (08.5.1 healing adapter): `none`, `mock` or `http`, case-insensitive. Both hosts refuse to start outside Development while it is unset, and refuse `mock` there too, so no real deployment can run the offline adapter or reach a provider by silence; in Development unset means `mock`. `none` is the deliberate value for a deployment that places no healing calls (the gateway refuses before any adapter is reached), and it is what the test suites state for the hosts they boot pinned to Production (tests/Shared/NoHealingProvider.cs). `http` additionally requires BASEADDRESS, APIKEYSECRET and GLOBALDAILYCAPMICRO at boot; the provider selection is judged by HealingProviderOptionsValidator at start-up, which is why this row is not requiredAtBoot (Development needs no value). docs/runbooks/healing-llm-provider.md."
+      "note": "`EVIDGATE:Healing:Llm:Provider` (08.5.1 healing adapter): `none`, `mock` or `anthropic`, case-insensitive; `anthropic` is the Anthropic Messages API, the provider itself or a compatible gateway. Both hosts refuse to start outside Development while it is unset, and refuse `mock` there too, so no real deployment can run the offline adapter or reach a provider by silence; in Development unset means `mock`. `none` is the deliberate value for a deployment that places no healing calls (the gateway refuses before any adapter is reached), and it is what the test suites state for the hosts they boot pinned to Production (tests/Shared/NoHealingProvider.cs). `anthropic` additionally requires BASEADDRESS, APIKEYSECRET and GLOBALDAILYCAPMICRO at boot; the provider selection is judged by HealingProviderOptionsValidator at start-up, which is why this row is not requiredAtBoot (Development needs no value). docs/runbooks/healing-llm-provider.md."
     },
     {
       "key": "EVIDGATE__HEALING__LLM__BASEADDRESS",
@@ -4440,7 +4440,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "absolute base address of the healing provider's API, required only when PROVIDER is `http`: it must be an absolute `https` URI ending in `/` with no query, fragment or user information (`http` is accepted in Development only), because the adapter posts a relative path under it and credentials in the URL would travel on every request. A missing or unusable value fails the boot naming this key, and it may never point at a redirect: the client does not follow one, so a provider behind a redirect fails its calls as `error` instead of leaving the configured endpoint."
+      "note": "absolute base address of the healing provider's API, required only when PROVIDER is `anthropic` (`https://api.anthropic.com/`, or a compatible gateway's base path): it must be an absolute `https` URI ending in `/` with no query, fragment or user information (plain HTTP is accepted in Development only), because the adapter posts `v1/messages` under it and credentials in the URL would travel on every request. A missing or unusable value fails the boot naming this key, and it may never point at a redirect: the client does not follow one, so a provider behind a redirect fails its calls as `error` instead of leaving the configured endpoint."
     },
     {
       "key": "EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO",
@@ -4460,7 +4460,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "the platform's ceiling on AI spend per UTC day, in micro-credit, a positive whole number. Required only when PROVIDER is `http`: a missing or unreadable value fails the boot naming this key. Every reserve is checked against it in the reserving transaction, and the first reserve of a day that reaches 80 % of it raises one operator alert."
+      "note": "the platform's ceiling on AI spend per UTC day, in micro-credit, a positive whole number. Required only when PROVIDER is `anthropic`: a missing or unreadable value fails the boot naming this key. Every reserve is checked against it in the reserving transaction, and the first reserve of a day that reaches 80 % of it raises one operator alert."
     },
     {
       "key": "EVIDGATE__HEALING__LLM__APIKEYSECRET",
@@ -4480,7 +4480,47 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "the NAME of the secret that holds the healing provider's API key, never the key itself: start-up accepts only `EVIDGATE__HEALING__LLM__APIKEY` (the name `SecretNames` declares for it), and a missing name or any other fails the boot naming this key without echoing a value. The value is never judged at boot: the adapter's request handler resolves the name through `ISecretProvider` on every call, so the key is stored nowhere and a name whose value is missing or unreadable then refuses the call `healing_unavailable` with nothing held and no request sent. Required only when PROVIDER is `http`."
+      "note": "the NAME of the secret that holds the healing provider's API key, never the key itself: start-up accepts only `EVIDGATE__HEALING__LLM__APIKEY` (the name `SecretNames` declares for it), and a missing name or any other fails the boot naming this key without echoing a value. The value is never judged at boot: the adapter's request handler resolves the name through `ISecretProvider` on every call, so the key is stored nowhere and a name whose value is missing or unreadable then refuses the call `healing_unavailable` with nothing held and no request sent. Required only when PROVIDER is `anthropic`."
+    },
+    {
+      "key": "EVIDGATE__HEALING__LLM__KEYHEADER",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "how the provider key travels: `x-api-key` (the default when unset, the Anthropic API) or `bearer` (`Authorization: Bearer`, gateways that take it that way); any other value fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__HEALING__LLM__SESSIONHEADER",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "optional header name some gateways require (OpenCode Go: `x-opencode-session`); its value is an opaque id per call, never a tenant or user id. Unset sends none. A name that carries the key, the framing or the protocol (`authorization`, `x-api-key`, `host`, `user-agent`, `accept`, `content-*`, `anthropic-*`) fails the boot naming this key."
     },
     {
       "key": "EVIDGATE__HEALING__LLM__APIKEY",
@@ -4500,7 +4540,7 @@
         "staging": "secret-store",
         "prod": "secret-store"
       },
-      "note": "the healing provider's API key, named once in `SecretNames` (`HealingLlmApiKey`) and resolved by the adapter's request handler through ISecretProvider on every call; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only when APIKEYSECRET names it, so no environment must hold it: a deployment that selects `http` provisions it in the secret store, and one that states `none` never needs it."
+      "note": "the healing provider's API key, named once in `SecretNames` (`HealingLlmApiKey`) and resolved by the adapter's request handler through ISecretProvider on every call; it is never bound from configuration (the options member has an internal setter) and appears in no log, exception message or options snapshot. Used only when APIKEYSECRET names it, so no environment must hold it: a deployment that selects `anthropic` provisions it in the secret store, and one that states `none` never needs it."
     },
     {
       "key": "EVIDGATE__NOTIFICATIONS__EMAILENABLED",
@@ -4920,7 +4960,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "`EVIDGATE:Authoring:Generation:Routing:Catalog`: the models this deployment supports and the micro-credit one attempt of each holds, as `model=micro` pairs separated by commas. Operator staff may publish only these. Unset means no catalog: no model can be changed in the console and every call holds the adapter's default. A list that does not parse, or has no version, fails the boot."
+      "note": "`EVIDGATE:Authoring:Generation:Routing:Catalog`: the models this deployment supports and their prices, as a JSON array. Each entry names `model`, `inputUsdPerMTok`, `outputUsdPerMTok`, `cacheReadUsdPerMTok`, `cacheWriteUsdPerMTok`, `maxOutputTokens`, `structuredOutput`, `priceDate`, an https `priceSource`, and optionally `effort` and `longPrompt` (`aboveTokens` and the four prices). One US dollar per million tokens is one micro-credit per token; a call holds its worst case and settles from the usage reported. Operator staff may publish only these. Unset means the built-in priced models when PROVIDER is `anthropic`, and otherwise no catalog: every call holds the adapter's flat default. A list that does not parse, or has no version, fails the boot."
     },
     {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOGVERSION",

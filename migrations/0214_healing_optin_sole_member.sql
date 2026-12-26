@@ -1,8 +1,11 @@
 -- 0214_healing_optin_sole_member.sql
--- Why: a workspace with one active member can never satisfy the two-person rule, so that member may consent alone.
---   The record keeps how it was given, so a later reader can tell the two kinds apart.
+-- Why: a person who signs up alone must be able to use AI with no second person and no database administrator.
+--   (1) A workspace with one active member can never satisfy the two-person rule, so that member may consent alone.
+--   (2) Nothing creates a project's first healing_llm_budget row, so a real provider refuses every new project.
 -- What: healing_optin.mode (two_person | sole_member); the approver check allows equal persons only in sole_member;
 --   the mode of an active consent is frozen like the rest of its approval.
+--   evidgate.provision_healing_llm_budget(org, project): security definer that opens a project's FIRST daily budget
+--   row with the platform's default caps. The caller names no cap and an existing row is never touched.
 -- Order: after 0211.
 -- Lock: ACCESS EXCLUSIVE on healing_optin (one row per provider and org) until the migrator commits; the
 --   lock_timeout makes a blocked migration fail instead of queueing.
@@ -59,3 +62,45 @@ revoke all on function evidgate.healing_optin_transition() from public;
 grant execute on function evidgate.healing_optin_transition() to evidgate_app;
 
 grant update (mode) on public.healing_optin to evidgate_app;
+
+-- The daily caps of a project nobody has capped yet: 5 USD and 5 000 000 tokens. A platform that wants other
+-- defaults replaces this function; the app role can neither replace nor call it.
+create or replace function evidgate.healing_llm_default_caps(out cap_cost numeric, out cap_tokens integer)
+  language sql
+  immutable
+  set search_path = ''
+  as $$ select 5.000000::numeric, 5000000 $$;
+
+revoke all on function evidgate.healing_llm_default_caps() from public;
+
+-- Only the first row: the daily roll copies it forward, so a cap an operator lowered stays lowered.
+create or replace function evidgate.provision_healing_llm_budget(p_org uuid, p_project uuid)
+  returns boolean
+  language plpgsql
+  volatile
+  security definer
+  set search_path = ''
+  as $$
+  declare
+    v_opened integer;
+  begin
+    if p_org is null or p_org is distinct from evidgate.current_org_id() then
+      raise exception 'provision_healing_llm_budget: not the current organization' using errcode = '42501';
+    end if;
+
+    -- A project of another organization fails the composite foreign key.
+    insert into public.healing_llm_budget
+      (id, org_id, project_id, period, period_start, period_cap_cost, period_cap_tokens)
+    select gen_random_uuid(), p_org, p_project, 'daily', (now() at time zone 'utc')::date, d.cap_cost, d.cap_tokens
+      from evidgate.healing_llm_default_caps() d
+     where not exists (
+       select 1 from public.healing_llm_budget b where b.org_id = p_org and b.project_id = p_project)
+    on conflict (org_id, project_id, period, period_start) do nothing;
+
+    get diagnostics v_opened = row_count;
+    return v_opened > 0;
+  end
+  $$;
+
+revoke all on function evidgate.provision_healing_llm_budget(uuid, uuid) from public;
+grant execute on function evidgate.provision_healing_llm_budget(uuid, uuid) to evidgate_app;

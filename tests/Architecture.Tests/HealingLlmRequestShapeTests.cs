@@ -15,7 +15,7 @@ public sealed class HealingLlmRequestShapeTests
     private static readonly string[] AllowedMembers =
     [
         "CandidateId:Guid?", "IncidentId:Guid?", "Model:String", "Payload:String", "ProjectId:Guid",
-        "PromptVersion:String", "Purpose:String", "ResponseSchema:String",
+        "PromptVersion:String", "Purpose:String", "ResponseSchema:String", "SystemPrompt:String",
     ];
 
     private static readonly string[] CapabilityWords =

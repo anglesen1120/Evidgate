@@ -14,7 +14,8 @@ internal static class HealingLlmResultRules
 
     /// <summary>
     /// The result as it may be recorded: unchanged when its status is one of <see cref="HealingLlmStatuses"/> and its
-    /// reported usage fits the column types, otherwise an <c>error</c> with no content and nothing spent.
+    /// reported usage fits the column types, otherwise an <c>error</c> with no content and no usage. What the provider
+    /// said about billing and the account stays.
     /// </summary>
     /// <param name="result">What the adapter reported for one attempt.</param>
     /// <returns>The result the gateway records and counts.</returns>
@@ -25,7 +26,7 @@ internal static class HealingLlmResultRules
         && result.Tokens >= 0
         && IsRecordableCost(result.Cost)
             ? result
-            : new HealingLlmResult(HealingLlmStatuses.Error, null, 0, 0m);
+            : result with { Status = HealingLlmStatuses.Error, Content = null, Tokens = 0, Cost = 0m, Usage = null };
 
     // Postgres rounds to the column's scale (6) before range-checking, so a cost just under one million can still
     // overflow numeric(12,6); the rounding is repeated here with the same half-away-from-zero rule.

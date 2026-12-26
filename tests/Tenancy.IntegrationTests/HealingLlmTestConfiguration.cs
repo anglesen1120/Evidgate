@@ -42,10 +42,14 @@ internal static class HealingLlmTestConfiguration
             values["EVIDGATE:Healing:Llm:ApiKeySecret"] = apiKeySecret;
         }
 
-        // The HTTP kind refuses to boot without a platform ceiling; a case that measures it overrides this one.
-        if (provider.Equals(HealingProviderSelection.Http, StringComparison.OrdinalIgnoreCase))
+        // The HTTP kind refuses to boot without a platform ceiling; a case that measures it overrides this one. It
+        // places only priced models, so the model these cases name is priced here.
+        if (provider.Equals(HealingProviderSelection.Anthropic, StringComparison.OrdinalIgnoreCase))
         {
             values["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] = "1000000000000";
+            values[$"{AiModelCatalogOptions.SectionName}:Catalog"] =
+                MessagesApiFixtures.PricedAt(("healing-test-model", 1_000));
+            values[$"{AiModelCatalogOptions.SectionName}:CatalogVersion"] = "test-catalog";
         }
 
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();

@@ -10,6 +10,12 @@ namespace Evidgate.Modules.Healing.Application;
 /// </summary>
 internal sealed class HealingProviderOptionsValidator(IHostEnvironment environment) : IValidateOptions<HealingProviderOptions>
 {
+    private static readonly HashSet<string> ReservedHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "authorization", HealingProviderOptions.ApiKeyHeaderName, "host", "user-agent", "accept",
+        "connection", "transfer-encoding",
+    };
+
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, HealingProviderOptions options)
     {
@@ -35,18 +41,19 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
         {
             problems.Add(
                 $"{HealingProviderKeys.Provider}: is not a provider; use '{HealingProviderSelection.None}', "
-                + $"'{HealingProviderSelection.Mock}' or '{HealingProviderSelection.Http}'");
+                + $"'{HealingProviderSelection.Mock}' or '{HealingProviderSelection.Anthropic}'");
         }
         else if (kind == HealingProviderKind.Mock && !development)
         {
             problems.Add(
                 $"{HealingProviderKeys.Provider}: '{HealingProviderSelection.Mock}' is registered only in Development; "
-                + $"use '{HealingProviderSelection.None}' or '{HealingProviderSelection.Http}'");
+                + $"use '{HealingProviderSelection.None}' or '{HealingProviderSelection.Anthropic}'");
         }
 
-        if (kind == HealingProviderKind.Http)
+        if (kind == HealingProviderKind.Anthropic)
         {
             ValidateHttp(options, development, problems);
+            ValidateHeaders(options, problems);
         }
 
         ValidateDailyCap(options, kind, problems);
@@ -59,10 +66,10 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
     {
         if (string.IsNullOrWhiteSpace(options.GlobalDailyCapMicro))
         {
-            if (kind == HealingProviderKind.Http)
+            if (kind == HealingProviderKind.Anthropic)
             {
                 problems.Add(
-                    $"{HealingProviderKeys.GlobalDailyCapMicro}: is required when the provider is '{HealingProviderSelection.Http}'");
+                    $"{HealingProviderKeys.GlobalDailyCapMicro}: is required when the provider is '{HealingProviderSelection.Anthropic}'");
             }
         }
         else if (options.GlobalDailyCap is null)
@@ -70,6 +77,35 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
             problems.Add($"{HealingProviderKeys.GlobalDailyCapMicro}: must be a positive whole number of micro-credit");
         }
     }
+
+    /// <summary>
+    /// The key travels one of two ways, and the optional session header may not take the name of a header that carries
+    /// the key, the framing or the protocol: its value would replace or join theirs.
+    /// </summary>
+    private static void ValidateHeaders(HealingProviderOptions options, List<string> problems)
+    {
+        var key = options.KeyHeader?.Trim();
+        if (!string.IsNullOrEmpty(key)
+            && !key.Equals(HealingProviderOptions.ApiKeyHeaderName, StringComparison.OrdinalIgnoreCase)
+            && !options.SendsBearer)
+        {
+            problems.Add(
+                $"{HealingProviderKeys.KeyHeader}: must be '{HealingProviderOptions.ApiKeyHeaderName}' or "
+                + $"'{HealingProviderOptions.BearerKeyHeader}'");
+        }
+
+        if (options.SessionHeader?.Trim() is { Length: > 0 } session && !IsSessionHeaderName(session))
+        {
+            problems.Add(
+                $"{HealingProviderKeys.SessionHeader}: must be a header name the adapter does not already send");
+        }
+    }
+
+    private static bool IsSessionHeaderName(string name) =>
+        name.All(static character => char.IsAsciiLetterOrDigit(character) || "!#$%&'*+-.^_`|~".Contains(character, StringComparison.Ordinal))
+        && !ReservedHeaders.Contains(name)
+        && !name.StartsWith("content-", StringComparison.OrdinalIgnoreCase)
+        && !name.StartsWith("anthropic-", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Checks the two settings the HTTP adapter cannot run without, and the shape of each.</summary>
     /// <param name="options">The bound options.</param>
@@ -81,7 +117,7 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
 
         if (string.IsNullOrEmpty(raw))
         {
-            problems.Add($"{HealingProviderKeys.BaseAddress}: is required when the provider is '{HealingProviderSelection.Http}'");
+            problems.Add($"{HealingProviderKeys.BaseAddress}: is required when the provider is '{HealingProviderSelection.Anthropic}'");
         }
         else if (!Uri.TryCreate(raw, UriKind.Absolute, out var address))
         {
@@ -90,7 +126,7 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
         else if (!address.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
                  && !(development && address.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)))
         {
-            // A provider key travels in an Authorization header, so plain HTTP would put it on the wire outside a
+            // A provider key travels in a request header, so plain HTTP would put it on the wire outside a
             // Development host; any other scheme is not an HTTP endpoint at all.
             problems.Add(
                 $"{HealingProviderKeys.BaseAddress}: must be an https URI outside Development, and http or https in Development");
@@ -121,12 +157,12 @@ internal sealed class HealingProviderOptionsValidator(IHostEnvironment environme
 
         if (string.IsNullOrEmpty(secret))
         {
-            problems.Add($"{HealingProviderKeys.ApiKeySecret}: is required when the provider is '{HealingProviderSelection.Http}'");
+            problems.Add($"{HealingProviderKeys.ApiKeySecret}: is required when the provider is '{HealingProviderSelection.Anthropic}'");
         }
         else if (!string.Equals(secret, SecretNames.HealingLlmApiKey, StringComparison.Ordinal))
         {
             // One name only: any other platform secret (the database connection, a session pepper) would be presented to
-            // the provider as a bearer key. The message names the key and the permitted name, never the configured value.
+            // the provider as its key. The message names the key and the permitted name, never the configured value.
             problems.Add(
                 $"{HealingProviderKeys.ApiKeySecret}: must name {SecretNames.HealingLlmApiKey}, the only secret this adapter presents");
         }

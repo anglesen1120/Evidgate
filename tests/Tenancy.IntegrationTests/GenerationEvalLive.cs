@@ -66,7 +66,7 @@ internal sealed record GenerationEvalLive(
     {
         services.PostConfigure<HealingProviderOptions>(options =>
         {
-            options.Kind = HealingProviderKind.Http;
+            options.Kind = HealingProviderKind.Anthropic;
             options.BaseAddress = BaseAddress;
             options.ApiKeySecret = SecretNames.HealingLlmApiKey;
             options.GlobalDailyCapMicro = long.MaxValue.ToString(CultureInfo.InvariantCulture);

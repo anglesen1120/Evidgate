@@ -47,8 +47,9 @@ internal static class AiCreditReserveReaperSweeps
 /// </summary>
 /// <remarks>
 /// The handler is a singleton like every task handler, so the scoped meter and transaction helper are resolved from a
-/// DI scope per row. A hold whose call is still running is untouched: one hold covers every attempt of a call, so the
-/// cut-off is <see cref="HealingLlmOptions.TotalTimeout"/> per attempt plus <see cref="AiCreditReserveReaperSweeps.Grace"/>.
+/// DI scope per row. A hold whose call is still running is untouched: one hold covers every attempt of a call, all
+/// inside its one deadline, so the cut-off is <see cref="HealingLlmOptions.ExchangeTimeout"/> plus
+/// <see cref="AiCreditReserveReaperSweeps.Grace"/>.
 /// </remarks>
 internal sealed partial class AiCreditReserveReaperTaskHandler(
     IWorkerSchedDataSource sweep,
@@ -77,8 +78,7 @@ internal sealed partial class AiCreditReserveReaperTaskHandler(
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        var cutoff = clock.GetUtcNow()
-            - (options.Value.TotalTimeout * HealingLlmRequestRules.MaxAttempts) - AiCreditReserveReaperSweeps.Grace;
+        var cutoff = clock.GetUtcNow() - options.Value.ExchangeTimeout - AiCreditReserveReaperSweeps.Grace;
         await RecordTransfersAsync(cutoff, cancellationToken).ConfigureAwait(false);
         var stale = await ReadStaleAsync(cutoff, cancellationToken).ConfigureAwait(false);
 

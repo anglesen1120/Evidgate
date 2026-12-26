@@ -14,14 +14,14 @@ internal sealed partial class HealingLlmGateway
     /// <param name="attempt">The attempt number that was about to run.</param>
     /// <param name="reservation">The budget hold, or null when the adapter runs without a budget row.</param>
     /// <param name="credit">The call's credit state.</param>
-    /// <param name="redacted">The payload state, whose report a retried call already redacted.</param>
+    /// <param name="report">The report of the masked prompt.</param>
     /// <param name="cancellationToken">The caller's token.</param>
     private async Task ReleaseIfCancelledAsync(
         HealingLlmRequest request,
         int attempt,
         HealingLlmReservation? reservation,
         CallCredit credit,
-        RedactedPayload redacted,
+        RedactionReport report,
         CancellationToken cancellationToken)
     {
         if (!cancellationToken.IsCancellationRequested)
@@ -29,7 +29,7 @@ internal sealed partial class HealingLlmGateway
             return;
         }
 
-        await ReleaseAsync(request, attempt, reservation, credit, redacted.Outcome?.Report).ConfigureAwait(false);
+        await ReleaseAsync(request, attempt, reservation, credit, report).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -44,7 +44,7 @@ internal sealed partial class HealingLlmGateway
         int attempt,
         HealingLlmReservation? reservation,
         CallCredit credit,
-        RedactionReport? report)
+        RedactionReport report)
     {
         try
         {
@@ -66,7 +66,7 @@ internal sealed partial class HealingLlmGateway
                                     HealingLlmStatuses.Error,
                                     0,
                                     0m,
-                                    report ?? new RedactionReport(RedactionRules.Version, []),
+                                    report,
                                     ProviderName,
                                     null,
                                     ct)

@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Authoring.Application.Generation;
+using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
@@ -13,6 +14,9 @@ internal sealed class GenerationRunTaskHandler(IServiceScopeFactory serviceScope
 {
     /// <inheritdoc />
     public string TaskType => GenerationRunTask.TaskType;
+
+    /// <summary>A model call that the lease cuts off has already been billed, so a run starts only with room for all of it.</summary>
+    public TimeSpan MinimumLeaseRemaining => HealingLlmTimes.ExchangeTimeout;
 
     /// <inheritdoc />
     public async ValueTask HandleAsync(GenerationRunPayload payload, Guid orgId, CancellationToken cancellationToken)

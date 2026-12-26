@@ -85,6 +85,9 @@ internal sealed record PreparedGeneration(
     /// <summary>The note part of the cache identity.</summary>
     internal string RunNoteHash => GenerationCacheKey.HashRunNote(RunNote);
 
+    /// <summary>The characters a quote of this run is sized from: its input and its instructions.</summary>
+    internal long InputChars => Source.InputCodePoints + (long)Spec.Instructions.Length;
+
     /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
     public override string ToString() => $"PreparedGeneration {{ Action = {Spec.Action} }}";
 }
@@ -119,6 +122,9 @@ internal sealed partial class GenerationPlanner(
 
     /// <summary>The longest run note, in code points, before and after redaction.</summary>
     internal const int MaxRunNoteCodePoints = 500;
+
+    /// <summary>The output ceiling a run of <paramref name="spec"/> asks for, so a quote holds what the run will.</summary>
+    internal int MaxOutputTokens(GenerationActionSpec spec) => routing.MaxOutputTokens(spec);
 
     /// <summary>The shape refusals that need no read.</summary>
     /// <param name="ask">The request.</param>
@@ -347,10 +353,9 @@ internal sealed partial class GenerationPlanner(
             return null;
         }
 
-        var published = ai.RevisionId is null
-            ? null
-            : new GenerationModels(
-                ai.GetString(AiSettingsContract.SmallModel), ai.GetString(AiSettingsContract.LargeModel));
+        // Until a publish these are the deployment's baseline, which names the provider's default where nobody named one.
+        var published = new GenerationModels(
+            ai.GetString(AiSettingsContract.SmallModel), ai.GetString(AiSettingsContract.LargeModel));
         if (routing.Resolve(spec.Action, source.InputCodePoints, source.ScopeItems, published) is not { } route)
         {
             return null;

@@ -29,7 +29,8 @@ public sealed class AiSettingsCapRegressionTests(DatabaseFixture fixture)
             .ShouldBe(string.Empty);
 
         var envKey = AiSettingsDefaults.Marker("cap-env");
-        var probe = "small-one=1000000,large-one=2000000,small-two=1500000,large-two=3000000";
+        var probe = MessagesApiFixtures.PricedAt(
+            ("small-one", 1_000_000), ("large-one", 2_000_000), ("small-two", 1_500_000), ("large-two", 3_000_000));
         var highHandler = new FakeProviderHandler();
         var highConfig = AiSettingsDefaults.Config(envKey);
         highConfig["EVIDGATE:Authoring:Generation:Routing:Catalog"] = probe;

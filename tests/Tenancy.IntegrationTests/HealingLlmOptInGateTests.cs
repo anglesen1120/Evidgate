@@ -333,7 +333,7 @@ public sealed partial class HealingLlmOptInGateTests
         var provider = new SpyProvider();
         await using var world = await StartAsync(
             services => services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(provider)),
-            provider: HealingProviderSelection.Http,
+            provider: HealingProviderSelection.Anthropic,
             environment: Environments.Production,
             baseAddress: $"https://{ConfiguredHttpHost}/",
             apiKeySecret: SecretNames.HealingLlmApiKey);

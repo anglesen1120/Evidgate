@@ -22,7 +22,7 @@ internal static class AiSettingsGroups
 
     // A real provider with no configured ceiling spends nothing; the offline adapter spends nothing anyway.
     internal static long ConfiguredCapMicro(HealingProviderOptions provider) => Math.Min(
-        provider.GlobalDailyCap ?? (provider.Kind == HealingProviderKind.Http ? 0 : UnboundedCapMicro),
+        provider.GlobalDailyCap ?? (provider.Kind == HealingProviderKind.Anthropic ? 0 : UnboundedCapMicro),
         UnboundedCapMicro);
 
     /// <summary>The ceiling in force for a stored value.</summary>
@@ -32,14 +32,15 @@ internal static class AiSettingsGroups
     /// <summary>Models and the provider key; the configured models are the baseline until the first publish.</summary>
     internal static PlatformSettingsGroup Models(IServiceProvider services, IConfiguration configuration)
     {
+        var provider = services.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
         return new PlatformSettingsGroup(
             AiSettingsContract.Group,
             schemaVersion: 1,
             [ModelField(AiSettingsContract.SmallModel), ModelField(AiSettingsContract.LargeModel)],
             new Dictionary<string, object>(StringComparer.Ordinal)
             {
-                [AiSettingsContract.SmallModel] = ConfiguredModel(configuration, AiSettingsContract.SmallModel),
-                [AiSettingsContract.LargeModel] = ConfiguredModel(configuration, AiSettingsContract.LargeModel),
+                [AiSettingsContract.SmallModel] = ConfiguredModel(configuration, AiSettingsContract.SmallModel, provider),
+                [AiSettingsContract.LargeModel] = ConfiguredModel(configuration, AiSettingsContract.LargeModel, provider),
             },
             [
                 new PlatformSecretSlot(
@@ -61,15 +62,18 @@ internal static class AiSettingsGroups
     private static async ValueTask<bool> DeployedKeyAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var provider = services.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
-        return provider.Kind == HealingProviderKind.Http
+        return provider.Kind == HealingProviderKind.Anthropic
             && (await HealingLlmApiKeyHandler
                     .ReadKeyAsync(services.GetRequiredService<ISecretProvider>(), provider, cancellationToken)
                     .ConfigureAwait(false))
                 .Fault is null;
     }
 
-    internal static string ConfiguredModel(IConfiguration configuration, string field) =>
-        configuration[ModelKey(field)]?.Trim() ?? string.Empty;
+    /// <summary>The model the deployment names for a tier, else the Anthropic provider's default, else blank.</summary>
+    internal static string ConfiguredModel(IConfiguration configuration, string field, HealingProviderOptions provider) =>
+        configuration[ModelKey(field)]?.Trim() is { Length: > 0 } named ? named
+        : provider.Kind == HealingProviderKind.Anthropic ? AiSettingsContract.DefaultGenerationModel
+        : string.Empty;
 
     private static string ModelKey(string field) => string.Equals(field, AiSettingsContract.SmallModel, StringComparison.Ordinal)
         ? $"{AiModelCatalogOptions.SectionName}:SmallModel"
@@ -151,7 +155,7 @@ internal sealed class AiSettingsCheck(
     {
         var proposed = candidate.Proposed.GetProperty(field).GetString()!;
         return catalog.IsConfigured
-            ? catalog.ReserveMicroOf(proposed) is not null
+            ? catalog.SpecOf(proposed) is not null
             : string.Equals(proposed, candidate.Current.GetProperty(field).GetString(), StringComparison.Ordinal);
     }
 
@@ -177,7 +181,7 @@ internal sealed class AiSettingsCheck(
         // A published blank means the configured model is the one in use.
         var model = ModelFields
             .Select(field => candidate.Proposed.GetProperty(field).GetString()!)
-            .Concat(ModelFields.Select(field => AiSettingsGroups.ConfiguredModel(configuration, field)))
+            .Concat(ModelFields.Select(field => AiSettingsGroups.ConfiguredModel(configuration, field, options.Value)))
             .FirstOrDefault(value => value.Length > 0);
         return model is null
             ? "model_required"

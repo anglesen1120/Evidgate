@@ -34,12 +34,21 @@ internal sealed class RecordingAlertSink : ITaskAlertSink
 {
     private readonly ConcurrentQueue<SpendThresholdAlert> _alerts = new();
     private int _spendCalls;
+    private int _providerAccountCalls;
 
     internal bool ThrowOnSpend { get; set; }
 
     internal IReadOnlyCollection<SpendThresholdAlert> Alerts => _alerts.ToArray();
 
     internal int SpendCalls => Volatile.Read(ref _spendCalls);
+
+    internal int ProviderAccountCalls => Volatile.Read(ref _providerAccountCalls);
+
+    public ValueTask NotifyAsync(ProviderAccountAlert alert, CancellationToken cancellationToken = default)
+    {
+        _ = Interlocked.Increment(ref _providerAccountCalls);
+        return ValueTask.CompletedTask;
+    }
 
     public ValueTask NotifyAsync(TaskDeadLetterAlert alert, CancellationToken cancellationToken = default) =>
         ValueTask.CompletedTask;
@@ -117,7 +126,9 @@ internal sealed class ScriptedHttpHandler(
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var index = Interlocked.Increment(ref _calls);
-        _authorizations.Enqueue(request.Headers.Authorization?.Parameter);
+        _authorizations.Enqueue(request.Headers.TryGetValues("x-api-key", out var keys)
+            ? keys.Single()
+            : request.Headers.Authorization?.Parameter);
         return respond(request, index, cancellationToken);
     }
 }

@@ -251,13 +251,19 @@ internal sealed class StartGenerationCommandHandler(
                 Error.Conflict(ApiErrorCode.IdempotencyConflict, "this idempotency key was used for a different request"));
         }
 
-        return Result.Success(Receipt(existing), StatusCodes.Status202Accepted);
+        return Result.Success(Receipt(command, existing), StatusCodes.Status202Accepted);
     }
 
-    private GenerationCreateResponse Receipt(AuthoringGenerationSql.ReplayRow row) =>
-        new(row.Id, row.State, row.ModelTier, row.CacheHit, Cost(row.CacheHit, row.Model));
+    // A replay reads no project data, so it quotes the action's ceiling over its instructions alone.
+    private GenerationCreateResponse Receipt(StartGenerationCommand command, AuthoringGenerationSql.ReplayRow row)
+    {
+        var spec = GenerationActionSpec.For(command.Ask.Action, command.Ask.OutputKind)!;
+        return new(
+            row.Id, row.State, row.ModelTier, row.CacheHit, Cost(row.CacheHit, row.Model, spec.Instructions.Length, spec));
+    }
 
-    private long Cost(bool cacheHit, string model) => cacheHit ? 0 : gateway.CallReserveMicro(model);
+    private long Cost(bool cacheHit, string model, long inputChars, GenerationActionSpec spec) =>
+        cacheHit ? 0 : gateway.CallReserveMicro(model, inputChars, planner.MaxOutputTokens(spec));
 
     // The preflight order: inputs, access, profile, credit, routing. A stored answer needs no credit.
     private async Task<(Plan? Plan, Error? Error)> PlanAsync(
@@ -283,7 +289,14 @@ internal sealed class StartGenerationCommandHandler(
 
         var quote = await planner.QuoteAsync(orgId, command.ProjectId, prepared, cancellationToken).ConfigureAwait(false);
         if (quote is not { CacheHit: true }
-            && !await gateway.HasCreditAsync(orgId, quote?.Route.Model, cancellationToken).ConfigureAwait(false))
+            && !await gateway
+                .HasCreditAsync(
+                    orgId,
+                    quote?.Route.Model,
+                    prepared.InputChars,
+                    planner.MaxOutputTokens(prepared.Spec),
+                    cancellationToken)
+                .ConfigureAwait(false))
         {
             return (null, GenerationErrors.CreditExhausted());
         }
@@ -359,7 +372,12 @@ internal sealed class StartGenerationCommandHandler(
 
         var hit = plan.Quote.CacheHit;
         return Result.Success(
-            new GenerationCreateResponse(id, "queued", plan.Quote.Route.Tier, hit, Cost(hit, plan.Quote.Route.Model)),
+            new GenerationCreateResponse(
+                id,
+                "queued",
+                plan.Quote.Route.Tier,
+                hit,
+                Cost(hit, plan.Quote.Route.Model, plan.Prepared.InputChars, spec)),
             StatusCodes.Status202Accepted);
     }
 
@@ -409,6 +427,6 @@ internal sealed class StartGenerationCommandHandler(
                 Error.Conflict(ApiErrorCode.IdempotencyConflict, "this idempotency key was used for a different request"));
         }
 
-        return Result.Success(Receipt(existing), StatusCodes.Status202Accepted);
+        return Result.Success(Receipt(command, existing), StatusCodes.Status202Accepted);
     }
 }

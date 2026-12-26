@@ -26,8 +26,9 @@ internal static class HealingLlmConnector
 
     /// <summary>
     /// The primary handler of the provider's client: no redirect (it would leave the configured endpoint), no proxy (a
-    /// proxy would resolve and connect on its own), and, when <paramref name="pinPublicAddresses"/> is set, a
-    /// connection that goes only to checked public addresses.
+    /// proxy would resolve and connect on its own), no trace headers (they would carry this platform's identifiers to
+    /// a third party), and, when <paramref name="pinPublicAddresses"/> is set, a connection that goes only to checked
+    /// public addresses.
     /// </summary>
     /// <param name="pinPublicAddresses">False only in Development, where the provider may be a local stub.</param>
     /// <param name="resolver">The name resolution the connection judges.</param>
@@ -39,6 +40,7 @@ internal static class HealingLlmConnector
         {
             AllowAutoRedirect = false,
             UseProxy = false,
+            ActivityHeadersPropagator = null,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         };
 

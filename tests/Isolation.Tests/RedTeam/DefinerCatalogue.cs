@@ -12,6 +12,7 @@ internal static class DefinerCatalogue
         "evidgate.api_token_creator_disabled(p_token_id uuid)",
         "evidgate.invite_recipient_locale(p_membership_id uuid)",
         "evidgate.list_dead_letter_tasks(p_queue text, p_after_created_at timestamp with time zone, p_after_id uuid, p_limit integer)",
+        "evidgate.provision_healing_llm_budget(p_org uuid, p_project uuid)",
         "evidgate.replay_dead_letter_task(p_task_id uuid, p_actor uuid)",
         "evidgate.replay_webhook_delivery(p_event_id uuid, p_actor uuid)",
         "evidgate.sweep_expired_exceptions(p_org_id uuid, p_limit integer)",
