@@ -108,14 +108,15 @@ publish_hosts() {
   if [ "${LOAD_PUBLISH:-r2r}" = plain ]; then r2r=(); fi
   for project in Api Worker; do
     info "publishing Evidgate.$project ($rid, Release, ${r2r[*]:-no ReadyToRun})"
-    evg_run_scrubbed dotnet restore --locked-mode "${r2r[@]}" "$EVG_ROOT/src/Evidgate.$project/Evidgate.$project.csproj" >/dev/null
+    evg_run_scrubbed dotnet restore --disable-build-servers --locked-mode "${r2r[@]}" "$EVG_ROOT/src/Evidgate.$project/Evidgate.$project.csproj" >/dev/null
     evg_run_scrubbed dotnet publish "$EVG_ROOT/src/Evidgate.$project/Evidgate.$project.csproj" \
-      --configuration Release --no-restore --runtime "$rid" --self-contained false "${r2r[@]}" \
+      --disable-build-servers --configuration Release --no-restore --runtime "$rid" --self-contained false "${r2r[@]}" \
       --nologo -v q --output "$LG_APP_DIR/${project,,}"
   done
-  evg_run_scrubbed dotnet restore --locked-mode "$EVG_ROOT/src/Evidgate.Parser/Evidgate.Parser.csproj" >/dev/null
+  evg_run_scrubbed dotnet restore --disable-build-servers --locked-mode "$EVG_ROOT/src/Evidgate.Parser/Evidgate.Parser.csproj" >/dev/null
+  # A build server left behind keeps the caller's open files, a gate lock among them.
   evg_run_scrubbed dotnet publish "$EVG_ROOT/src/Evidgate.Parser/Evidgate.Parser.csproj" \
-    --configuration Release --no-restore --runtime "$rid" --self-contained false \
+    --disable-build-servers --configuration Release --no-restore --runtime "$rid" --self-contained false \
     --nologo -v q --output "$LG_APP_DIR/worker/parser"
 }
 

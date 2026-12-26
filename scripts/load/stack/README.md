@@ -6,9 +6,6 @@ and check afterwards that every accepted event is stored once and every result i
 Everything here is a measurement aid: it changes no production code and no durability setting
 (no `fsync`, `synchronous_commit`, WAL or memory knob is touched), and it lowers no limit.
 
-Nothing in this directory has been run yet. Section "Not verified until it runs on the host"
-lists what the first run has to confirm.
-
 ## What the stack is
 
 | Part                        | How it starts                                                                                                                                                                                                                                 | Differs from the production images                                                                                                                                                                                                                                                  |
@@ -220,32 +217,8 @@ start and the readiness wait, the publish step. Everything that can be shared is
 `lib-bucket.sh`, `observability.sh`, `db-init.sh`, `secret-placeholders.mjs`. Moving the up.sh helpers
 into `lib.sh` would remove the copy; that edit was out of this change's scope.
 
-## Not verified until it runs on the host
+## Limits of what a run shows
 
-No script here has been executed against PostgreSQL, Docker or a published Api; the Mac only ran
-`bash -n`, `shellcheck`, `node --check`, and the row-size awk and `spans-report.mjs` against made-up
-inputs. The first run has to confirm:
-
-- `dotnet restore --locked-mode -p:PublishReadyToRun=true` and the ReadyToRun publish work on the host
-  (runtime pack download); otherwise `LOAD_PUBLISH=plain`.
-- The patched seed runs three times and prints the `EVIDGATE_DEV_TOKEN=` line and the two
-  `manifest inputs` lines in the format `seed.sh` parses (read from `DevSeedToken.cs`, `DevSeedCatalog.cs:90`,
-  `DevSeedEnvironment.cs:137`, not executed).
-- `pg_stat_statements` loads (preload, own schema `pgss`), and the PostgreSQL 18 column names used in
-  `stats-dump.sql` (`pg_stat_checkpointer`, `pg_stat_wal`, `pg_stat_io`, `wal_bytes`) exist as written.
-- The statement classes in `stats-dump.sql` match the normalised text of the real statements; check
-  `statements.csv` for any class that stayed empty.
-- The Api's `/metrics` on the management port answers without credentials and exposes
-  `dotnet_thread_pool_*` and `dotnet_gc_*` series under the names the sampler matches; otherwise those
-  CSV columns stay empty and `runtime-metric-names.txt` says what exists.
-- The cgroup path of the containers (`/sys/fs/cgroup/system.slice/docker-<id>.scope`), the `children`
-  file under `/proc/<pid>/task`, and GC thread names (`.NET Server GC`) on this kernel.
-- `npm ci` and the workspace build succeed on the host under `node26.sh` (the unpacked Node 26
-  answered `v26.13.0` there; the image path is untried).
-- The Jaeger-shaped trace API of the trace store, and which tag carries the statement text.
-- That a refused quota-tenant batch really answers 429 `quota_exceeded` with the manifest upload and
-  run creation succeeding on that tenant (the counter is only consulted for results).
-- Whether `verify.sh` sees every run reach `complete`/`incomplete` and evaluation within its timeout
-  at 50,000 events; the Worker drain rate is unmeasured.
-- Host effects: `/proc/pressure/io` was already high when the host was inspected; the measurements
-  carry whatever else runs on that machine, and the report must say so.
+The host is shared and its disk is slow, so read `io_full` in `samples.csv` next to every latency
+figure. PostgreSQL CPU is not sampled, `track_io_timing` is off, and the Worker has no metrics
+endpoint. The measured figures are in `docs/load-tests/10.6.1-t1.md`.

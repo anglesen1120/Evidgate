@@ -50,7 +50,8 @@ gc_section() {
 postgres_section() {
   section postgres
   lg_psql -At -c "select version()"
-  lg_psql -At -F ' = ' -c "select name, setting || coalesce(unit, '') || ' (' || source || ')'
+  # current_setting carries the unit: setting || unit reads 16384 pages of 8kB as "163848kB".
+  lg_psql -At -F ' = ' -c "select name, current_setting(name) || ' (' || source || ')'
     from pg_settings where name in ('max_connections', 'shared_buffers', 'work_mem', 'effective_cache_size',
       'fsync', 'synchronous_commit', 'full_page_writes', 'wal_sync_method', 'wal_level', 'max_wal_size',
       'checkpoint_timeout', 'wal_compression', 'track_io_timing', 'compute_query_id', 'shared_preload_libraries',

@@ -5,7 +5,8 @@
 // that lock. Run it for a separate, traced burst: tracing adds overhead to the run it watches.
 //
 // usage: node spans-report.mjs --start <ISO> --end <ISO> [--url http://127.0.0.1:10428]
-//   [--service evidgate-api] [--limit 20000] [--out spans.json]
+//   [--service evidgate-api] [--limit 1000] [--out spans.json]
+// The store answers at most 1000 traces; a window that fills the limit is refused as truncated.
 // It also prints the span names and tag keys it found, because the statement text tag name
 // (db.query.text or db.statement) is read from what the store holds, not assumed.
 import { writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ for (let i = 0; i < process.argv.length - 2; i += 2) {
 }
 const base = args.url ?? 'http://127.0.0.1:10428';
 const service = args.service ?? 'evidgate-api';
-const limit = args.limit ?? '20000';
+const limit = args.limit ?? '1000';
 if (!args.start || !args.end) throw new Error('--start and --end (ISO times) are required');
 
 const CLASSES = [
@@ -65,8 +66,14 @@ async function fetchTraces() {
   const response = await fetch(`${base}/select/jaeger/api/traces?${query}`, {
     headers: { connection: 'close' },
   });
-  if (!response.ok) throw new Error(`trace store answered ${response.status}`);
-  return (await response.json()).data ?? [];
+  if (!response.ok) {
+    throw new Error(`trace store answered ${response.status}: ${await response.text()}`);
+  }
+  const traces = (await response.json()).data ?? [];
+  if (traces.length >= Number(limit)) {
+    throw new Error(`the window holds ${limit} traces or more; narrow --start/--end`);
+  }
+  return traces;
 }
 
 function classify(span, tags) {

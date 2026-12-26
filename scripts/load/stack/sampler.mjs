@@ -268,7 +268,8 @@ function metricSum(runtime, prefix, labelPart = '') {
 async function samplePostgres(psql) {
   try {
     const lines = await psql.query(PG_SQL);
-    return JSON.parse(lines[0]);
+    // json_agg puts each element on its own line.
+    return JSON.parse(lines.join('\n'));
   } catch (error) {
     return { error: String(error.message ?? error) };
   }
