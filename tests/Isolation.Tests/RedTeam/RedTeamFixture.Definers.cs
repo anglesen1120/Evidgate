@@ -210,8 +210,8 @@ public partial class RedTeamFixture
             command.Parameters.AddWithValue(name, value);
         }
 
-        return await command.ExecuteScalarAsync(token).ConfigureAwait(false) is T value
-            ? value
+        return await command.ExecuteScalarAsync(token).ConfigureAwait(false) is T found
+            ? found
             : throw new InvalidOperationException($"the seed finds no value: {sql}");
     }
 
