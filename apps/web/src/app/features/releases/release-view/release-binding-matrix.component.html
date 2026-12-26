@@ -135,7 +135,7 @@
   }
 </ng-template>
 
-<ng-template #statusCell let-row>
+<ng-template #statusCell let-row let-stacked="stacked">
   @if (row.evaluation?.status === 'manual') {
     <span class="text-muted-foreground" data-component-status>{{ copy.manualOnly }}</span>
   } @else if (status(row); as word) {
@@ -149,7 +149,12 @@
         <li data-component-reason>
           {{ line.text }}
           @if (line.code) {
-            <code class="block text-xs text-muted-foreground">{{ line.code }}</code>
+            <!-- A code is one word to the reader, so a wide matrix never breaks inside it. -->
+            <code
+              class="block text-xs text-muted-foreground"
+              [class.whitespace-nowrap]="!stacked"
+              >{{ line.code }}</code
+            >
           }
         </li>
       }

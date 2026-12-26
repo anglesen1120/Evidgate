@@ -66,6 +66,7 @@ export const EVIDENCE_STATE_WORDS: Readonly<Record<EvidenceState, StatusWord>> =
   run_canceled: { label: RELEASE_COPY.evidenceCanceled, tone: 'warning' },
   predates_build: { label: RELEASE_COPY.evidencePredates, tone: 'warning' },
   no_run: { label: RELEASE_COPY.evidenceNoRun, tone: 'warning' },
+  unknown: { label: RELEASE_COPY.evidenceUnknown, tone: 'warning' },
 };
 
 /** Why the component's evidence is not current; null when it is, or when nothing was judged. */
@@ -82,7 +83,9 @@ export function staleState(component: ComponentView): Exclude<EvidenceState, 'cu
 export function freshnessSentence(component: ComponentView): string | null {
   switch (staleState(component)) {
     case 'newer_evidence':
-      return RELEASE_COPY.newerText;
+      return component.evaluation?.status === 'evaluated'
+        ? RELEASE_COPY.newerText
+        : RELEASE_COPY.newerUnusedText;
     case 'not_evaluated':
       return component.evaluation?.status === 'evaluated'
         ? RELEASE_COPY.notEvaluatedText

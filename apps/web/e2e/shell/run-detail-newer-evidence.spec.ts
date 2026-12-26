@@ -8,7 +8,7 @@ import { doubleTextSize } from './text-size.support';
 
 const NOTICE = {
   en: 'Newer evidence revision 3 is not evaluated yet; this decision covers revision 2.',
-  vi: 'Phiên bản bằng chứng mới hơn 3 chưa được đánh giá; quyết định này bao gồm phiên bản 2.',
+  vi: 'Phiên bản bằng chứng 3 (mới hơn) chưa được đánh giá; quyết định này dựa trên phiên bản 2.',
 } as const;
 
 async function open(page: Page, address: RunDetailAddress): Promise<void> {

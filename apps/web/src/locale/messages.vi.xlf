@@ -3159,7 +3159,7 @@
       </trans-unit>
       <trans-unit id="runs.newer-evidence.text" datatype="html">
         <source>Newer evidence revision <x id="newer" equiv-text="decision.newerEvidenceRevision"/> is not evaluated yet; this decision covers revision <x id="covered" equiv-text="decision.evidenceRevision"/>.</source>
-        <target>Phiên bản bằng chứng mới hơn <x id="newer" equiv-text="decision.newerEvidenceRevision"/> chưa được đánh giá; quyết định này bao gồm phiên bản <x id="covered" equiv-text="decision.evidenceRevision"/>.</target>
+        <target>Phiên bản bằng chứng <x id="newer" equiv-text="decision.newerEvidenceRevision"/> (mới hơn) chưa được đánh giá; quyết định này dựa trên phiên bản <x id="covered" equiv-text="decision.evidenceRevision"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/newer-evidence-notice.component.ts</context>
           <context context-type="linenumber">30</context>
@@ -32773,15 +32773,15 @@
           <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="releases.freshness.window-closed" datatype="html">
-        <source>Closed</source>
-        <target>Đã đóng</target>
+      <trans-unit id="releases.freshness.window-none-open" datatype="html">
+        <source>None open</source>
+        <target>Không có khung mở</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="releases.freshness.window-closed-note" datatype="html">
+      <trans-unit id="releases.freshness.window-none-open-note" datatype="html">
         <source>No late-results window is open.</source>
         <target>Không có khung nhận kết quả muộn nào đang mở.</target>
         <context-group purpose="location">
@@ -32847,7 +32847,7 @@
       </trans-unit>
       <trans-unit id="releases.evidence-state.not-evaluated" datatype="html">
         <source>Not evaluated yet</source>
-        <target>Chưa đánh giá</target>
+        <target>Chờ đánh giá</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">76</context>
@@ -32871,10 +32871,18 @@
       </trans-unit>
       <trans-unit id="releases.evidence-state.no-run" datatype="html">
         <source>No eligible run</source>
-        <target>Không có lượt chạy</target>
+        <target>Thiếu lượt hợp lệ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.evidence-state.unknown" datatype="html">
+        <source>Freshness unknown</source>
+        <target>Không rõ độ mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="releases.decision.stored-pass" datatype="html">
@@ -32887,7 +32895,7 @@
       </trans-unit>
       <trans-unit id="releases.decision.evidence-not-current" datatype="html">
         <source>Evidence not current</source>
-        <target>Bằng chứng đã cũ</target>
+        <target>Bằng chứng không còn hiện hành</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">81</context>
@@ -32899,6 +32907,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.newer-unused" datatype="html">
+        <source>A newer evidence revision of the bound run has its own evaluation.</source>
+        <target>Một phiên bản bằng chứng mới hơn của lượt chạy đã gắn đã có đánh giá riêng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="releases.context.not-evaluated" datatype="html">
@@ -32935,7 +32951,7 @@
       </trans-unit>
       <trans-unit id="releases.notice.not-current.title" datatype="html">
         <source>Evidence not current</source>
-        <target>Bằng chứng đã cũ</target>
+        <target>Bằng chứng không còn hiện hành</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">87</context>
@@ -32943,7 +32959,7 @@
       </trans-unit>
       <trans-unit id="releases.notice.not-current.text" datatype="html">
         <source>Components whose evidence is not current: <x id="count" equiv-text="count"/>. The stored release decision is unchanged.</source>
-        <target>Số thành phần có bằng chứng đã cũ: <x id="count" equiv-text="count"/>. Quyết định phát hành đã lưu không thay đổi.</target>
+        <target>Số thành phần có bằng chứng không còn hiện hành: <x id="count" equiv-text="count"/>. Quyết định phát hành đã lưu không thay đổi.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">89</context>

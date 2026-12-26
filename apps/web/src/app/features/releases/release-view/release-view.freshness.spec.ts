@@ -28,6 +28,14 @@ class FreshnessHarness extends ComponentHarness {
   async attribute(selector: string, name: string): Promise<string | null> {
     return (await this.locatorFor(selector)()).getAttribute(name);
   }
+
+  async click(selector: string): Promise<void> {
+    await (await this.locatorFor(selector)()).click();
+  }
+
+  async isFocused(selector: string): Promise<boolean> {
+    return (await this.locatorFor(selector)()).isFocused();
+  }
 }
 
 const api = (cell: string) => `[data-row-id="api"] ${cell}`;
@@ -70,7 +78,7 @@ describe('ReleaseViewPage evidence freshness', () => {
 
   it.each([
     ['newer_evidence', 'Newer evidence', 'still uses the earlier one'],
-    ['not_evaluated', 'Not evaluated yet', 'still uses the earlier evaluation'],
+    ['not_evaluated', 'Awaiting result', 'still uses the earlier evaluation'],
     ['run_canceled', 'Run canceled', 'The run was canceled.'],
     ['predates_build', 'Predates build', 'ended before this build digest was recorded'],
   ] as const)(
@@ -155,9 +163,66 @@ describe('ReleaseViewPage evidence freshness', () => {
     expect(await page.textOf(api('[data-late-until]'))).toContain('Late results accepted until');
   });
 
-  it('calls the late window closed when none is served', async () => {
+  it.each([
+    ['an absent', undefined],
+    ['an unrecognised', 'superseded'],
+  ])('reads %s evidence state as unknown, never as current', async (_name, word) => {
+    const served = word as ReturnType<typeof evaluated>['evidence_state'];
+    decision.mockResolvedValue(
+      releaseDecision({
+        components: [evaluated('web'), evaluated('api', { evidence_state: served })],
+      }),
+    );
     const page = await open();
-    expect(await page.textOf('[data-summary="late-window"]')).toContain('Closed');
+
+    expect(await page.textOf(api('[data-evidence-state="unknown"]'))).toContain(
+      'Freshness unknown',
+    );
+    expect(await page.count(api('app-decision-chip'))).toBe(0);
+    expect(await page.textOf(api('[data-decision-qualified]'))).toBe('Stored PASS');
+    expect(await page.textOf('[data-notice="not-current"]')).toContain(': 1.');
+    expect(await page.textOf('[data-component="api"]')).toContain('Freshness unknown');
+  });
+
+  it('does not claim an earlier evaluation is used when the component was stored without one', async () => {
+    decision.mockResolvedValue(
+      releaseDecision({
+        components: [
+          evaluated('web'),
+          missing('api', {
+            run_id: 'run-api-1',
+            evidence_state: 'newer_evidence',
+            reasons: ['component_not_evaluated'],
+          }),
+        ],
+      }),
+    );
+    const page = await open();
+    const context = await page.textOf('[data-component="api"]');
+    expect(context).toContain('newer evidence revision of the bound run has its own evaluation');
+    expect(context).not.toContain('still uses');
+  });
+
+  it('offers the evidence context from the header and moves focus to it', async () => {
+    decision.mockResolvedValue(
+      releaseDecision({
+        components: [evaluated('web'), evaluated('api', { evidence_state: 'newer_evidence' })],
+      }),
+    );
+    const page = await open();
+    expect(await page.textOf('app-page-header button')).toBe('Open evidence context');
+    await page.click('app-page-header button');
+    expect(await page.isFocused('app-release-evidence-context section')).toBe(true);
+  });
+
+  it('offers no header action when the context has nothing to show', async () => {
+    const page = await open();
+    expect(await page.count('app-page-header button')).toBe(0);
+  });
+
+  it('says no late window is open when none is served', async () => {
+    const page = await open();
+    expect(await page.textOf('[data-summary="late-window"]')).toContain('None open');
     expect(await page.count('[data-late-until]')).toBe(0);
   });
 

@@ -46,6 +46,14 @@ async function openList(page: Page, ...variants: string[]): Promise<Locator> {
 
 const assessment = (page: Page) => page.locator('[data-summary="assessment"] [data-aggregate]');
 
+/** How many lines the text of an element is drawn on. */
+const textLines = (target: Locator) =>
+  target.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+
 const pageOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -339,9 +347,9 @@ test.describe('evidence freshness', () => {
     );
   });
 
-  test('says the window is closed and keeps a plain PASS on current evidence', async ({ page }) => {
+  test('says no window is open and keeps a plain PASS on current evidence', async ({ page }) => {
     const view = await openRelease(page, 's805-pass');
-    await expect(view.locator('[data-summary="late-window"]')).toContainText('Closed');
+    await expect(view.locator('[data-summary="late-window"]')).toContainText('None open');
     await expect(view.locator('[data-summary="freshness"]')).toContainText(/ago.*UTC/s);
     await expect(view.locator('[data-row-id] app-decision-chip')).toHaveCount(2);
     await expect(view.locator('[data-notice="not-current"]')).toHaveCount(0);
@@ -369,6 +377,26 @@ test.describe('evidence freshness', () => {
             .evaluate((scroller) => scroller.scrollWidth - scroller.clientWidth),
         )
         .toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const locale of LOCALES) {
+    test(`${locale} 1440px: the matrix breaks no reason code and no column name`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(address(locale, 's805-states'));
+      const view = page.locator('app-release-view-page');
+      await expect(view).toHaveAttribute('data-decision-status', 'ready');
+      await expect(view.locator('app-data-table-records')).toHaveCount(0);
+      for (const code of await view.locator('[data-component-reason] code').all()) {
+        expect(await textLines(code)).toBe(1);
+      }
+      // Vietnamese column names hold spaces and may wrap between words.
+      if (locale === 'en') {
+        const component = view.getByRole('columnheader', { name: 'Component', exact: true });
+        expect(await textLines(component)).toBe(1);
+      }
     });
   }
 

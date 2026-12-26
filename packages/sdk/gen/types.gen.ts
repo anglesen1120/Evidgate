@@ -1589,7 +1589,7 @@ export type ReleaseDecision = {
 };
 
 /**
- * Body of `GET /runs/{r}/decision`: one shape for an evaluated and a pending run. Every member is required; a pending run has `status: pending` and null in every other member except `url`. Evaluated members are copied from one immutable live `evaluation` row.
+ * Body of `GET /runs/{r}/decision`: one shape for an evaluated and a pending run. Every member but `newer_evidence_revision` and `run_state` is required; a pending run has `status: pending` and null in every other member except `url` and `run_state`. Evaluated members are copied from one immutable live `evaluation` row.
  */
 export type Decision = unknown & {
     /**

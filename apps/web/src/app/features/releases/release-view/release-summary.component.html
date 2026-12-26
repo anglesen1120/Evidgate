@@ -57,13 +57,13 @@
         }}</span>
       } @else {
         <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold">
-          {{ lateUntil() ? copy.windowOpen : copy.windowClosed }}
+          {{ lateUntil() ? copy.windowOpen : copy.windowNoneOpen }}
         </p>
         <p class="eg-type-caption m-0 text-muted-foreground">
           @if (lateUntil(); as until) {
             {{ copy.lateUntil }} <app-absolute-time [value]="until" />
           } @else {
-            {{ copy.windowClosedNote }}
+            {{ copy.windowNoneOpenNote }}
           }
         </p>
       }

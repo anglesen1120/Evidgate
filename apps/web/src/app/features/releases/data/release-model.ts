@@ -6,8 +6,22 @@ export type ReleaseReason = NonNullable<ReleaseDecision['reasons']>[number];
 
 type ServedComponent = NonNullable<ReleaseDecision['components']>[number];
 
-/** The server's closed word for whether a component's evidence still is the run's newest. */
-export type EvidenceState = ServedComponent['evidence_state'];
+type ServedState = ServedComponent['evidence_state'];
+
+/**
+ * The server's closed word for whether a component's evidence still is the run's newest, or
+ * `unknown` when none of its words was served: that is never read as current.
+ */
+export type EvidenceState = ServedState | 'unknown';
+
+const SERVED_STATES: Readonly<Record<ServedState, true>> = {
+  current: true,
+  newer_evidence: true,
+  not_evaluated: true,
+  run_canceled: true,
+  predates_build: true,
+  no_run: true,
+};
 
 /**
  * The stored aggregate as the screen may show it. `contradicted` marks a stored PASS that the
@@ -153,7 +167,9 @@ function evaluationOf(served: ServedComponent): ComponentEvaluationView {
     completeness: served.completeness,
     outcome: served.outcome,
     policyHash: served.policy_hash,
-    evidenceState: served.evidence_state,
+    evidenceState: Object.hasOwn(SERVED_STATES, served.evidence_state)
+      ? served.evidence_state
+      : 'unknown',
     evidenceAt: served.evidence_at,
     lateUntil: served.late_until,
   };

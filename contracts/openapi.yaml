@@ -19299,8 +19299,9 @@ components:
       type: object
       description: >-
         Body of `GET /runs/{r}/decision`: one shape for an evaluated and a pending run. Every
-        member is required; a pending run has `status: pending` and null in every other member
-        except `url`. Evaluated members are copied from one immutable live `evaluation` row.
+        member but `newer_evidence_revision` and `run_state` is required; a pending run has
+        `status: pending` and null in every other member except `url` and `run_state`.
+        Evaluated members are copied from one immutable live `evaluation` row.
       required:
         - status
         - decision
@@ -19406,6 +19407,7 @@ components:
               manifest_hash: { type: 'null' }
               evaluator_version: { type: 'null' }
               mode: { type: 'null' }
+              newer_evidence_revision: { type: 'null' }
           else:
             properties:
               decision: { type: string }
