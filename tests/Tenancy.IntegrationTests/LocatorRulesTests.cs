@@ -63,16 +63,17 @@ public sealed class LocatorRulesTests
         label.Proposals.Select(proposal => proposal.New).ShouldBe(
         [
             new PatchLocator("role", "textbox", "Order notes", null, Exact: true),
-            new PatchLocator("label", null, null, "Order notes", Exact: true),
             new PatchLocator("testid", null, null, "order-note", Exact: false),
+            new PatchLocator("label", null, null, "Order notes", Exact: true),
         ]);
-        label.Proposals.Select(proposal => proposal.UniquenessProven).ShouldBe([true, true, false]);
+        label.Proposals.Select(proposal => proposal.UniquenessProven).ShouldBe([true, false, false]);
         text.Proposals.Select(proposal => proposal.New).ShouldBe(
         [
             new PatchLocator("role", "link", "Order history page", null, Exact: true),
-            new PatchLocator("text", null, null, "Order history page", Exact: true),
             new PatchLocator("testid", null, null, "history", Exact: false),
+            new PatchLocator("text", null, null, "Order history page", Exact: true),
         ]);
+        text.Proposals.Select(proposal => proposal.UniquenessProven).ShouldBe([true, false, false]);
     }
 
     [Fact]
@@ -85,6 +86,7 @@ public sealed class LocatorRulesTests
             "Save the order\u202E", "Save the order\u0007", "Save the order" + (char)0xD800,
             (char)0xDC00 + "Save the order", "Save the order [REDACTED]", "Save the order [redacted:email]",
             "Save the order ***", "Save the order" + new string('x', 200),
+            "Save the\u2060 order", "Save the order\uFEFF", "Save the order\U000E0041", "Save the order\u3164",
         ];
 
         for (var i = 0; i < names.Length; i++)
@@ -114,8 +116,8 @@ public sealed class LocatorRulesTests
     [Fact]
     public void Propose_HostileEarlierTestId_IsNeverProposed()
     {
-        var withOutline = LocatorRules.Propose(
-            new LocatorRuleInput(SaveOrder, "click", Page(), ["save\"order"]));
+        var withOutline = LocatorRules.Propose(new LocatorRuleInput(
+            new PatchLocator("testid", null, null, "save", Exact: false), "click", Page(), ["save\"order"]));
         var withoutOutline = LocatorRules.Propose(
             new LocatorRuleInput(SaveOrder, "click", null, ["save\u202Eorder"]));
 

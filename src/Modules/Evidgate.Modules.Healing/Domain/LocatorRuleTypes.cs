@@ -23,7 +23,7 @@ internal sealed record LocatorRuleInput(
 
 /// <summary>One proposed replacement.</summary>
 /// <param name="New">The replacement locator.</param>
-/// <param name="UniquenessProven">True only for a single match in the outline taken at the failure.</param>
+/// <param name="UniquenessProven">True only for a role locator with a single match in the outline at the failure.</param>
 /// <param name="Confidence">0 to 1, three decimals; every unproven proposal is below every proven one.</param>
 internal sealed record LocatorProposal(PatchLocator New, bool UniquenessProven, decimal Confidence);
 

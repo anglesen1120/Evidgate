@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Ingestion.Contracts;
 
 namespace Evidgate.Modules.Healing.Domain;
@@ -39,6 +40,13 @@ internal static class LocatorRules
 
     private static readonly string[] FormControls = [.. Fillable, .. Selectable, .. Checkable, "slider"];
 
+    // The only words a rename may add: none of them turns a control into its opposite or widens what it acts on.
+    private static readonly HashSet<string> NeutralWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "a", "an", "this", "your", "my", "our", "now", "page", "button", "link", "field",
+        "này", "ngay", "trang", "nút",
+    };
+
     private static readonly Dictionary<string, string[]> RolesByAction = new(StringComparer.Ordinal)
     {
         ["click"] = Pressable,
@@ -59,7 +67,12 @@ internal static class LocatorRules
     {
         var proposals = new List<LocatorProposal>(3);
         var refusal = FromOutline(input, proposals);
-        var hostileTestId = FromHistory(input, proposals);
+
+        // An earlier test id answers only where the outline could not speak: never past a page that refused the
+        // drift. A failed test id is the exception, as the outline holds no test ids.
+        var hostileTestId = (refusal is null or LocatorRefusal.OutlineUnavailable
+                || (input.Old.Strategy == "testid" && refusal == LocatorRefusal.NoCloseNode))
+            && FromHistory(input, proposals);
         if (proposals.Count > 0)
         {
             // A stable sort: equal confidence keeps the order role, label or text, test id.
@@ -151,8 +164,12 @@ internal static class LocatorRules
             ? new PatchLocator(strategy, role, name, null, Exact: true)
             : new PatchLocator(strategy, null, null, name, Exact: true);
         var score = Math.Round((decimal)similarity, 3);
-        var confidence = atFailure ? Math.Min(score, MaxProvenConfidence) : Math.Round(score * UnprovenWeight, 3);
-        return new LocatorProposal(locator, atFailure, confidence);
+
+        // The outline holds roles and accessible names, which is what a role locator matches. It drops page text and
+        // does not say where a name comes from, so a count over it proves nothing for a text or a label locator.
+        var proven = atFailure && strategy == "role";
+        var confidence = proven ? Math.Min(score, MaxProvenConfidence) : Math.Round(score * UnprovenWeight, 3);
+        return new LocatorProposal(locator, proven, confidence);
     }
 
     private static bool IsPresent(PatchLocator old, IReadOnlyList<OutlineNode> nodes) => old.Strategy switch
@@ -216,14 +233,16 @@ internal static class LocatorRules
     private static bool SameTarget(OutlineNode left, OutlineNode right, bool byRole) =>
         left.Name == right.Name && (!byRole || left.Role == right.Role);
 
-    // Trigrams alone rate "Unsave order" or "Save order 2" close to "Save order": each old word must still start a
-    // word of the new name, at most one word may be new, and no digit or currency sign may be added.
+    // Trigrams alone rate "Unsave order" or "Don't save order" close to "Save order": each old word must still start a
+    // word of the new name, at most one word may be new and only a neutral one, and no digit or currency sign added.
     private static bool KeepsMeaning(string old, string name)
     {
         var before = old.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var after = name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         return after.Length <= before.Length + 1
             && before.All(word => after.Any(next => next.StartsWith(word, StringComparison.OrdinalIgnoreCase)))
+            && after.All(next => NeutralWords.Contains(next)
+                || before.Any(word => next.StartsWith(word, StringComparison.OrdinalIgnoreCase)))
             && !name.Any(c => IsAmount(c) && name.AsSpan().Count(c) > old.AsSpan().Count(c));
     }
 
@@ -279,9 +298,10 @@ internal static class LocatorRules
         while (!rest.IsEmpty)
         {
             // Anything but Done is an unpaired surrogate.
-            if (Rune.DecodeFromUtf16(rest, out _, out var used) != OperationStatus.Done
+            if (Rune.DecodeFromUtf16(rest, out var rune, out var used) != OperationStatus.Done
                 || FailedLocator.IsForbiddenChar(rest[0])
-                || rest[0] is '\u2028' or '\u2029' or '"' or '\\' or '`')
+                || InvisibleCharacters.Classify(rune.Value) != InvisibleKind.None
+                || rest[0] is '"' or '\\' or '`')
             {
                 return true;
             }

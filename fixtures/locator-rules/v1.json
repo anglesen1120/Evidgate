@@ -266,6 +266,91 @@
       "refusal": "NoCloseNode"
     },
     {
+      "name": "added_negation",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save changes"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Don't save changes"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "added_not",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Not save order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "element_removed_with_an_earlier_test_id",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Order"], ["button", "Cancel"]]
+      },
+      "earlier_test_ids": ["save-order"],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "old_locator_still_there_with_an_earlier_test_id",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save order"]]
+      },
+      "earlier_test_ids": ["save-order"],
+      "proposals": [],
+      "refusal": "OldLocatorPresent"
+    },
+    {
+      "name": "outline_cut_with_an_earlier_test_id",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": true,
+        "nodes": [["button", "Save the order"]]
+      },
+      "earlier_test_ids": ["save-order"],
+      "proposals": [],
+      "refusal": "OutlineTruncated"
+    },
+    {
       "name": "opposite_word",
       "old": {
         "strategy": "role",
@@ -522,8 +607,8 @@
         {
           "strategy": "label",
           "value": "Order notes",
-          "proven": true,
-          "confidence": "0.889"
+          "proven": false,
+          "confidence": "0.400"
         }
       ],
       "refusal": null
@@ -545,8 +630,8 @@
         {
           "strategy": "label",
           "value": "Send receipts",
-          "proven": true,
-          "confidence": "0.909"
+          "proven": false,
+          "confidence": "0.409"
         }
       ],
       "refusal": null
@@ -595,8 +680,8 @@
         {
           "strategy": "label",
           "value": "Order notes",
-          "proven": true,
-          "confidence": "0.889"
+          "proven": false,
+          "confidence": "0.400"
         }
       ],
       "refusal": null
@@ -618,8 +703,8 @@
         {
           "strategy": "text",
           "value": "Order history page",
-          "proven": true,
-          "confidence": "0.688"
+          "proven": false,
+          "confidence": "0.310"
         }
       ],
       "refusal": null
