@@ -25,8 +25,8 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
             "evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text, p_cap integer)"];
         (await ResultOfAsync("next_hosted_jobs(uuid,text,integer)")).ShouldBe(["TABLE(org_id uuid, job_id uuid)"]);
 
-        // Six jobs are queued and hosted execution is opened for the calls, so an empty answer cannot pass for a
-        // bounded one; all of it is rolled back.
+        // Six jobs are queued for the calls while hosted execution is open, so an empty answer cannot pass for a
+        // bounded one; the jobs are rolled back.
         var (live, unknown) = await AskWithSixQueuedAsync(platform);
 
         live.ShouldContain(Red.Definers.Attacker.HostedJobId, "the worker's own lease is answered again");
@@ -39,9 +39,9 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
     {
         (await ResultOfAsync("hosted_execution_open()")).ShouldBe(["boolean"]);
 
-        // No test leaves a switch row, and no row means stopped.
+        // The machine seed opens hosted execution; a tenant learns that one platform fact and nothing else.
         var call = new DefinerCall("evidgate_resolve.hosted_execution_open()");
-        (await call.RunAsync(Red, Red.Attacker.Id, commit: false)).ShouldBe(["(f)"]);
+        (await call.RunAsync(Red, Red.Attacker.Id, commit: false)).ShouldBe(["true"]);
     }
 
     [Theory, Attack(AttackClass.DefinerFunctions)]
@@ -121,15 +121,8 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
         seed.Parameters.AddWithValue("job", Red.Definers.Attacker.HostedJobId);
         (await seed.ExecuteNonQueryAsync(token)).ShouldBe(6);
 
-        await using var open = new NpgsqlCommand(
-            """
-            insert into public.hosted_execution_switch (scope, is_open, reason, set_by)
-            select 'platform', true, 'redteam', id from public.platform_operator limit 1;
-            set local role evidgate_app;
-            """,
-            db,
-            transaction);
-        await open.ExecuteNonQueryAsync(token);
+        await using var asApplication = new NpgsqlCommand("set local role evidgate_app", db, transaction);
+        await asApplication.ExecuteNonQueryAsync(token);
 
         return (
             await CandidatesAsync(platform.WorkerId, platform.ClaimKey),
