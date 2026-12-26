@@ -386,13 +386,7 @@ internal sealed class ArtifactCompletionWriter(
     {
         var stagingKey = ArtifactKeyMinter.StagingKey(artifact.OrgId, artifact.Id);
 
-        await outbox.EnqueueAsync(
-            EvidenceTaskTypes.SecretScan,
-            JsonSerializer.Serialize(new { artifact_id = artifact.Id }),
-            AggregateType,
-            artifact.Id,
-            $"evidence:artifact:{artifact.Id:D}:secret_scan",
-            cancellationToken).ConfigureAwait(false);
+        await ArtifactSecretScanQueue.EnqueueAsync(outbox, artifact.Id, cancellationToken).ConfigureAwait(false);
 
         await outbox.EnqueueAsync(
             EvidenceTaskTypes.StagingDelete,

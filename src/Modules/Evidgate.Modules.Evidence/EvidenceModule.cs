@@ -71,6 +71,9 @@ internal static class EvidenceModule
         // The mint core shared by both artifact commands.
         services.TryAddScoped<ArtifactMinter>();
 
+        // The server's writer of healing patches, the one kind no upload route accepts.
+        services.TryAddScoped<IPatchArtifactWriter, PatchArtifactWriter>();
+
         // The S3-compatible presign adapter, bound from EVIDGATE__OBJECT__*.
         services.AddEvidgateObjectStorage();
 
