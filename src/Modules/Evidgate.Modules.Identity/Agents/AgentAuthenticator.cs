@@ -1,6 +1,5 @@
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Endpoints;
-using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Domain;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Tokens;
@@ -18,69 +17,39 @@ internal sealed class AgentAuthenticator(
     AgentTokens tokens,
     ServiceIdentityStore store,
     TimeProvider clock)
-    : ICallerAuthenticator, ICallerRefusalAuthenticator
+    : BearerTokenAuthenticator(accessor)
 {
-    private const string Scheme = "Bearer ";
-
-    private static readonly object VerdictKey = new();
-
     /// <inheritdoc />
-    public async ValueTask<AuthenticatedCaller?> AuthenticateAsync(
-        ICallerRequest request,
-        CancellationToken cancellationToken) =>
-        (await VerdictAsync(request, cancellationToken).ConfigureAwait(false))?.Caller;
-
-    /// <inheritdoc />
-    public async ValueTask<Error?> RefuseAsync(ICallerRequest request, CancellationToken cancellationToken) =>
-        (await VerdictAsync(request, cancellationToken).ConfigureAwait(false))?.Refusal;
-
-    private async ValueTask<Verdict?> VerdictAsync(ICallerRequest request, CancellationToken cancellationToken)
+    protected override async ValueTask<BearerVerdict?> JudgeAsync(
+        string token, Endpoint? endpoint, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var header = request.Header("Authorization");
-        if (header is null
-            || !header.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase)
-            || accessor.HttpContext is not { } http)
+        if (await tokens.ValidateAsync(token).ConfigureAwait(false) is not { } claims)
         {
             return null;
         }
 
-        if (http.Items.TryGetValue(VerdictKey, out var memo))
-        {
-            return (Verdict?)memo;
-        }
-
-        var token = header[Scheme.Length..].Trim();
-        var claims = ApiTokenFormat.IsApiToken(token)
-            ? null
-            : await tokens.ValidateAsync(token).ConfigureAwait(false);
-        var open = http.GetEndpoint()?.Metadata.GetMetadata<AgentRouteMetadata>() is not null;
-        var verdict = claims is null ? null : await JudgeAsync(claims, open, cancellationToken).ConfigureAwait(false);
-        http.Items[VerdictKey] = verdict;
-
-        return verdict;
+        var open = endpoint?.Metadata.GetMetadata<AgentRouteMetadata>() is not null;
+        return await JudgeAsync(claims, open, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask<Verdict> JudgeAsync(AgentClaims claims, bool routeOpen, CancellationToken cancellationToken)
+    private async ValueTask<BearerVerdict> JudgeAsync(
+        AgentClaims claims, bool routeOpen, CancellationToken cancellationToken)
     {
         var row = await store.ReadAsync(claims.OrgId, claims.IdentityId, cancellationToken).ConfigureAwait(false);
         if (row is null || !row.OrgActive || row.PoolId != claims.PoolId)
         {
-            return new Verdict(null, AgentErrors.Refused);
+            return new BearerVerdict(null, AgentErrors.Refused);
         }
 
         return ServiceIdentityStatus.AuthState(row.RevokedAt, row.RotationEndsAt, row.ExpiresAt, clock.GetUtcNow()) switch
         {
-            ServiceIdentityStatus.Revoked => new Verdict(null, AgentErrors.Revoked),
-            ServiceIdentityStatus.Expired => new Verdict(null, AgentErrors.Expired),
-            _ => new Verdict(
+            ServiceIdentityStatus.Revoked => new BearerVerdict(null, AgentErrors.Revoked),
+            ServiceIdentityStatus.Expired => new BearerVerdict(null, AgentErrors.Expired),
+            _ => new BearerVerdict(
                 new AuthenticatedCaller(
                     RequestPrincipal.Agent(claims.IdentityId, claims.PoolId, claims.Permissions),
                     claims.OrgId),
                 routeOpen ? null : AgentErrors.NoRoute),
         };
     }
-
-    private sealed record Verdict(AuthenticatedCaller? Caller, Error? Refusal);
 }

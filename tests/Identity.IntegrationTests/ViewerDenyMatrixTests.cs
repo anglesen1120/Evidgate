@@ -76,6 +76,8 @@ public sealed class ViewerDenyMatrixTests(DatabaseFixture fixture) : CatalogueTe
                 "x-permission is 'none' (pre-tenant credential exchange, 02.4.1)",
             [("POST", "/v1/agents/token")] =
                 "x-permission is 'none' (pre-tenant agent credential exchange: the signed assertion is the credential)",
+            [("POST", "/v1/hosted-workers/token")] =
+                "x-permission is 'none' (hosted worker credential exchange: the signed assertion is the credential)",
             [("POST", "/v1/orgs")] =
                 "x-permission is 'authenticated' (the org creator is any authenticated caller, 02.1.1 §5)",
             [("POST", "/v1/webhooks/email-provider")] =

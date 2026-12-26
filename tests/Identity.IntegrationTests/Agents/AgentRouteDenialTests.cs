@@ -30,6 +30,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         [("GET", "/v1/auth/sessions")] = "pre-tenant session read",
         [("GET", "/v1/shared-report")] = "anonymous report share: the share token is the credential",
         [("POST", "/v1/agents/token")] = "the pre-tenant agent exchange itself",
+        [("POST", "/v1/hosted-workers/token")] = "the hosted worker exchange: it takes no bearer credential",
         [("POST", "/v1/auth/invite-token")] = "pre-tenant invite token",
         [("POST", "/v1/auth/link/confirm")] = "pre-tenant link confirm",
         [("POST", "/v1/auth/link/{provider}")] = "pre-tenant link start",

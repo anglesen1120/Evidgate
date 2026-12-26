@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Identity.Agents;
@@ -12,6 +13,7 @@ using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.DevLogin;
+using Evidgate.Modules.Identity.Hosted;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
 using Evidgate.Modules.Identity.Invites;
 using Evidgate.Modules.Identity.Login;
@@ -143,6 +145,7 @@ internal static class IdentityModule
         services.AddCiAuthentication(configuration);
         services.AddApiTokens(configuration);
         services.AddAgentIdentities();
+        services.AddHostedWorkerIdentity();
         services.AddInviteMinting(configuration);
         services.AddMagicLink(configuration);
 
@@ -303,6 +306,22 @@ internal static class IdentityModule
 
         services.AddTaskHandler<AgentTokenIssuePurgePayload, AgentTokenIssuePurgeTaskHandler>();
         services.AddTaskSchedule(AgentTokenIssueSweeps.Purge);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Evidgate's hosted worker: its assertion exchange, its two tokens and their authenticators. The Worker host
+    /// gets the job token issuer too, so handlers that inject it resolve in every host.
+    /// </summary>
+    private static IServiceCollection AddHostedWorkerIdentity(this IServiceCollection services)
+    {
+        services.TryAddSingleton<HostedTokens>();
+        services.TryAddSingleton<IHostedJobTokenIssuer>(static provider => provider.GetRequiredService<HostedTokens>());
+        services.TryAddSingleton<HostedWorkerStore>();
+        services.TryAddSingleton<HostedWorkerTokenExchange>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, HostedWorkerAuthenticator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, HostedJobAuthenticator>());
 
         return services;
     }

@@ -92,6 +92,7 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
                 "x-permission is 'none' (an org admin ends every live session of one member; the membership:write it needs is checked inside the definer against the org the header names, so no catalogue permission reaches a service token)",
             [("POST", "/v1/ci/token")] = "x-permission is 'none' (the pre-tenant credential exchange itself, 02.4.1)",
             [("POST", "/v1/agents/token")] = "x-permission is 'none' (the pre-tenant agent credential exchange itself)",
+            [("POST", "/v1/hosted-workers/token")] = "x-permission is 'none' (the hosted worker credential exchange itself)",
             [("POST", "/v1/webhooks/email-provider")] = "x-permission is 'none' (anonymous provider callback, signed; no session or tenant)",
         };
 
