@@ -86,6 +86,8 @@ public sealed class AnthropicRequestBodyTests
     [InlineData("authoring-generation-test-cases.v1.json")]
     [InlineData("authoring-generation-checklist-translation.v1.json")]
     [InlineData("authoring-generation-test-cases-translation.v1.json")]
+    [InlineData("authoring-generation-release-summary.v1.json")]
+    [InlineData("authoring-generation-failure-triage.v1.json")]
     public void Every_Generation_Schema_Is_Sent_As_The_Output_Format(string file)
     {
         var schema = File.ReadAllText(Path.Combine(RepositoryPaths.RepoRoot, "contracts", "schemas", file));
