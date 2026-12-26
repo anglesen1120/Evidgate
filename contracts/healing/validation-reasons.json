@@ -1,5 +1,5 @@
 {
-  "reason_spec_version": 1,
+  "reason_spec_version": 2,
   "rules": [
     { "rule_id": "input_size", "reason_code": "patch_too_large", "input": "any" },
     { "rule_id": "input_syntax", "reason_code": "input_invalid", "input": "any" },
@@ -37,6 +37,34 @@
       "rule_id": "assertion_weakened",
       "reason_code": "assertion_weakened",
       "input": "baseline_pair"
+    },
+    { "rule_id": "patch_empty", "reason_code": "patch_empty", "input": "verdict" },
+    {
+      "rule_id": "base_content_mismatch",
+      "reason_code": "base_content_mismatch",
+      "input": "patch"
+    },
+    { "rule_id": "step_not_found", "reason_code": "step_not_found", "input": "patch" },
+    { "rule_id": "step_without_locator", "reason_code": "step_without_locator", "input": "patch" },
+    { "rule_id": "old_locator_mismatch", "reason_code": "old_locator_mismatch", "input": "patch" },
+    {
+      "rule_id": "old_locator_ambiguous",
+      "reason_code": "old_locator_ambiguous",
+      "input": "patch"
+    },
+    { "rule_id": "patch_scope", "reason_code": "patch_scope_exceeded", "input": "verdict" },
+    { "rule_id": "testid_change", "reason_code": "testid_change", "input": "verdict" },
+    { "rule_id": "build_config_change", "reason_code": "build_config_change", "input": "verdict" },
+    { "rule_id": "policy_change", "reason_code": "policy_change", "input": "verdict" },
+    { "rule_id": "data_change", "reason_code": "data_change", "input": "verdict" },
+    {
+      "rule_id": "business_region_changed",
+      "reason_code": "business_region_changed",
+      "input": "verdict"
     }
-  ]
+  ],
+  "name_rule": {
+    "description": "business_region_changed. A replacement of a locator that names an element (a role name, a label or a text) must keep that name: every old word stays as a word of the new name (with at most a short ending or an end mark), at most one word is added and only a neutral one, and no digit or currency sign is added. A replacement that names nothing (test id or CSS) is refused unless it is a test id the caller passed as known earlier. The text cannot show which part of the page an element is in; that check needs the page.",
+    "neutral_words": ["the", "a", "an", "this", "your", "my", "our", "now", "này", "ngay"]
+  }
 }
