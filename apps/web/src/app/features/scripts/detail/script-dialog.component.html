@@ -180,6 +180,7 @@
         [projectId]="projectId()"
       />
       <app-script-steps [steps]="script.steps" [lintState]="script.lint_state" />
+      <app-script-files [projectId]="projectId()" [scriptId]="script.script_id" />
       <app-script-source
         [status]="store.sourceStatus()"
         [source]="store.source()"

@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { ArtifactDataService } from '../../../core/data/artifact-data.service';
 import { GeneratedScriptsDataService } from '../../../core/data/generated-scripts-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
@@ -106,6 +107,7 @@ describe('ScriptSourceComponent', () => {
         provideZonelessChangeDetection(),
         provideRouter([]),
         { provide: GeneratedScriptsDataService, useValue: data },
+        { provide: ArtifactDataService, useValue: { getDownloadUrl: data.downloadUrl } },
         {
           provide: SessionStore,
           useValue: {

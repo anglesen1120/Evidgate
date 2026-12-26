@@ -1,0 +1,181 @@
+<h3 class="m-0 text-base font-semibold">{{ copy.heading }}</h3>
+<p class="m-0 max-w-prose text-sm text-muted-foreground">{{ copy.help }}</p>
+<app-live-status [text]="announcement()" />
+
+@if (store.listError(); as failure) {
+  @if (failure.kind === 'forbidden') {
+    <app-forbidden-pattern [headingLevel]="4" />
+  } @else {
+    <app-error-pattern
+      [bare]="true"
+      [headingLevel]="4"
+      [error]="failure"
+      [retryDisabled]="!store.listReady()"
+      (retry)="store.reload()"
+    />
+  }
+} @else if (store.pages(); as pages) {
+  @if (pages.length === 0) {
+    <app-empty-pattern
+      [bare]="true"
+      [headingLevel]="4"
+      [title]="copy.empty"
+      [description]="copy.emptyText"
+    />
+  } @else {
+    <ol class="m-0 grid min-w-0 list-none gap-(--eg-space-4) p-0">
+      @for (page of pages; track page.key) {
+        <li class="grid min-w-0 gap-(--eg-space-2)" data-script-page>
+          <h4 class="m-0 text-sm font-semibold break-words">{{ stepsLabel(page.stepNos) }}</h4>
+          <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-2) p-0">
+            @for (file of page.files; track file.artifact_id) {
+              <li
+                class="grid min-w-0 gap-(--eg-space-2) rounded-md border border-border p-(--eg-space-3)"
+                data-script-file
+                [attr.data-access]="accessOf(file)"
+              >
+                <p class="m-0 text-sm">
+                  <span class="font-medium">{{ kindLabel(file) }}</span>
+                  @if (size(file); as bytes) {
+                    <span class="text-muted-foreground"> · {{ bytes }}</span>
+                  }
+                </p>
+                @switch (accessOf(file)) {
+                  @case ('open') {
+                    <div class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
+                      <button
+                        hlmBtn
+                        [variant]="'outline'"
+                        [size]="'sm'"
+                        type="button"
+                        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                        data-file-show
+                        [attr.aria-expanded]="!!row(file)?.shown"
+                        [attr.aria-disabled]="row(file)?.busy || !store.actionsReady()"
+                        [attr.aria-busy]="!!row(file)?.busy && row(file)?.action === 'show'"
+                        [attr.aria-label]="actionName(showLabel(file), file, page)"
+                        (click)="toggle(file)"
+                      >
+                        {{ showLabel(file) }}
+                      </button>
+                      <button
+                        hlmBtn
+                        [variant]="'outline'"
+                        [size]="'sm'"
+                        type="button"
+                        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                        data-file-download
+                        [attr.aria-disabled]="row(file)?.busy || !store.actionsReady()"
+                        [attr.aria-busy]="!!row(file)?.busy && row(file)?.action === 'download'"
+                        [attr.aria-label]="actionName(downloadLabel(file), file, page)"
+                        (click)="store.press(file, 'download')"
+                      >
+                        {{ downloadLabel(file) }}
+                      </button>
+                    </div>
+                    @if (row(file); as state) {
+                      @if (state.error; as failure) {
+                        <app-error-pattern
+                          data-file-error
+                          [compact]="true"
+                          [headingLevel]="5"
+                          [error]="failure"
+                          [retryDisabled]="!store.actionsReady()"
+                          (retry)="store.retry(file)"
+                        />
+                      }
+                      @if (state.problem === 'download-failed') {
+                        <app-inline-feedback
+                          [attr.data-file-problem]="'download-failed'"
+                          [tone]="'warning'"
+                          [announcement]="'polite'"
+                          [title]="runCopy.downloadFailed"
+                        />
+                      } @else if (state.problem) {
+                        <app-inline-feedback
+                          [attr.data-file-problem]="state.problem"
+                          [tone]="'warning'"
+                          [announcement]="'polite'"
+                          [title]="problems[state.problem].title"
+                          [description]="problems[state.problem].description"
+                        />
+                      }
+                      @if (state.shown; as shown) {
+                        @if (shown.kind === 'outline') {
+                          @if (shown.truncated) {
+                            <app-inline-feedback
+                              data-outline-truncated
+                              [tone]="'info'"
+                              [announcement]="'off'"
+                              [title]="copy.truncated"
+                            />
+                          }
+                          @if (shown.text) {
+                            <pre
+                              class="m-0 max-h-[50dvh] min-w-0 overflow-auto rounded-md border border-border bg-muted p-(--eg-space-4) text-xs"
+                              role="region"
+                              tabindex="0"
+                              data-outline
+                              [attr.aria-label]="outlineRegionLabel(stepsLabel(page.stepNos))"
+                            ><code dir="ltr">{{ shown.text }}</code></pre>
+                          } @else {
+                            <p class="m-0 text-sm text-muted-foreground" data-outline-empty>
+                              {{ copy.noElements }}
+                            </p>
+                          }
+                        } @else {
+                          <div
+                            class="max-h-[50dvh] w-fit max-w-full min-w-0 overflow-auto rounded-md border border-border"
+                            role="region"
+                            tabindex="0"
+                            [attr.aria-label]="screenshotAlt(stepsLabel(page.stepNos))"
+                          >
+                            <img
+                              class="block h-auto max-w-full"
+                              data-screenshot
+                              [src]="shown.src"
+                              [alt]="screenshotAlt(stepsLabel(page.stepNos))"
+                              (error)="store.broken(file.artifact_id)"
+                            />
+                          </div>
+                        }
+                      }
+                    }
+                  }
+                  @case ('unchecked') {
+                    <p class="m-0 text-sm text-muted-foreground" data-file-withheld>
+                      {{ copy.unchecked }}
+                    </p>
+                    <div>
+                      <button
+                        hlmBtn
+                        [variant]="'outline'"
+                        [size]="'sm'"
+                        type="button"
+                        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                        data-file-check-again
+                        [attr.aria-busy]="store.loading()"
+                        [attr.aria-disabled]="store.loading() || !store.listReady()"
+                        [attr.aria-label]="actionName(copy.checkAgain, file, page)"
+                        (click)="store.reload()"
+                      >
+                        {{ copy.checkAgain }}
+                      </button>
+                    </div>
+                  }
+                  @default {
+                    <p class="m-0 text-sm text-muted-foreground" data-file-withheld>
+                      {{ withheldReason(file) }}
+                    </p>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ol>
+  }
+} @else {
+  <app-loading-pattern [busy]="true" [label]="copy.loading" />
+}

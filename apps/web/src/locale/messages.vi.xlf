@@ -33414,6 +33414,31 @@
       <trans-unit id="shared.run-files.blocked" datatype="html"><source>The browser blocked the new tab.</source><target>Trình duyệt đã chặn thẻ mới.</target></trans-unit>
       <trans-unit id="shared.run-files.blocked-hint" datatype="html"><source>Allow pop-ups for this site and try again.</source><target>Hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.</target></trans-unit>
       <trans-unit id="shared.run-files.unresolved" datatype="html"><source>The request did not complete. Try again.</source><target>Yêu cầu chưa hoàn tất. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="scripts.files.heading" datatype="html"><source>What the generator saw</source><target>Những gì trình sinh mã đã thấy</target></trans-unit>
+      <trans-unit id="scripts.files.help" datatype="html"><source>The outline of each page where steps were bound, and a screenshot where one was taken. The words in them come from the tested application and are shown as plain text. Each file you open is recorded in the audit log.</source><target>Cấu trúc của từng trang có bước đã gắn phần tử, kèm ảnh chụp màn hình nếu đã chụp. Chữ trong đó đến từ ứng dụng được kiểm thử và chỉ hiển thị dưới dạng văn bản thuần. Mỗi tệp bạn mở đều được ghi vào nhật ký kiểm toán.</target></trans-unit>
+      <trans-unit id="scripts.files.loading" datatype="html"><source>Loading the page files</source><target>Đang tải các tệp của trang</target></trans-unit>
+      <trans-unit id="scripts.files.empty" datatype="html"><source>No page files for this script</source><target>Kịch bản này không có tệp trang nào</target></trans-unit>
+      <trans-unit id="scripts.files.empty-text" datatype="html"><source>No page outline or screenshot was stored while this script was generated.</source><target>Không có cấu trúc trang hay ảnh chụp màn hình nào được lưu khi kịch bản này được sinh ra.</target></trans-unit>
+      <trans-unit id="scripts.files.show-outline" datatype="html"><source>Show outline</source><target>Hiện cấu trúc trang</target></trans-unit>
+      <trans-unit id="scripts.files.hide-outline" datatype="html"><source>Hide outline</source><target>Ẩn cấu trúc trang</target></trans-unit>
+      <trans-unit id="scripts.files.show-screenshot" datatype="html"><source>Show screenshot</source><target>Hiện ảnh chụp</target></trans-unit>
+      <trans-unit id="scripts.files.hide-screenshot" datatype="html"><source>Hide screenshot</source><target>Ẩn ảnh chụp</target></trans-unit>
+      <trans-unit id="scripts.files.shown" datatype="html"><source>The file is shown below its buttons.</source><target>Tệp được hiển thị bên dưới các nút của nó.</target></trans-unit>
+      <trans-unit id="scripts.files.unchecked" datatype="html"><source>Waiting for the secret scan. It can be opened once the scan passes.</source><target>Đang chờ quét bí mật. Chỉ mở được sau khi tệp qua được bước quét.</target></trans-unit>
+      <trans-unit id="scripts.files.check-again" datatype="html"><source>Check again</source><target>Kiểm tra lại</target></trans-unit>
+      <trans-unit id="scripts.files.deleted" datatype="html"><source>Removed under the retention policy. Its content is no longer stored.</source><target>Đã bị xóa theo chính sách lưu giữ. Nội dung không còn được lưu.</target></trans-unit>
+      <trans-unit id="scripts.files.truncated" datatype="html"><source>This outline was cut short: the page has more than was stored.</source><target>Cấu trúc này đã bị cắt bớt: trang có nhiều nội dung hơn phần được lưu.</target></trans-unit>
+      <trans-unit id="scripts.files.no-elements" datatype="html"><source>The outline lists no elements.</source><target>Cấu trúc này không liệt kê phần tử nào.</target></trans-unit>
+      <trans-unit id="scripts.files.unreadable" datatype="html"><source>This file could not be shown here</source><target>Không thể hiển thị tệp này tại đây</target></trans-unit>
+      <trans-unit id="scripts.files.unreadable-text" datatype="html"><source>The browser could not read it from storage. Try again, or download it.</source><target>Trình duyệt không đọc được tệp từ kho lưu trữ. Hãy thử lại hoặc tải tệp xuống.</target></trans-unit>
+      <trans-unit id="scripts.files.too-large" datatype="html"><source>Too large to show here</source><target>Tệp quá lớn để hiển thị tại đây</target></trans-unit>
+      <trans-unit id="scripts.files.too-large-text" datatype="html"><source>Download the file to open it.</source><target>Hãy tải tệp xuống để mở.</target></trans-unit>
+      <trans-unit id="scripts.files.invalid" datatype="html"><source>This file cannot be shown</source><target>Không thể hiển thị tệp này</target></trans-unit>
+      <trans-unit id="scripts.files.invalid-text" datatype="html"><source>Its content is not what this screen can read. You can still download it.</source><target>Nội dung tệp không đúng định dạng mà màn hình này đọc được. Bạn vẫn có thể tải xuống.</target></trans-unit>
+      <trans-unit id="scripts.files.step" datatype="html"><source>Step <x id="steps" equiv-text="steps"/></source><target>Bước <x id="steps" equiv-text="steps"/></target></trans-unit>
+      <trans-unit id="scripts.files.steps" datatype="html"><source>Steps <x id="steps" equiv-text="steps"/></source><target>Các bước <x id="steps" equiv-text="steps"/></target></trans-unit>
+      <trans-unit id="scripts.files.outline-label" datatype="html"><source>Page outline, <x id="steps" equiv-text="steps"/></source><target>Cấu trúc trang, <x id="steps" equiv-text="steps"/></target></trans-unit>
+      <trans-unit id="scripts.files.screenshot-alt" datatype="html"><source>Screenshot of the page, <x id="steps" equiv-text="steps"/></source><target>Ảnh chụp màn hình của trang, <x id="steps" equiv-text="steps"/></target></trans-unit>
     </body>
   </file>
 </xliff>
