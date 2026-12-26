@@ -2,6 +2,7 @@
 // the parse runner and the logger.
 using System.Globalization;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -187,6 +188,7 @@ public sealed partial class EvidenceParseTaskTests
             world.Host.Services.GetRequiredService<ITenantDbContextFactory<EvidenceDbContext>>(),
             world.Host.Services.GetRequiredService<IObjectStorage>(),
             runner,
+            world.Host.Services.GetRequiredService<IOutboxWriter>(),
             limits ?? world.Host.Services.GetRequiredService<IOptions<IngestionLimits>>(),
             logger ?? NullLogger<ParseArtifactTaskHandler>.Instance);
 

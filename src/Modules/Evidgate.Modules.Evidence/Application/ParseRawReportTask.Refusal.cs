@@ -70,7 +70,7 @@ internal sealed partial class ParseRawReportHandler
                 cancellationToken)
             .ConfigureAwait(false))
         {
-            await EnqueueRefusalTriggerAsync(payload, rawReportId, cancellationToken).ConfigureAwait(false);
+            await EnqueueVerdictTriggerAsync(payload, rawReportId, cancellationToken).ConfigureAwait(false);
         }
 
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -109,29 +109,29 @@ internal sealed partial class ParseRawReportHandler
     }
 
     /// <summary>
-    /// The one reconcile trigger of a refusal: the same run and the same synthetic producer the mapped path's slot
-    /// names, so the reconciler compares what the run really stored. Its key names the row this trigger accompanies
-    /// (<see cref="RunReconcileContract.BatchIdempotencyKey"/>): one artifact may hold several refusals, each committed
-    /// with its own trigger, while a replay writes no row and so no trigger.
+    /// The one reconcile trigger of a verdict that stored no event: the same run and the same synthetic producer the
+    /// mapped path's slot names. It carries the late mark, so a run the deadline closed while this report was unread gets
+    /// a new revision; a run without a verdict ignores the mark. Its key names what the trigger accompanies: one artifact
+    /// may hold several refusals, each with its own trigger, and a redelivery finds its key taken and adds nothing.
     /// </summary>
-    /// <param name="payload">The run and artifact the refusal names.</param>
-    /// <param name="rawReportId">The refusal row this trigger accompanies, and the row id its key names.</param>
+    /// <param name="payload">The run and artifact the verdict names.</param>
+    /// <param name="keyId">The refusal row's id, or the artifact's for a report that mapped nothing.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    private async Task EnqueueRefusalTriggerAsync(
+    private async Task EnqueueVerdictTriggerAsync(
         ParseRawReportPayload payload,
-        Guid rawReportId,
+        Guid keyId,
         CancellationToken cancellationToken)
     {
         // The same synthetic producer the mapped path's slot names (see WriteMappedAsync), so the reconciler compares
         // one report by one identity whether it mapped or refused.
         var producerId = RawReportProducer.IdFor(payload.ArtifactId);
 
-        await outbox.EnqueueAsync(
+        await outbox.TryEnqueueAsync(
                 RunReconcileContract.OutboxTaskType,
-                RunReconcileContract.PayloadJson(payload.RunId, producerId, declaredLastSequence: 0, declaredCount: 0),
+                RunReconcileContract.LatePayloadJson(payload.RunId, producerId),
                 RunReconcileContract.AggregateType,
                 payload.RunId,
-                RunReconcileContract.BatchIdempotencyKey(payload.RunId, producerId, rawReportId),
+                RunReconcileContract.BatchIdempotencyKey(payload.RunId, producerId, keyId),
                 cancellationToken)
             .ConfigureAwait(false);
     }

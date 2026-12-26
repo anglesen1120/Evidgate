@@ -15,9 +15,9 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 /// the <c>artifact_parse</c> task handler, is registered here for the same reason: a handler is resolvable where its
 /// runner is, so the Api can neither resolve the runner nor claim the task.
 /// <para>
-/// <c>EVIDGATE__PARSE__OUTOFPROCESS</c> decides registration, not a runtime branch: with the flag off neither the
-/// runner nor the handler is registered and the in-process <c>IParsing</c> path is the only one — the rollback
-/// 06.3.6 §11 names. The options are bound in both hosts (<c>EvidenceModule</c>, because <c>complete</c> reads the
+/// <c>EVIDGATE__PARSE__OUTOFPROCESS</c> (on by default) decides registration, not a runtime branch: with the flag off
+/// neither the runner nor the handler is registered, a start line says reports will not be read, and the in-process
+/// <c>IParsing</c> path is the only one — the rollback. The options are bound in both hosts (<c>EvidenceModule</c>, because <c>complete</c> reads the
 /// switch to schedule the task) so the flag-off composition still exposes the documented defaults (<c>ChildPath</c>,
 /// <c>CpuSeconds</c>, …) and the flag-on runner resolves them from configuration. Their data annotations are
 /// validated on start by <c>AddParseRunner</c> itself, so a zero or out-of-range queue setting refuses the boot.
@@ -33,8 +33,9 @@ internal static class ParseRunnerServiceCollectionExtensions
         ReprocessReportPayload.TaskType,
     ];
     /// <summary>
-    /// Registers the runner options and, with the flag on, the one out-of-process implementation together with the one
-    /// consumer of it — the <c>artifact_parse</c> task handler (06.3.6-T1.4).
+    /// Registers the runner options and, with the flag on, the one out-of-process implementation, its start check and
+    /// its consumers; with the flag off, only the start line that says reports will not be read. Call it before the
+    /// task queue's hosted services and the health probe are registered, so the check runs first.
     /// </summary>
     /// <param name="services">The Worker's service collection.</param>
     /// <param name="configuration">
@@ -56,11 +57,11 @@ internal static class ParseRunnerServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        if (configuration.GetValue(
-            $"{ParseRunnerOptions.SectionName}:{nameof(ParseRunnerOptions.OutOfProcess)}",
-            defaultValue: false))
+        if (configuration.GetValue(ParseRunnerOptions.OutOfProcessKey, defaultValue: true))
         {
             services.TryAddSingleton<IParseRunner, ChildProcessParseRunner>();
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddHostedService<ParseChildStartCheck>();
 
             // 06.3.6-T1.4: the handler travels with the runner, not with the module. A task handler is registered by
             // its own type and the consumer claims exactly the types it holds, so the Api — which composes the module
@@ -77,6 +78,10 @@ internal static class ParseRunnerServiceCollectionExtensions
             services.AddTransactionlessTaskHandler<ReprocessReportPayload, ReprocessReportHandler>();
 
             AddParseQueue(services);
+        }
+        else
+        {
+            services.AddHostedService<ParseReadingDisabledNotice>();
         }
 
         return services;

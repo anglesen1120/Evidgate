@@ -8,7 +8,7 @@ namespace Evidgate.Modules.Evidence.Contracts;
 /// <c>attempt_id</c> resolution it performed.
 /// It makes no network call and writes no outbox row.
 /// <para>
-/// Reading is one statement and writing is at most one statement, whatever the number of artifacts or requirements: the
+/// Reading is two statements (the ready artifacts, then the run's reports) and writing is at most one, whatever the number of artifacts or requirements: the
 /// <c>ready</c> artifacts of the run are left-joined to <c>case_attempt</c> by <c>(execution_key, attempt_no)</c>, and the
 /// pairs that resolved for the first time are persisted by one idempotent <c>UPDATE … WHERE attempt_id IS NULL</c>. A raw
 /// report counts only once its parse verdict exists: an unfinished <c>artifact_parse</c> task row or an undispatched
@@ -60,6 +60,12 @@ public interface IEvidenceFreeze
     /// freeze — the caller must roll back and retry.
     /// </exception>
     Task<FreezeResult> FreezeAsync(FreezeRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// True while a raw report of the run is still being parsed: a verdict taken now would not have read it, so the
+    /// caller waits unless its collection deadline forces the decision.
+    /// </summary>
+    Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken);
 }
 
 /// <summary>What the caller asks to freeze.</summary>
@@ -163,11 +169,14 @@ public enum MissingSource
 
     /// <summary>A caller-required artifact with no <c>ready</c> artifact bound to a recorded attempt; code is the requirement's own.</summary>
     Requirement = 1,
+
+    /// <summary>An uploaded report whose results were not read; code <see cref="FreezeCodes.ArtifactMissing"/>.</summary>
+    Report = 2,
 }
 
 /// <summary>One entry of <see cref="FreezeResult.Missing"/>, 05 maps <see cref="Code"/> straight into <c>evidence_revision.missing[]</c>.</summary>
 /// <param name="Code">The code: <see cref="FreezeCodes.ArtifactMissing"/> for an orphan, the requirement's <see cref="RequiredArtifactSpec.ReasonCode"/> otherwise.</param>
-/// <param name="Source">Whether an orphan or an unmet requirement produced the entry.</param>
+/// <param name="Source">Whether an orphan, an unmet requirement or an unread report produced the entry.</param>
 /// <param name="ExecutionKey">The execution the gap belongs to.</param>
 /// <param name="Kind">The artifact kind concerned.</param>
 /// <param name="AttemptNo">The attempt number concerned; null only for a requirement that accepts any attempt.</param>

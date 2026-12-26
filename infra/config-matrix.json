@@ -3346,7 +3346,7 @@
         "staging": "default",
         "prod": "default"
       },
-      "note": "registers the out-of-process parse runner (IParseRunner over the Evidgate.Parser child) in place of nothing at all: with it off no IParseRunner exists and the in-process IParsing path is the only one, which is the 06.3.6 §11 rollback. With it on, `complete` also writes the artifact_parse row of a raw_report and its raw_report_parse row, and the Worker registers both handlers. Option default false, because no call site resolves the runner before the stage that wires it in; §11 roll-out turns it on in staging and, at M2 exit, in prod."
+      "note": "uploaded reports are read by the Evidgate.Parser child. Option default true in every environment: `complete` writes the artifact_parse row of a raw_report and its raw_report_parse row, and the Worker registers the handlers and the parse queue. A Worker then runs one start check through the child (three attempts) and, when the child is missing or cannot start, exits with code 4 and the line `Parse child check failed: <reason> (child path: <path>)`; it never reads a report in its own process. false is the rollback: set it on the Api and the Worker, no parse row is written, no check runs, and the Worker logs `Uploaded reports are stored and will not be read: EVIDGATE__PARSE__OUTOFPROCESS is false, so this Worker runs no parse child.` Operator steps: docs/runbooks/parse-queue.md."
     },
     {
       "key": "EVIDGATE__PARSE__CHILDPATH",
@@ -3366,7 +3366,7 @@
         "staging": "default",
         "prod": "default"
       },
-      "note": "the parse child's assembly, relative to the host's base directory (option default parser/Evidgate.Parser.dll): the worker image publishes the child to /app/parser/ and the runner starts it as `dotnet <absolute path>` (06.3.6 §7). An absolute value is used as it stands; no environment sets it, because the image layout is the contract."
+      "note": "the parse child's assembly, relative to the host's base directory (option default parser/Evidgate.Parser.dll): the worker image publishes the child to /app/parser/, a local build of the Worker copies it to parser/ in its output, and the runner starts it as `dotnet <absolute path>` (06.3.6 §7). An absolute value is used as it stands; no environment sets it. A path with no file there makes the Worker exit with code 4 at start."
     },
     {
       "key": "EVIDGATE__PARSE__CPUSECONDS",

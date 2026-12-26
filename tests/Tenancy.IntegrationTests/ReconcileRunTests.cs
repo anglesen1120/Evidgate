@@ -127,7 +127,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
                 services.AddScoped<IRunReconciler>(provider => new CountingRunReconciler(
                     new RunReconciler(
                         provider.GetRequiredService<ITenantDb>(),
-                        provider.GetRequiredService<ITenantScopeAccessor>()),
+                        provider.GetRequiredService<ITenantScopeAccessor>(),
+                        provider.GetRequiredService<IEvidenceFreeze>()),
                     provider.GetRequiredService<ReconcileCallCounter>()));
                 configure?.Invoke(services);
             });
@@ -542,6 +543,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
     {
         public Task<FreezeResult> FreezeAsync(FreezeRequest request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("a stored attempt_id disagrees with the pair it resolves to");
+
+        public Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     /// <summary>
@@ -557,6 +560,9 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
 
             return await inner.FreezeAsync(request, cancellationToken).ConfigureAwait(false);
         }
+
+        public Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken) =>
+            inner.AwaitsReportAsync(runId, cancellationToken);
     }
 
     /// <summary>How often the freeze ran, and how many requirements the last call carried.</summary>
@@ -1447,7 +1453,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         var moduleStatements = statements
             .Where(statement => statement.Contains("public.", StringComparison.Ordinal))
             .ToList();
-        moduleStatements.Count.ShouldBeLessThanOrEqualTo(4, string.Join(Environment.NewLine, statements));
+        // One of them asks whether a report of the run is still being read.
+        moduleStatements.Count.ShouldBeLessThanOrEqualTo(5, string.Join(Environment.NewLine, statements));
 
         // One aggregate for the whole run: three events must not become three statements.
         statements.Count(statement => statement.Contains("public.event", StringComparison.Ordinal))
@@ -2210,7 +2217,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         var moduleStatements = statements
             .Where(statement => statement.Contains("public.", StringComparison.Ordinal))
             .ToList();
-        moduleStatements.Count.ShouldBeLessThanOrEqualTo(16, string.Join(Environment.NewLine, statements));
+        // Two of them read the run's reports: the wait for an open parse and the freeze's unread ones.
+        moduleStatements.Count.ShouldBeLessThanOrEqualTo(18, string.Join(Environment.NewLine, statements));
 
         statements.Count(statement => statement.Contains("insert into public.evidence_revision", StringComparison.Ordinal))
             .ShouldBe(1, string.Join(Environment.NewLine, statements));
@@ -2350,6 +2358,16 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
     private sealed class RefusingOutboxWriter(IOutboxWriter inner, string refusedTaskType, int allowed) : IOutboxWriter
     {
         private int _written;
+
+        public Task<bool> TryEnqueueAsync(
+            string taskType,
+            string payloadJson,
+            string aggregateType,
+            Guid aggregateId,
+            string idempotencyKey,
+            CancellationToken cancellationToken = default) =>
+            inner.TryEnqueueAsync(
+                taskType, payloadJson, aggregateType, aggregateId, idempotencyKey, cancellationToken);
 
         public Task<Guid> EnqueueAsync(
             string taskType,

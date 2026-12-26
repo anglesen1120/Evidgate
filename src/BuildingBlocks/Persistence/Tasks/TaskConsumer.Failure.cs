@@ -19,7 +19,9 @@ public sealed partial class TaskConsumer
 
         try
         {
-            if (claim.Attempts >= claim.MaxAttempts)
+            var cap = failure is TaskRetryException { AttemptCap: { } own } ? Math.Min(own, claim.MaxAttempts) : claim.MaxAttempts;
+
+            if (claim.Attempts >= cap)
             {
                 var deadLettered = await _leases
                     .MarkDeadLetterAsync(claim, error, budget.Token)
@@ -44,7 +46,7 @@ public sealed partial class TaskConsumer
                                 TaskType: claim.TaskType,
                                 OrgId: claim.OrgId,
                                 Attempts: claim.Attempts,
-                                MaxAttempts: claim.MaxAttempts,
+                                MaxAttempts: cap,
                                 LastError: error,
                                 Source: TaskDeadLetterSource.Consumer),
                             budget.Token)

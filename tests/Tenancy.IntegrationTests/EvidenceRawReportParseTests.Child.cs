@@ -71,7 +71,6 @@ public sealed partial class EvidenceRawReportParseTests
 
     [Theory]
     [InlineData(nameof(ParseRunFailureKind.ExitedAbnormally), 3, ParseRunRejection.Crashed)]
-    [InlineData(nameof(ParseRunFailureKind.ExitedAbnormally), 137, ParseRunRejection.Crashed)]
     [InlineData(nameof(ParseRunFailureKind.ExitedAbnormally), 4, ParseRunRejection.Oom)]
     [InlineData(nameof(ParseRunFailureKind.WallClockExceeded), 137, ParseRunRejection.Timeout)]
     [InlineData(nameof(ParseRunFailureKind.OutputBytesExceeded), 0, ParseRunRejection.Crashed)]

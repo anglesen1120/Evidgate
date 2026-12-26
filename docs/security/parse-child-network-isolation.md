@@ -102,6 +102,12 @@ computes (`parse_crashed`/`parse_timeout` distinguish an attempt from a resource
 
 ## 4. Claim summary
 
+Since S819 parsing is on by default in every environment, so the two unmet items below apply to a production Worker and
+not only to an opted-in one. State guards that bound what a parse result can do today: a report only adds events to the
+run it was uploaded for, in the tenant transaction of its own task; a parse verdict on an artifact only moves it to `rejected`,
+with one reason; a frozen revision is never changed (a later verdict writes a new one); and a report that was not read keeps
+`artifact_missing`, so a failed or refused parse cannot by itself turn into a PASS.
+
 - **Met:** the child has no managed networking API (no `System.Net` type in the built assembly) — this does not stop
   a native syscall that no managed type exposes — and the child's own environment carries no credentials and no
   proxy/resolver/networking configuration. A compromised child still shares the Worker's UID, filesystem reads and

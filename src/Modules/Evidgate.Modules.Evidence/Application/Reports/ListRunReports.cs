@@ -71,10 +71,25 @@ internal sealed class ListRunReportsHandler(
         var hasMore = rows.Count > query.Limit;
         IReadOnlyList<RunReportRow> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
 
+        var unread = await UnreadReports
+            .ReadAsync(db, context.OrgId, run.ProjectId, query.RunId, cancellationToken)
+            .ConfigureAwait(false);
+
         return Result.Success(new RunReportPage(
             [.. page.Select(View)],
-            hasMore ? KeysetCursor.EncodeDescending(page[^1].CreatedAt, page[^1].Id) : null));
+            hasMore ? KeysetCursor.EncodeDescending(page[^1].CreatedAt, page[^1].Id) : null,
+            [.. unread.OrderBy(report => report.ReplacedBy is null ? 0 : 1).Take(MaxUnread).Select(UnreadView)]));
     }
+
+    // The contract's cap. The missing ones come first, so a cut list never hides that evidence is missing.
+    private const int MaxUnread = 200;
+
+    private static UnreadRunReport UnreadView(UnreadReport report) => new(
+        report.ArtifactId,
+        report.ExecutionKey,
+        report.AttemptNo,
+        report.Reason,
+        report.ReplacedBy);
 
     private static RunReport View(RunReportRow row) => new(
         row.Id,

@@ -146,10 +146,9 @@ public sealed partial class EvidenceRawReportParseTests
 
         (await CountAsync(world, "event", artifactId)).ShouldBe(0);
         (await CountAsync(world, "producer_slot")).ShouldBe(0);
-        // The report moved the run on, so the commit's only outbox row is its queued -> running edge: no trigger and
-        // nothing metered.
+        // The report moved the run on and says it was read: its queued -> running edge and one trigger, nothing metered.
         (await OutboxRowsAsync(world, RunStateTransitionContract.OutboxTaskType)).ShouldBe(1);
-        (await OutboxRowsAsync(world, RunReconcileContract.OutboxTaskType)).ShouldBe(0);
+        (await OutboxRowsAsync(world, RunReconcileContract.OutboxTaskType)).ShouldBe(1);
     }
 
     [Fact]

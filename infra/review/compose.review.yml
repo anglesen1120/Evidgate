@@ -435,9 +435,11 @@ services:
       # The queue's service role. Not on the Api: it enqueues as evidgate_app
       # (INSERT only) and lists/replays through owner SECURITY DEFINER functions.
       EVIDGATE__TASKS__WORKERCONNECTIONSTRING: ${EVIDGATE__TASKS__WORKERCONNECTIONSTRING:?missing from .env.review}
-      # 192m heap under the 384m limit: the Worker runs one sweep at a time.
+      # 192m heap for the Worker itself. The parse child it starts caps its own heap
+      # at 512 MiB (EVIDGATE__PARSE__MEMORYLIMITBYTES) and counts against this same
+      # limit, so the limit holds both and their native memory.
       DOTNET_GCHeapHardLimit: '0x0C000000'
-    mem_limit: 384m
+    mem_limit: 1g
     mem_reservation: 192m
     depends_on:
       postgres:
