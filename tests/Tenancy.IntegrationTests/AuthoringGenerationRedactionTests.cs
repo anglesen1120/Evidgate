@@ -168,7 +168,8 @@ internal sealed class AuthoringSpyProvider(
         var attempt = Interlocked.Increment(ref _calls);
         lock (_payloads)
         {
-            _payloads.Add(request.Payload);
+            // Everything the call sends as text: the platform's part, then the caller's.
+            _payloads.Add(request.SystemPrompt is { } system ? system + "\n\n" + request.Payload : request.Payload);
         }
 
         if (onCall is not null)

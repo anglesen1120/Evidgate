@@ -171,23 +171,28 @@ public sealed partial class HealingLlmOptInGateTests
     }
 
     /// <summary>
-    /// A revoke committed during redaction is seen by the live read immediately before the send: the provider is not
+    /// A revoke committed after the hold is seen by the live read immediately before the send: the provider is not
     /// reached, the row is <c>blocked_no_optin</c> with its report, the hold and credit are returned and one audit
     /// entry is written.
     /// </summary>
     [Fact]
-    public async Task Invoke_RevokedDuringRedaction_SendsNothingAndReturnsTheHold()
+    public async Task Invoke_RevokedAfterTheHold_SendsNothingAndReturnsTheHold()
     {
         var provider = new SpyProvider();
-        var pipeline = new RevokingPipeline();
+        var scopes = new FaultingScopeFactory();
         await using var world = await StartAsync(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IHealingLlmProvider>(provider));
-            services.Replace(ServiceDescriptor.Singleton<IRedactionPipeline>(pipeline));
+            services.Replace(ServiceDescriptor.Singleton<ITenantScopeFactory>(sp =>
+            {
+                scopes.Inner = new NpgsqlTenantScopeFactory(sp.GetRequiredService<NpgsqlDataSource>());
+                return scopes;
+            }));
         });
         await SeedBudgetAsync(world, capCost: 100m, capTokens: 100_000);
         var optinId = await SeedOptInAsync(world, HealingOptInStates.Active, HealingLlmOptInTestSupport.AllProjectsScope);
-        pipeline.Revoke = () => RevokeSync(world, optinId);
+        // The third transaction is the one that reads consent again and then lets the send happen.
+        scopes.Before(3, () => RevokeSync(world, optinId));
 
         var result = await InvokeRawAsync(world, AuthoringRequest(world.Project), TestContext.Current.CancellationToken);
 

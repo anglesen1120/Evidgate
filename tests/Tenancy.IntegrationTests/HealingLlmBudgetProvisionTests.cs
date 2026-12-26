@@ -73,7 +73,7 @@ public sealed class HealingLlmBudgetProvisionTests(PostgresTenancyFixture fixtur
 
     [Theory]
     [InlineData("select * from evidgate.healing_llm_default_caps()")]
-    [InlineData("update public.healing_llm_budget set period_cap_cost = 1000000")]
+    [InlineData("update public.healing_llm_budget set period_cap_cost = 1000")]
     public async Task ApplicationRole_CannotReadTheDefaultOrRaiseACap(string sql)
     {
         await using var world = await AiSpendTestWorld.StartAsync(_fixture);

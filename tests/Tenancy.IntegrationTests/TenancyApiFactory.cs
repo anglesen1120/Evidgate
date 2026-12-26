@@ -162,8 +162,11 @@ internal sealed class TenancyApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>A host whose evaluator grants every permission, with optional extra service registrations.</summary>
-    public static TenancyApiFactory GrantAll(string appConnectionString, Action<IServiceCollection>? services = null) =>
-        new(appConnectionString, realEvaluator: false) { _extraServices = services };
+    public static TenancyApiFactory GrantAll(
+        string appConnectionString,
+        Action<IServiceCollection>? services = null,
+        IReadOnlyDictionary<string, string?>? configuration = null) =>
+        new(appConnectionString, realEvaluator: false) { _extraServices = services, _extraConfiguration = configuration };
 
     /// <summary>A host with the module's real evaluator (membership rows and token claims decide).</summary>
     public static TenancyApiFactory RealEvaluator(string appConnectionString) => new(appConnectionString, realEvaluator: true);

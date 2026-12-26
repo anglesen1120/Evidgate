@@ -42,7 +42,16 @@ public sealed class AnthropicGenerationEndToEndTests(PostgresTenancyFixture data
         await using var world = await GenerationEvalWorld.StartAsync(
             database,
             live,
-            extra: services => services.AddEvidgateTasks(new ConfigurationBuilder().Build()));
+            extra: services =>
+            {
+                services.AddEvidgateTasks(new ConfigurationBuilder().Build());
+                // Its own queue, so the test drives the generation task alone.
+                services.PostConfigure<TasksOptions>(options => options.QueueRoutes.Add(new QueueRouteOptions
+                {
+                    TaskType = GenerationRunTask.TaskType,
+                    Queue = GenerationRunTask.TaskType,
+                }));
+            });
         var fixture = GenerationEvalFiles.Requirements().First(candidate => candidate.OutputKind == kind);
         var scenario = await world.SeedAsync(fixture);
         answer = GenerationEvalWorld.AnswerOf(scenario);

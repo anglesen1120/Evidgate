@@ -104,7 +104,15 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                 }
 
                 extra?.Invoke(services);
-            });
+            },
+            // The published model settings start from configuration, so a live run names its model there too.
+            configuration: live is null
+                ? null
+                : new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["EVIDGATE:Authoring:Generation:Routing:SmallModel"] = model,
+                    ["EVIDGATE:Authoring:Generation:Routing:LargeModel"] = model,
+                });
         world = new GenerationEvalWorld(fixture, database, api) { Seeded = live?.Seeded };
         await world.SeedTenantAsync(live?.Provider ?? HealingProviderSelection.Mock);
         return world;

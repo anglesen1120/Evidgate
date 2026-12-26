@@ -64,7 +64,7 @@ public sealed class AuthoringGenerationOutputLimitTests(PostgresTenancyFixture d
             await world.SeedTokenBudgetAsync(scenario.Project);
             world.Provider.OnSend = async (request, _) => held.Add((
                 await world.HeldTokensAsync(scenario.Project),
-                ((request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1 + limit));
+                (((request.SystemPrompt?.Length ?? 0) + request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1 + limit));
 
             var run = await RunAsync(world, scenario, shape);
 
