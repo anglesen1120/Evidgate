@@ -20,14 +20,22 @@ public sealed class HostedClaimSuspensionTests(PostgresTenancyFixture fixture, T
         var worker = await HostedChain.AddWorkerAsync(hosted);
         await SetStatusAsync(hosted, "suspended");
 
+        // Gone before the lookup's limit, so such jobs cannot crowd out another organization's.
+        (await OfferedAsync(hosted, worker)).ShouldBe(0L);
         HostedChain.HeldOf(await HostedChain.ClaimAsync(hosted.Client, worker)).ShouldBeNull();
 
         (await HostedChain.RunRowsAsync(hosted, queued.RunId)).ShouldContain("jobs=queued/0");
 
         // Positive control: the same job is handed out once the organization is active again.
         await SetStatusAsync(hosted, "active");
+        (await OfferedAsync(hosted, worker)).ShouldBe(1L);
         (await HostedChain.ClaimJobAsync(hosted.Client, worker)).JobId.ShouldBe(queued.JobId);
     }
+
+    private static Task<long> OfferedAsync(HostedRunWorld hosted, HostedWorkerCredential worker) =>
+        hosted.Fixture.ScalarAsync<long>(
+            hosted.Database,
+            $"select count(*) from evidgate_resolve.next_hosted_jobs('{worker.Id:D}', 'suspension-probe')");
 
     private static Task SetStatusAsync(HostedRunWorld hosted, string status) =>
         hosted.Fixture.ExecuteAsync(
