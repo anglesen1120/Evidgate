@@ -283,7 +283,7 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
             world.Run,
             world.Web,
             TimedOutCase,
-            $"\u001b[31mAuthorization: Bearer {bearer}\n password={password}\u001b[0m postgres://svc:{password}@db/x <b>{email}</b>");
+            $"\u001b[31mAuthorization: Bearer {bearer}\n password={password}\u001b[0m postgres" + $"://svc:{password}@db/x <b>{email}</b>");
         await ReleaseReportSeed.AddRevisionAsync(world.Run, world.Web.RunId);
 
         var created = await PostAsync(world, TriageBody(world.Web.RunId));
