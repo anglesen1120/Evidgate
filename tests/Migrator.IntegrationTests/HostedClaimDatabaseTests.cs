@@ -156,7 +156,7 @@ public sealed class HostedClaimDatabaseTests(PostgresMigratorFixture fixture)
         await HostedJobAsync(owner, seeded);
         await HostedJobSeed.OpenSwitchAsync(owner);
         await HostedJobSeed.ExecuteAsync(
-            owner,
+            fixture.SuperuserConnectionString(database),
             "begin; set local session_replication_role = replica; "
             + $"update public.hosted_worker set state = 'revoked', revoked_at = now() where id = '{revoked:D}'; "
             + $"update public.hosted_worker set created_at = now() - interval '2 days', "
