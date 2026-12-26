@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // `evidgate-healing-validator`: judges one patch request from standard input. It reads nothing
 // else, neither a file nor the environment, and opens no connection.
+import { writeSync } from 'node:fs';
+
 import { readBoundedInput } from './jsonLine.js';
 import { answerFor } from './protocol.js';
 
@@ -8,10 +10,16 @@ import { answerFor } from './protocol.js';
 const READ_DEADLINE_MS = 3_000;
 const INTERNAL_FAILURE_EXIT = 1;
 
-/** Fixed text: an error's message or stack may quote either script. */
+/**
+ * Fixed text: an error's message or stack may quote either script. It ends the process at once:
+ * with both pipes closed by the caller, each failed write would otherwise report itself again.
+ */
 function fail(): void {
-  process.exitCode = INTERNAL_FAILURE_EXIT;
-  process.stderr.write('evidgate-healing-validator: internal failure\n');
+  try {
+    writeSync(process.stderr.fd, 'evidgate-healing-validator: internal failure\n');
+  } finally {
+    process.exit(INTERNAL_FAILURE_EXIT);
+  }
 }
 
 async function main(): Promise<void> {

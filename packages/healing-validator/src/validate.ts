@@ -30,6 +30,14 @@ const PAIR_PRIORITY: readonly RuleId[] = [
   'patch_empty',
 ];
 
+/** The rules that read one statement against its baseline counterpart. */
+const STATEMENT_RULES = [
+  'testid_change',
+  'business_region_changed',
+  'assertion_weakened',
+  'data_change',
+] as const;
+
 /** Each evaluated pair rule and whether it fired. */
 type PairRules = Map<RuleId, boolean>;
 
@@ -62,11 +70,12 @@ function acceptedPair(
   rules: PairRules,
 ): readonly AstChange[] {
   const diff: ScriptDiff = diffScripts(readScriptModel(baseline), readScriptModel(patched));
-  const located = locatorRulesFired(diff.locators, knownTestIds);
-  for (const rule of ['testid_change', 'business_region_changed', 'assertion_weakened'] as const) {
-    record(rules, rule, located.has(rule));
+  const fired = new Set<RuleId>(locatorRulesFired(diff.locators, knownTestIds));
+  if (diff.dataChanged) fired.add('data_change');
+  for (const rule of STATEMENT_RULES) {
+    // A rule that found nothing did not pass when some statements were never compared.
+    if (diff.complete || fired.has(rule)) record(rules, rule, fired.has(rule));
   }
-  record(rules, 'data_change', diff.dataChanged);
 
   const changes = [...diff.changes];
   const onlyLocators = changes.length === diff.locators.length;
@@ -75,7 +84,9 @@ function acceptedPair(
   }
   const steps = new Set(changes.map((change) => change.step));
   record(rules, 'patch_empty', changes.length === 0);
-  record(rules, 'patch_scope', changes.length > diff.locators.length || steps.size > 1);
+  // Past the cap the summary would drop entries a caller must act on, so such a patch is refused.
+  const beyond = changes.length > diff.locators.length || changes.length > MAX_FINDINGS;
+  record(rules, 'patch_scope', beyond || steps.size > 1);
   return changes.slice(0, MAX_FINDINGS);
 }
 

@@ -15,12 +15,15 @@ export interface ScriptDiff {
   readonly locators: readonly LocatorChange[];
   /** A filled, selected or expected value is not the one the baseline has. */
   readonly dataChanged: boolean;
+  /** Every statement was compared with its counterpart. */
+  readonly complete: boolean;
 }
 
 interface Collected {
   readonly changes: AstChange[];
   readonly locators: LocatorChange[];
   dataChanged: boolean;
+  complete: boolean;
 }
 
 interface Place {
@@ -74,7 +77,10 @@ function diffStatement(
   found: Collected,
 ): void {
   const add = (kind: ChangeKind): void => void found.changes.push({ kind, ...place });
-  if (before.op !== after.op) add('operation');
+  if (before.op !== after.op) {
+    add('operation');
+    found.complete = false;
+  }
   if (before.target !== undefined && after.target !== undefined) {
     targetChange(before, after, before.target, after.target, place, found);
   }
@@ -96,6 +102,7 @@ function diffSteps(
 ): void {
   if (before.length !== after.length) {
     found.changes.push({ kind: 'steps' });
+    found.complete = false;
     return;
   }
   for (const [index, left] of before.entries()) {
@@ -106,7 +113,10 @@ function diffSteps(
     const resized = left.statements.length !== right.statements.length;
     if (renamed) found.changes.push({ kind: 'step_title', step });
     if (resized) found.changes.push({ kind: 'statements', step });
-    if (renamed || resized) continue;
+    if (renamed || resized) {
+      found.complete = false;
+      continue;
+    }
     for (const [at, statement] of left.statements.entries()) {
       const other = right.statements[at];
       if (other !== undefined) diffStatement(statement, other, { step, position: at + 1 }, found);
@@ -115,7 +125,7 @@ function diffSteps(
 }
 
 export function diffScripts(before: ScriptModel, after: ScriptModel): ScriptDiff {
-  const found: Collected = { changes: [], locators: [], dataChanged: false };
+  const found: Collected = { changes: [], locators: [], dataChanged: false, complete: true };
   if (before.header !== after.header) found.changes.push({ kind: 'header' });
   if (differs(before.baseUrl, after.baseUrl)) found.changes.push({ kind: 'base_url' });
   if (differs(before.title, after.title)) found.changes.push({ kind: 'test_title' });

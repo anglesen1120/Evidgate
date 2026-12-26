@@ -584,18 +584,6 @@
             "verdict": "accept"
           },
           {
-            "name": "testid_change",
-            "verdict": "accept"
-          },
-          {
-            "name": "business_region_changed",
-            "verdict": "accept"
-          },
-          {
-            "name": "data_change",
-            "verdict": "accept"
-          },
-          {
             "name": "patch_empty",
             "verdict": "accept"
           },

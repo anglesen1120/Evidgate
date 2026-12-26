@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { closeSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { createRequire } from 'node:module';
@@ -91,6 +92,16 @@ describe('a refused request', () => {
     expect(run.status).toBe(2);
     expect(run.ms).toBeLessThan(30_000);
   }, 40_000);
+
+  it('CallerThatClosedBothPipes_Answered_EndsAtOnce', async () => {
+    const child = spawn(process.execPath, [CLI], { timeout: 15_000, killSignal: 'SIGKILL' });
+    child.stdout.destroy();
+    child.stderr.destroy();
+    const ended = once(child, 'exit');
+    child.stdin.end(lineOf(sourceForm(RENAMED)));
+
+    expect(await ended).toEqual([1, null]);
+  }, 20_000);
 
   it('InputThatCannotBeRead_Run_FailsWithFixedTextAndNoAnswer', () => {
     const writeOnly = openSync(devNull, 'w');

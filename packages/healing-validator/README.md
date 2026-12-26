@@ -49,7 +49,8 @@ scope rule:
 - a named locator keeps the meaning of its name (`name_rule` in the reason contract), or is
   replaced by a known test id;
 - the subject of an assertion that something is absent cannot change; a changed subject of any
-  other assertion is accepted and reported as `assertion_subject_changed`.
+  other assertion is accepted and reported as `assertion_subject_changed`;
+- a patch with more than 100 differences is refused, so an accepted summary is complete.
 
 The answer is `verdict`, `reason_code` on a refusal, one entry per evaluated rule in `checks`, the
 differences in `ast_diff_summary` (kind, step, statement position, never text) and, on an accept

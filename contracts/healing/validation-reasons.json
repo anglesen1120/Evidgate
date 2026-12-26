@@ -64,7 +64,8 @@
     }
   ],
   "name_rule": {
-    "description": "business_region_changed. A replacement of a locator that names an element (a role name, a label or a text) must keep that name: every old word stays as a word of the new name (with at most a short ending or an end mark), at most one word is added and only a neutral one, and no digit or currency sign is added. A replacement that names nothing (test id or CSS) is refused unless it is a test id the caller passed as known earlier. The text cannot show which part of the page an element is in; that check needs the page.",
+    "description": "business_region_changed. A replacement of a locator that names an element (a role name, a label or a text) must keep that name: every old word stays as a word of the new name (with at most a short ending or an end mark), at most one word is added and only a neutral one, no digit or currency sign is added, and the two names share at least min_similarity of their character trigrams (Jaccard, lower case, single spaces). A replacement that names nothing (test id or CSS) is refused unless it is a test id the caller passed as known earlier. The text cannot show which part of the page an element is in; that check needs the page.",
+    "min_similarity": 0.6,
     "neutral_words": ["the", "a", "an", "this", "your", "my", "our", "now", "này", "ngay"]
   }
 }

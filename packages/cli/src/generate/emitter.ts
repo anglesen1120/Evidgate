@@ -3,6 +3,7 @@
 // string literal, so it can never become code, a comment or a second statement; the output
 // carries no timestamp, random value or environment-dependent ordering.
 import {
+  isUnboundStepMessage,
   locatorExpression,
   locatorRefusal,
   stringLiteral,
@@ -117,7 +118,9 @@ function stepLines(step: BoundStep, baseUrl: string, indent: string): string[] {
   }
   // An unbound step fails at its own position with only the step number and closed reason;
   // no skip/soft assertion, so later steps do not run and an incomplete script is RED.
-  return [`${indent}throw new Error(${stringLiteral(unboundStepMessage(step.no, reason))});`];
+  const message = unboundStepMessage(step.no, reason);
+  if (!isUnboundStepMessage(message)) throw malformed('a step carried an invalid number');
+  return [`${indent}throw new Error(${stringLiteral(message)});`];
 }
 
 export function emitScriptBody(input: EmitInput): string {

@@ -1,5 +1,6 @@
-// A replacement locator that names an element must keep that name. A port of `KeepsMeaning` and
-// `IsFormOf` in the server's locator rules; the wording is the contract's `name_rule`.
+// A replacement locator that names an element must keep that name. A port of `KeepsMeaning`,
+// `IsFormOf` and the similarity floor of the server's locator rules; the wording is the
+// contract's `name_rule`.
 import type { ScriptLocator } from './scriptText.js';
 
 /** The only words a rename may add: determiners and "now". A noun could name another thing. */
@@ -15,6 +16,9 @@ export const NEUTRAL_WORDS: readonly string[] = [
   'này',
   'ngay',
 ];
+
+/** Without it a short ending would turn "Check" into "Checkout" or "Log" into "Logout". */
+export const MIN_SIMILARITY = 0.6;
 
 const neutral = new Set(NEUTRAL_WORDS);
 const space = /\p{White_Space}+/u;
@@ -64,6 +68,26 @@ export function keepsMeaning(old: string, name: string): boolean {
   return [...amounts(name)].every(([char, count]) => count <= (had.get(char) ?? 0));
 }
 
+/** The character trigrams of a name, lower-cased with single spaces and padded to three. */
+function trigrams(text: string): ReadonlySet<string> {
+  const joined = words(text.toLowerCase()).join(' ');
+  const found = new Set<string>();
+  if (joined.length === 0) return found;
+  const padded = joined.padEnd(3, ' ');
+  for (let at = 0; at + 3 <= padded.length; at += 1) found.add(padded.slice(at, at + 3));
+  return found;
+}
+
+/** Jaccard similarity of the two trigram sets, 0 when either name is blank. */
+function similarity(old: string, name: string): number {
+  const before = trigrams(old);
+  const after = trigrams(name);
+  if (before.size === 0 || after.size === 0) return 0;
+  let shared = 0;
+  for (const trigram of before) if (after.has(trigram)) shared += 1;
+  return shared / (before.size + after.size - shared);
+}
+
 /** The words a locator names its element by; a test id and a CSS selector name nothing. */
 function namedBy(locator: ScriptLocator): string | undefined {
   if (locator.strategy === 'role') return locator.name;
@@ -83,7 +107,6 @@ export function changesName(
   const name = namedBy(old);
   if (name === undefined) return false;
   const replacement = namedBy(next);
-  return replacement === undefined
-    ? !isKnownTestId(next, knownTestIds)
-    : !keepsMeaning(name, replacement);
+  if (replacement === undefined) return !isKnownTestId(next, knownTestIds);
+  return !keepsMeaning(name, replacement) || similarity(name, replacement) < MIN_SIMILARITY;
 }

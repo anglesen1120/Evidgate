@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { MATCHERS } from './grammar.js';
 import { BASE, HEADER, inStep, mutate, script, step } from './grammar.testing.js';
 import { MATCHER_CLASSES, matcherClass } from './locatorChange.js';
-import { changesName, keepsMeaning, NEUTRAL_WORDS } from './nameRule.js';
+import { changesName, keepsMeaning, MIN_SIMILARITY, NEUTRAL_WORDS } from './nameRule.js';
 import { contentHashOf, type ScriptLocator } from './scriptText.js';
 import { validatePatch, VERDICT_BUDGET_MS } from './validate.js';
 
@@ -224,12 +224,24 @@ describe('scope', () => {
     expect(verdict.ast_diff_summary).toEqual([{ kind: 'statements', step: 1 }]);
   });
 
-  it('ManyChangedStatements_Judged_CapsTheSummary', () => {
+  it.each([
+    [100, 'accept', undefined],
+    [101, 'reject', 'patch_scope_exceeded'],
+  ])('%sChangedStatements_Judged_Is%s', (count, expected, reason) => {
     const clicks = (name: string): string =>
-      script(step(Array.from({ length: 150 }, () => `await page.locator("#${name}").click();`)));
+      script(step(Array.from({ length: count }, () => `await page.locator("#${name}").click();`)));
     const verdict = validatePatch(clicks('a'), clicks('b'));
     expect(verdict.ast_diff_summary).toHaveLength(100);
-    expect(verdict.verdict).toBe('accept');
+    expect(verdict.verdict).toBe(expected);
+    expect(verdict.reason_code).toBe(reason);
+  });
+
+  it('ValueChangedBesideAnAddedStatement_Judged_PublishesNoPassForWhatWasNotCompared', () => {
+    const body = (lines: string[]): string => script(step(lines));
+    const fill = (value: string): string => `await page.locator("#a").fill("${value}");`;
+    const verdict = validatePatch(body([fill('a')]), body([fill('b'), fill('b')]));
+    expect(verdict.reason_code).toBe('patch_scope_exceeded');
+    expect(verdict.checks.map((check) => check.name)).not.toContain('data_change');
   });
 });
 
@@ -439,11 +451,27 @@ function scriptLocator(from: FixtureLocator): ScriptLocator {
 }
 
 describe('name rule', () => {
-  it('NeutralWords_ComparedWithTheContract_AreTheSameList', () => {
+  it('WordsAndFloor_ComparedWithTheContract_AreTheSame', () => {
     const contract = read('contracts/healing/validation-reasons.json') as {
-      name_rule: { neutral_words: string[] };
+      name_rule: { neutral_words: string[]; min_similarity: number };
     };
     expect(NEUTRAL_WORDS).toEqual(contract.name_rule.neutral_words);
+    expect(MIN_SIMILARITY).toBe(contract.name_rule.min_similarity);
+  });
+
+  it.each([
+    ['Check', 'Checkout', true],
+    ['Log', 'Logout', true],
+    ['Sign', 'Signout', true],
+    ['Order', 'Orders', false],
+    ['Save order', 'Save the order', false],
+  ])('%s_To_%s_ChangesTheNameIs%s', (old, name, expected) => {
+    const button = (label: string): ScriptLocator => ({
+      strategy: 'role',
+      value: 'button',
+      name: label,
+    });
+    expect(changesName(button(old), button(name), [])).toBe(expected);
   });
 
   it('EveryProposalOfTheServerRules_Judged_KeepsTheName', () => {
