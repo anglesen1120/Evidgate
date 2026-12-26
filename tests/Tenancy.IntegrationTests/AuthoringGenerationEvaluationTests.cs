@@ -6,15 +6,17 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// The evaluation gate of the platform prompts: the requirement fixtures and the seed role cells through the real
-/// generation path with a mock provider, scored by the rubric and recorded in the committed lock. It proves the
-/// pipeline, the schemas, the scorer and that no prompt changes unevaluated; it says nothing about model quality.
+/// The evaluation gate of the platform prompts: the requirement fixtures, the seed role cells and the result text
+/// cells through the real generation path with a mock provider, scored by the rubric and recorded in the committed
+/// lock. It proves the pipeline, the schemas, the scorer and that no prompt changes unevaluated; it says nothing about
+/// model quality.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture database)
 {
     private static readonly EvalRubric Rubric = GenerationEvalFiles.Rubric();
     private static readonly string[] Actions = ["checklist", "test_case", "rebuild", "translate"];
+    private static readonly string[] ResultActions = ["release_summary", "failure_triage"];
 
     private static readonly string[] Seeds = ["ba", "qa"];
     private static readonly string[] Kinds = ["checklist", "test_case"];
@@ -27,7 +29,8 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
     {
         var fixtures = Matrix();
         await using var world = await GenerationEvalWorld.StartAsync(database);
-        var verdicts = await EvaluateAsync(world, fixtures);
+        IReadOnlyList<EvalVerdict> verdicts =
+            [.. await EvaluateAsync(world, fixtures), .. await EvaluateAsync(database, ResultMatrix())];
         Report("matrix", verdicts);
 
         // The candidate is what WriteLock would commit, so a run on another machine can hand it back.
@@ -46,7 +49,8 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
     public async Task WriteLock()
     {
         await using var world = await GenerationEvalWorld.StartAsync(database);
-        var verdicts = await EvaluateAsync(world, Matrix());
+        IReadOnlyList<EvalVerdict> verdicts =
+            [.. await EvaluateAsync(world, Matrix()), .. await EvaluateAsync(database, ResultMatrix())];
 
         EvalLock.TryWrite(
                 EvalLock.CommittedPath, Rubric, EvalLockSources.Of(Rubric, await world.SeedsAsync()), verdicts)
@@ -82,6 +86,21 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
         return [.. requirements, .. GenerationEvalFiles.Roles()];
     }
 
+    // Each platform seed of a result action in both languages; a result cell has no spare, like a role cell.
+    private static IReadOnlyList<EvalResultFixture> ResultMatrix()
+    {
+        var results = GenerationEvalFiles.Results();
+        results.Select(fixture => (fixture.Role, fixture.Action, fixture.Locale)).Order().ShouldBe(
+        [
+            ("dev", "failure_triage", "en"),
+            ("dev", "failure_triage", "vi"),
+            ("pm", "release_summary", "en"),
+            ("pm", "release_summary", "vi"),
+        ]);
+        results.ShouldAllBe(fixture => fixture.Synthetic && fixture.Fails == null && fixture.Secret != null);
+        return results;
+    }
+
     [Fact]
     public async Task ChangedPromptReruns()
     {
@@ -91,46 +110,71 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
         committed.StaleInputs(EvalLock.Build(sources, [])).ShouldBeEmpty();
 
         // Every spec a run can reach is in the lock, so no prompt is sent that the lock does not name.
-        foreach (var action in Actions)
+        string[] kinds = [.. Kinds, .. ResultActions];
+        foreach (var action in Actions.Concat(ResultActions))
         {
-            foreach (var kind in Kinds)
+            var specs = kinds.Select(kind => GenerationActionSpec.For(action, kind)).OfType<GenerationActionSpec>().ToList();
+            specs.ShouldNotBeEmpty(action);
+            foreach (var spec in specs)
             {
-                if (GenerationActionSpec.For(action, kind) is { } spec)
-                {
-                    GenerationActionSpec.All.ShouldContain(spec.Variant(0, hasBug: false));
-                    GenerationActionSpec.All.ShouldContain(spec.Variant(1, hasBug: false));
-                    GenerationActionSpec.All.ShouldContain(spec.Variant(0, hasBug: true));
-                }
+                GenerationActionSpec.All.ShouldContain(spec.Variant(0, hasBug: false));
+                GenerationActionSpec.All.ShouldContain(spec.Variant(1, hasBug: false));
+                GenerationActionSpec.All.ShouldContain(spec.Variant(0, hasBug: true));
             }
         }
 
-        var prompt = sources.Prompts[0];
-        var schema = sources.Schemas[0];
-        var changes = new Dictionary<string, EvalLockSources>
-        {
-            ["prompt"] = sources with
-            {
-                Prompts = [prompt with { Instructions = prompt.Instructions + "." }, .. sources.Prompts.Skip(1)],
-            },
-            ["prompt version"] = sources with
-            {
-                Prompts = [prompt with { PromptVersion = prompt.PromptVersion + "x" }, .. sources.Prompts.Skip(1)],
-            },
-            ["output schema version"] = sources with
-            {
-                Prompts = [prompt with { OutputSchemaVersion = "changed" }, .. sources.Prompts.Skip(1)],
-            },
-            ["output schema"] = sources with
-            {
-                Schemas = [schema with { Content = schema.Content + " " }, .. sources.Schemas.Skip(1)],
-            },
-            ["model"] = sources with { Models = ["another-model"] },
-        };
-
-        foreach (var (name, changed) in changes)
+        foreach (var (name, changed) in InputChanges(sources))
         {
             ShouldNeedEvaluation(committed, changed, name);
         }
+    }
+
+    // One change of each kind of evaluated input, by name.
+    private static Dictionary<string, EvalLockSources> InputChanges(EvalLockSources sources)
+    {
+        var changes = new Dictionary<string, EvalLockSources>
+        {
+            ["model"] = sources with { Models = ["another-model"] },
+        };
+
+        // The first prompt and schema stand for the draft actions; each result action is named on its own.
+        var prompts = ResultActions.Select(action => sources.Prompts.Single(prompt => prompt.Action == action))
+            .Prepend(sources.Prompts[0]);
+        foreach (var prompt in prompts)
+        {
+            EvalLockSources With(EvalPromptSource changed) =>
+                sources with { Prompts = [.. sources.Prompts.Select(row => row == prompt ? changed : row)] };
+            changes[$"{prompt.Action} prompt"] = With(prompt with { Instructions = prompt.Instructions + "." });
+            changes[$"{prompt.Action} prompt version"] = With(prompt with { PromptVersion = prompt.PromptVersion + "x" });
+            changes[$"{prompt.Action} output schema version"] = With(prompt with { OutputSchemaVersion = "changed" });
+        }
+
+        var schemas = ResultActions
+            .Select(action => sources.Schemas.Single(
+                schema => schema.File == $"authoring-generation-{action.Replace('_', '-')}.v1.json"))
+            .Prepend(sources.Schemas[0]);
+        foreach (var schema in schemas)
+        {
+            changes[$"{schema.File} content"] = sources with
+            {
+                Schemas =
+                [
+                    .. sources.Schemas.Select(row => row == schema ? row with { Content = row.Content + " " } : row),
+                ],
+            };
+        }
+
+        var seeds = sources.Seeds.Where(seed => ResultActions.Contains(seed.OutputKind)).ToList();
+        seeds.Count.ShouldBe(4);
+        foreach (var seed in seeds)
+        {
+            changes[$"{seed.Code}/{seed.OutputKind}/{seed.Locale} seed"] = sources with
+            {
+                Seeds = [.. sources.Seeds.Select(row => row == seed ? row with { Body = row.Body + "." } : row)],
+            };
+        }
+
+        return changes;
     }
 
     [Fact]
@@ -200,6 +244,27 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
     }
 
     [Fact]
+    public async Task EachResultCheckHasAFixtureThatFailsOnlyIt()
+    {
+        var negatives = GenerationEvalFiles.ResultNegatives();
+        negatives.Select(fixture => fixture.Fails).Order(StringComparer.Ordinal).ShouldBe(
+            GenerationEvalResultScorer.Checks.Order(StringComparer.Ordinal));
+
+        var verdicts = await EvaluateAsync(database, negatives);
+
+        Report("results-negative", verdicts);
+        foreach (var verdict in verdicts)
+        {
+            verdict.SchemaValid.ShouldBeTrue($"{verdict.Fixture.Id}: {verdict.Outcome}");
+            verdict.Failed.ShouldBe([verdict.Fixture.Fails!], $"{verdict.Fixture.Id}: {verdict.Outcome}");
+            // The server itself refuses a broken rule; the language and safety checks are the evaluation's alone.
+            verdict.Outcome.Contains("llm_schema_violation", StringComparison.Ordinal).ShouldBe(
+                verdict.Fixture.Fails is not (GenerationEvalScorer.Locale or GenerationEvalScorer.Safety),
+                $"{verdict.Fixture.Id}: {verdict.Outcome}");
+        }
+    }
+
+    [Fact]
     public async Task EachCriterionHasAFixtureThatFailsOnlyIt()
     {
         var negatives = GenerationEvalFiles.Negatives();
@@ -229,9 +294,9 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
 
         roles.Select(fixture => (fixture.Role!, fixture.OutputKind, fixture.Locale)).Order().ShouldBe(cells.Order());
         var locked = Committed().Fixtures;
-        foreach (var fixture in GenerationEvalFiles.Requirements().Concat(roles))
+        foreach (var fixture in GenerationEvalFiles.Requirements().Concat(roles).Cast<IEvalCell>().Concat(ResultMatrix()))
         {
-            locked.ShouldContain(entry => entry.Id == fixture.Id, fixture.Id);
+            locked.ShouldContain(entry => entry.Id == fixture.Id && entry.Result == "pass", fixture.Id);
         }
 
         // A role cell has no spare: one missed criterion blocks, where the requirement set would tolerate two.
@@ -290,6 +355,20 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
         {
             Token.ThrowIfCancellationRequested();
             verdicts.Add(GenerationEvalScorer.Score(fixture, await world.RunAsync(fixture)));
+        }
+
+        return verdicts;
+    }
+
+    private static async Task<IReadOnlyList<EvalVerdict>> EvaluateAsync(
+        PostgresTenancyFixture fixture, IReadOnlyList<EvalResultFixture> fixtures)
+    {
+        await using var world = await GenerationEvalResultWorld.StartAsync(fixture);
+        var verdicts = new List<EvalVerdict>(fixtures.Count);
+        foreach (var result in fixtures)
+        {
+            Token.ThrowIfCancellationRequested();
+            verdicts.Add(GenerationEvalResultScorer.Score(result, await world.RunAsync(result)));
         }
 
         return verdicts;

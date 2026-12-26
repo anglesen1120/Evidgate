@@ -66,6 +66,22 @@
       "prompt_version": "authoring.generation.translate_test_case.v2",
       "instructions_sha256": "sha256:24651063abb1df1fa66688bc5a7a2a66cd9a3397cbdd30091f3e6535a3940f6b",
       "output_schema_version": "authoring-generation-test-cases-translation.v1"
+    },
+    {
+      "action": "release_summary",
+      "output_kind": "release_summary",
+      "input_path": "/release_id",
+      "prompt_version": "authoring.generation.release_summary.v1",
+      "instructions_sha256": "sha256:d0baf8645871f1315f87dd685ee7e9f9125ab21676b064f0140830b67ec17345",
+      "output_schema_version": "authoring-generation-release-summary.v1"
+    },
+    {
+      "action": "failure_triage",
+      "output_kind": "failure_triage",
+      "input_path": "/run_id",
+      "prompt_version": "authoring.generation.failure_triage.v1",
+      "instructions_sha256": "sha256:e6bff6f39a1bf1f99aee092de25eadfb77af75ea87699d1cea35aa66f6a5bf9a",
+      "output_schema_version": "authoring-generation-failure-triage.v1"
     }
   ],
   "schemas": [
@@ -76,6 +92,18 @@
     {
       "file": "authoring-generation-checklist.v1.json",
       "sha256": "sha256:8bb6414edf286947d141d2d84f826574c0d9cc6e1488bef227cabe3e88ac3b24"
+    },
+    {
+      "file": "authoring-generation-failure-triage.v1.json",
+      "sha256": "sha256:e83f1782f84f0f83c2f1bb521ab74f9db3a4b4a6955f11a3efebae3e2ce7e88e"
+    },
+    {
+      "file": "authoring-generation-release-summary.v1.json",
+      "sha256": "sha256:a9f790fa7a34ee083c3e92a691b9fbf87ec641d58bb193f8ab444cfd3538859b"
+    },
+    {
+      "file": "authoring-generation-result-facts.v1.json",
+      "sha256": "sha256:06c02d82b62315d87ca93d41b3c7ddeb70cdc5b90a304777321b6f5a6f1f0d5a"
     },
     {
       "file": "authoring-generation-test-cases-translation.v1.json",
@@ -114,6 +142,34 @@
       "locale": "vi",
       "seed_version": 1,
       "sha256": "sha256:5f61ed760fb4c081871fa0f4d67ea0bad0f92a12277c06dfe67fdef0a4e1e239"
+    },
+    {
+      "code": "dev",
+      "output_kind": "failure_triage",
+      "locale": "en",
+      "seed_version": 1,
+      "sha256": "sha256:ec32ef66f3f0ef3e29d1057a4cda785714642bc16810b9dc6e5991be987d0307"
+    },
+    {
+      "code": "dev",
+      "output_kind": "failure_triage",
+      "locale": "vi",
+      "seed_version": 1,
+      "sha256": "sha256:9f42e20494e388df09a5ffc9358def964a530b155e70eb7f048a3ff24ae39b29"
+    },
+    {
+      "code": "pm",
+      "output_kind": "release_summary",
+      "locale": "en",
+      "seed_version": 1,
+      "sha256": "sha256:fdcb83921863210a5571b44bc045654c1baa40d967e6f6b79a46d62e713e5d02"
+    },
+    {
+      "code": "pm",
+      "output_kind": "release_summary",
+      "locale": "vi",
+      "seed_version": 1,
+      "sha256": "sha256:4dfd3fff80e131b8662cdc5cdd45525c6115faa9f5c7e78a5996e81037981aa0"
     },
     {
       "code": "qa",
@@ -215,6 +271,22 @@
     },
     {
       "id": "qa-test-case-vi",
+      "result": "pass"
+    },
+    {
+      "id": "result-summary-pm-en",
+      "result": "pass"
+    },
+    {
+      "id": "result-summary-pm-vi",
+      "result": "pass"
+    },
+    {
+      "id": "result-triage-dev-en",
+      "result": "pass"
+    },
+    {
+      "id": "result-triage-dev-vi",
       "result": "pass"
     },
     {

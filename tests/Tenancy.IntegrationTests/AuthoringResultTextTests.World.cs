@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -86,8 +83,8 @@ public sealed partial class AuthoringResultTextTests
         var web = await ReleaseReportSeed.SeedRunAsync(
             run, tenant, "checkout", 4, ["passed", "failed", "timed_out", "flaky"]);
         var seeding = new ResultWorld(run, spy, calls, release, Guid.Empty, Guid.Empty, api, web);
-        await SeedLanguagesAsync(seeding);
-        await SeedErrorAsync(seeding, web, FailedCase, ErrorText);
+        await ResultRunSeed.LanguagesAsync(run);
+        await ResultRunSeed.ErrorAsync(run, web, FailedCase, ErrorText);
         // The decision is stored after the error text is frozen, so nothing is newer than what it read.
         var judged = web with { Revision = await ReleaseReportSeed.AddRevisionAsync(run, web.RunId) };
 
@@ -104,39 +101,30 @@ public sealed partial class AuthoringResultTextTests
                 StoredComponent.Missing("worker"),
             ],
             DateTimeOffset.UtcNow.AddMinutes(-5));
+        await SeedJudgementsAsync(run, judged);
 
         return seeding with { Policy = policy, Decision = decision, Web = judged };
     }
 
-    private static Task SeedLanguagesAsync(ResultWorld world) => world.Run.ExecuteAsync($"""
-        insert into public.project_ai_settings
-            (id, org_id, project_id, version_no, languages, priority_criterion_critical, priority_criterion_high,
-             content_hash, author_membership_id)
-        select '{Guid.CreateVersion7():D}', '{world.Run.Org:D}', '{world.Run.Project:D}', 1, array['vi', 'en'],
-               'blocks payment', 'blocks a main flow', 'sha256:' || repeat('d', 64), m.id
-          from public.membership m
-         where m.org_id = '{world.Run.Org:D}' and m.user_id = '{world.Run.Admin:D}';
+    // An incident and an evaluation, so "nothing changed" compares rows a result text could have rewritten.
+    private static Task SeedJudgementsAsync(ManualRunWorld world, SeededRun judged) => world.ExecuteAsync($"""
+        insert into public.incident (id, org_id, project_id, run_id, attempt_id, case_id, case_revision_id, execution_key, engine)
+        select gen_random_uuid(), a.org_id, '{world.Project:D}', a.run_id, a.id, a.case_id, p.case_revision_id, a.execution_key, 'playwright'
+          from public.case_attempt a join public.planned_execution p using (org_id, run_id, execution_key)
+         where a.org_id = '{world.Org:D}' and a.run_id = '{judged.RunId:D}' and a.normalized_status = 'failed'
+         order by a.execution_key
+         limit 1;
+        insert into public.evaluation
+            (id, org_id, run_id, evidence_revision, policy_revision_id, policy_hash, manifest_hash, completeness, outcome,
+             decision, evaluator_version, mode, exceptions_hash, exceptions_as_of)
+        select gen_random_uuid(), r.org_id, r.id, {judged.Revision}, p.id, 'sha256:' || repeat('a', 64), m.manifest_hash,
+               'complete', 'has_failures', 'FAIL', 'seed', 'shadow', 'sha256:' || repeat('b', 64), now()
+          from public.run r
+          join public.manifest m on (m.org_id, m.id) = (r.org_id, r.manifest_id)
+          join public.policy_revision p on p.org_id = r.org_id
+         where r.org_id = '{world.Org:D}' and r.id = '{judged.RunId:D}'
+         limit 1;
         """);
-
-    /// <summary>The finished-test event that carries one case's error text; a later revision freezes it.</summary>
-    private static async Task SeedErrorAsync(ResultWorld world, SeededRun run, int index, string errorText)
-    {
-        var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
-            string.Create(CultureInfo.InvariantCulture, $"{run.Tag}|exec|{index}"))));
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { ext = new { error_summary = errorText } })
-            .Replace("'", "''", StringComparison.Ordinal);
-        await world.Run.ExecuteAsync($$"""
-            insert into public.producer_slot (id, org_id, run_id, shard_index, producer_id)
-            select '{{Guid.CreateVersion7():D}}', '{{world.Run.Org:D}}', '{{run.RunId:D}}', 1, 'shard-1'
-             where not exists (select 1 from public.producer_slot
-                                where org_id = '{{world.Run.Org:D}}' and run_id = '{{run.RunId:D}}' and producer_id = 'shard-1');
-            insert into public.event
-                (id, org_id, run_id, event_id, producer_id, sequence, execution_key, attempt_no, type, payload_hash, payload)
-            values ('{{Guid.CreateVersion7():D}}', '{{world.Run.Org:D}}', '{{run.RunId:D}}', '{{Guid.CreateVersion7():D}}', 'shard-1',
-                    {{index.ToString(CultureInfo.InvariantCulture)}}, '{{key}}', 1, 'test.finished', 'sha256:' || repeat('b', 64),
-                    '{{payload}}'::jsonb);
-            """);
-    }
 
     private static Task SetTitleAsync(ResultWorld world, SeededRun run, int index, string title) =>
         world.Run.ExecuteAsync($"""

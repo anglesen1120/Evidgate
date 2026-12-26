@@ -94,6 +94,36 @@ public sealed partial class AuthoringResultTextTests
     [Theory]
     [InlineData("release_summary")]
     [InlineData("failure_triage")]
+    public async Task Answer_SameFrozenFactsAskedTwice_IsServedFromCacheWithItsOwnTextAndNoSecondCharge(string action)
+    {
+        await using var world = await SeedResultWorldAsync();
+        world.Spy.Content = GoodAnswer(action);
+        var first = await GenerateAsync(world, action);
+        // A second provider call would be refused, so only the cache can make the second run succeed.
+        world.Spy.Content = "{}";
+
+        var second = await GenerateAsync(world, action);
+
+        second.ShouldNotBe(first);
+        var detail = (await GetAsync(world, second)).Body;
+        detail.GetProperty("state").GetString().ShouldBe("succeeded", detail.GetRawText());
+        detail.GetProperty("cache_hit").GetBoolean().ShouldBeTrue();
+        detail.GetProperty("cost_micro").GetInt64().ShouldBe(0);
+        world.Spy.InvokeCalls.ShouldBe(1);
+        (await world.Run.ScalarAsync<long>(
+            $"select count(*) from public.healing_llm_call where org_id = '{world.Run.Org:D}'")).ShouldBe(1);
+        (await TextCountAsync(world)).ShouldBe(2);
+        (await world.Run.ScalarAsync<bool>($"""
+            select a.facts = b.facts and a.statements = b.statements
+              from public.authoring_result_text a, public.authoring_result_text b
+             where a.id = '{first:D}' and b.id = '{second:D}'
+            """)).ShouldBeTrue();
+        await AssertStoredFactsMatchTheSchemaAsync(world, second);
+    }
+
+    [Theory]
+    [InlineData("release_summary")]
+    [InlineData("failure_triage")]
     public async Task Accept_SucceededResultText_IsA422AndChangesNothing(string action)
     {
         await using var world = await SeedResultWorldAsync();
