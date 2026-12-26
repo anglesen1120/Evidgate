@@ -59,23 +59,33 @@ machine. The result tables are beside it.
 
 ## Live mode
 
-Off unless asked for, never part of the gate, never writes the lock. It sends the synthetic fixtures to a real
-provider and scores the real answers. It prints the worst-case tokens and cost first and refuses to start without
-a limit or above it. The key is read from the environment only.
+Off unless asked for, never part of the gate, never writes the lock, judges no model. It sends the synthetic
+fixtures to a real provider through the real generation path and measures each model: tokens in and out, the cost at
+the catalog prices, the time, schema passes, the rubric score, and how many such generations 7,000,000 VND buys in a
+month. It prints the worst case first and refuses to start without a key, a priced model or a limit, or above the
+limit; the gateway also refuses to spend past the limit. The key is read from the environment only.
 
 | Variable (`EVIDGATE_GENERATION_EVAL_…`) | Meaning |
 |---|---|
 | `LIVE` | `1` switches the mode on |
-| `BASEADDRESS` | provider base address |
+| `BASEADDRESS` | provider base address, ending in `/` |
 | `APIKEY` | provider key |
-| `MODEL` | model to evaluate |
+| `MODELS` | models to compare, comma separated |
 | `MAX_COST_USD` | spending limit |
-| `INPUT_USD_PER_MTOK`, `OUTPUT_USD_PER_MTOK` | the provider's prices per million tokens |
+| `CATALOG_FILE` | optional JSON file with the model catalog (the format of the routing `CATALOG` setting); without it only the built-in Claude models are priced |
+| `KEYHEADER`, `SESSIONHEADER` | as the `EVIDGATE__HEALING__LLM__…` settings of the same names |
+| `FIXTURES` | optional fixture ids, comma separated; all fixtures otherwise |
+| `VND_PER_USD` | optional exchange rate, 26100 by default |
 
 ```
 EVIDGATE_GENERATION_EVAL_LIVE=1 … dotnet test --project tests/Tenancy.IntegrationTests \
-  --filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.LiveModelPassesRubric --explicit only
+  --filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.LiveModelsAreMeasured --explicit only
 ```
+
+The results are in `artifacts/test-results/generation-eval/live/`: `live.md` (the table, then each model's result per
+fixture) and one folder per model with every answer as `<fixture>.<attempt>.json`, the text the provider returned.
+The step-by-step commands, a catalog example and the providers are in
+[the provider runbook](../../../docs/runbooks/healing-llm-provider.md).
 
 ## Adding a fixture
 

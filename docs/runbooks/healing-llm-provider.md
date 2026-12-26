@@ -62,8 +62,9 @@ One call has a single deadline of 240 seconds, shared by both gateway attempts a
 
 ## Spend control
 
-Every reserve is checked in the reserving transaction, so concurrent calls cannot pass a ceiling:
+Before a call is sent, its worst case is held: every input byte plus 4,096 tokens of framing at the dearer of the input and cache-write price, and the whole output ceiling at the output price (for both attempts on the tenant's credit). The answer's reported usage then settles the hold. Every reserve is checked in the reserving statement, so concurrent calls cannot pass a ceiling:
 
+- the project's day: the caps of [Daily ceiling and budgets](#daily-ceiling-and-budgets), in cost and tokens, refused `budget_exceeded`;
 - the platform's day: `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` per UTC day, refused `ai_spend_cap_reached`;
 - the tenant's month: `ai_credit_account.period_cap_micro` per UTC calendar month, empty for no ceiling beyond the balance and set by an operator on the database, refused `ai_credit_exhausted`;
 - the healing kill switch, which stops the next call and a pending retry.
@@ -76,24 +77,99 @@ Each send is preceded by a committed `ai_transfer_intent` row. One left unresolv
 
 The provider selection is one guard of several. Before any provider call the gateway also reads the effective healing switch for the project and the period budget, and refuses with a typed reason (`provider_disabled`, `healing_disabled`, `budget_exceeded`, `budget_not_provisioned`, `budget_unreadable`) when one of them says no; only the offline adapter is exempt from needing a budget row, because it spends nothing. A refusal records no call row, spends nothing and writes one telemetry counter tagged with the reason. `shadow` and `enabled` both proceed: shadow healing still analyses, it just applies nothing. The switch itself is described in [kill-switch.md](kill-switch.md), and the V1 clamp that keeps `enabled` unreachable is described there too.
 
-## Limits before a real endpoint
+## Models, prices and the output limit
 
-Three limits are open, and a deployment registering a real provider must plan around them:
+A priced model catalog decides which models a deployment may call. Without `EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOG` the built-in catalog applies: `claude-haiku-5-5` (the default generation model; a higher price step above 100,000 prompt tokens) and `claude-sonnet-5-6`, at Anthropic's list prices of 2026-12-27. A configured catalog replaces the built-in one whole and needs `…__CATALOGVERSION`. Each entry:
 
-- The budget guard is **advisory**. The gateway reads the period's spend row and then places the call, and nothing reserves the tokens in between, so two calls running together can both pass a row with room for one. Treat the caps as a soft limit and set them well under the money that may be spent; the consume path that reserves against the row is 08.5.1-T1.4's.
-- The response stream is bounded by the call's deadline, 8 MiB of body and 1 MiB of answer text.
-- The provider call still runs inside the caller's tenant transaction, so a caller rollback discards its attempt rows with the rest of that unit of work. 08.5.1-T1.4 owns the two-phase shape — reserve, call outside the transaction, commit — that separates the two.
+```json
+{"model":"…","inputUsdPerMTok":0.3,"outputUsdPerMTok":1.2,"cacheReadUsdPerMTok":0.006,"cacheWriteUsdPerMTok":0.3,
+ "longPrompt":null,"maxOutputTokens":32768,"structuredOutput":false,"effort":null,
+ "priceDate":"2026-12-27","priceSource":"https://…"}
+```
 
-## Authoring generation: output limits and evaluation
+`structuredOutput: false` sends the schema as an instruction in the system prompt instead of an output format; the answer is checked against the schema either way. 1 micro-credit is 0.000001 USD, so a price per million tokens is micro-credit per token. Prices change: check the source, then update the entry and its date.
 
-Each authoring action has its own output ceiling, `EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__` followed by `CHECKLIST`, `TESTCASE`, `REBUILDCHECKLIST`, `REBUILDTESTCASE`, `TRANSLATECHECKLIST` or `TRANSLATETESTCASE` (defaults 16384 for checklists and 32768 for test cases). It is sent as `max_tokens` and the token budget hold uses the same number; the credit reserve stays the flat price per attempt. Before a real provider is enabled:
+Each authoring action has its own output ceiling, `EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__` followed by `CHECKLIST`, `TESTCASE`, `REBUILDCHECKLIST`, `REBUILDTESTCASE`, `TRANSLATECHECKLIST` or `TRANSLATETESTCASE` (defaults 16384 for checklists and 32768 for test cases). It is sent as `max_tokens`, lowered to the model's `maxOutputTokens`, and every hold is sized from it. The model's reasoning counts toward it.
 
-- check the model's own output maximum, and lower a ceiling that exceeds it;
-- check the 240 second call deadline against a 32768-token answer;
-- size the project token budgets for the held ceiling;
-- price the model's flat per-attempt amount for a full-ceiling answer: the credit and daily spend-cap holds do not
-  grow with the ceiling, so concurrent calls can pass the cap before settlement;
-- evaluate the model with the live mode of `fixtures/authoring/generation-eval/README.md`. The committed evaluation gate uses recorded answers and proves no model's quality.
+The 8 MiB response body and 1 MiB answer text bounds apply whatever the ceiling.
+
+## Daily ceiling and budgets
+
+The planned budget is 7,000,000 VND a month, about USD 268, so about USD 8.6 a day: set `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO=8600000`. There is no monthly counter; the daily ceiling is what bounds a month.
+
+A project's first paid call opens its daily budget with the default caps of 5 USD and 5,000,000 tokens. Each day's budget copies the previous day's caps, so a changed cap stays. To change one project's caps, as the database owner:
+
+```sql
+update public.healing_llm_budget
+   set period_cap_cost = 2.000000, period_cap_tokens = 2000000
+ where org_id = '<org uuid>' and project_id = '<project uuid>' and period = 'daily'
+   and period_start = (now() at time zone 'utc')::date;
+```
+
+A project that has not yet made a paid call has no row and the update changes nothing; insert today's row with the caps wanted instead:
+
+```sql
+insert into public.healing_llm_budget (id, org_id, project_id, period, period_start, period_cap_cost, period_cap_tokens)
+values (gen_random_uuid(), '<org uuid>', '<project uuid>', 'daily', (now() at time zone 'utc')::date, 2.000000, 2000000);
+```
+
+To change the defaults for projects opened from now on (existing rows keep theirs):
+
+```sql
+create or replace function evidgate.healing_llm_default_caps(out cap_cost numeric, out cap_tokens integer)
+  language sql immutable set search_path = ''
+  as $$ select 2.000000::numeric, 2000000 $$;
+```
+
+## Trial on OpenCode Go
+
+**For the owner's own trial only. Never use it for a deployment that other people use:** the provider's terms (item 14) do not allow it. No production or staging template names it.
+
+Moving to another provider is configuration only. Configuration of a trial host:
+
+| Key | Value |
+|---|---|
+| `EVIDGATE__HEALING__LLM__PROVIDER` | `anthropic` |
+| `EVIDGATE__HEALING__LLM__BASEADDRESS` | `https://opencode.ai/inference/go/anthropic/` |
+| `EVIDGATE__HEALING__LLM__KEYHEADER` | `bearer` |
+| `EVIDGATE__HEALING__LLM__SESSIONHEADER` | `x-opencode-session` |
+| `EVIDGATE__HEALING__LLM__APIKEYSECRET` | `EVIDGATE__HEALING__LLM__APIKEY` |
+| `EVIDGATE__HEALING__LLM__GLOBALDAILYCAPMICRO` | `8600000` |
+| `EVIDGATE__AUTHORING__GENERATION__ROUTING__SMALLMODEL` | `deepseek-v4.1-flash` |
+| `EVIDGATE__AUTHORING__GENERATION__ROUTING__LARGEMODEL` | `deepseek-v4.1-flash` |
+| `EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOGVERSION` | `go-2026-12-27` |
+| `EVIDGATE__AUTHORING__GENERATION__ROUTING__CATALOG` | the JSON below, on one line |
+
+`deepseek-v4.1-flash` costs twice as much at peak (Monday to Friday 01:00 to 04:00 and 06:00 to 10:00 UTC, which is Vietnamese working hours), so the catalog holds the peak price:
+
+```json
+[{"model":"deepseek-v4.1-flash","inputUsdPerMTok":0.3,"outputUsdPerMTok":1.2,"cacheReadUsdPerMTok":0.006,
+  "cacheWriteUsdPerMTok":0.3,"maxOutputTokens":32768,"structuredOutput":false,
+  "priceDate":"2026-12-27","priceSource":"https://opencode.ai/docs/console/go"}]
+```
+
+Other models of the same gateway need their own entry, for example `glm-5.3-flash` at 0.15 input, 0.5 output and 0.03 cache read. The zero-data-retention agreement the gateway states runs through 2026-12-31; check it before using the trial after that date. A Go usage limit answers as a rate limit and the generation reads as rate limited.
+
+### Enter the key and compare models
+
+1. Put the catalog above in a file, for example `/tmp/go-catalog.json`.
+2. Read the key into the shell without showing it or saving it in the history:
+   `printf 'Provider key: '; read -rs EVIDGATE_GENERATION_EVAL_APIKEY; echo; export EVIDGATE_GENERATION_EVAL_APIKEY`
+3. Set the rest:
+   ```sh
+   export EVIDGATE_GENERATION_EVAL_LIVE=1
+   export EVIDGATE_GENERATION_EVAL_BASEADDRESS=https://opencode.ai/inference/go/anthropic/
+   export EVIDGATE_GENERATION_EVAL_KEYHEADER=bearer
+   export EVIDGATE_GENERATION_EVAL_SESSIONHEADER=x-opencode-session
+   export EVIDGATE_GENERATION_EVAL_MODELS=deepseek-v4.1-flash
+   export EVIDGATE_GENERATION_EVAL_CATALOG_FILE=/tmp/go-catalog.json
+   export EVIDGATE_GENERATION_EVAL_MAX_COST_USD=3
+   ```
+4. With Docker running, from the repository root:
+   `dotnet test --project tests/Tenancy.IntegrationTests --filter-method Tenancy.IntegrationTests.AuthoringGenerationEvaluationTests.LiveModelsAreMeasured --explicit only`
+5. Read `artifacts/test-results/generation-eval/live/live.md`. When done, `unset EVIDGATE_GENERATION_EVAL_APIKEY`.
+
+For Anthropic directly, leave out the catalog file and both header variables, set the base address to `https://api.anthropic.com/`, name `claude-haiku-5-5,claude-sonnet-5-6` and allow `MAX_COST_USD=20`. To give a trial host the key, set `EVIDGATE__HEALING__LLM__APIKEY` the same way (step 2) or through the secret store.
 
 ## Check
 
