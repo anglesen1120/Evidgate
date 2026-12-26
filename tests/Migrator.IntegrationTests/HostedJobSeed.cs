@@ -93,6 +93,20 @@ internal static class HostedJobSeed
         return worker;
     }
 
+    /// <summary>Opens the platform switch, which a fresh database leaves closed.</summary>
+    internal static Task OpenSwitchAsync(string connectionString)
+    {
+        var operatorId = Guid.CreateVersion7();
+        return ExecuteAsync(
+            connectionString,
+            $"""
+             insert into public.platform_operator (id, issuer, subject)
+               values ('{operatorId:D}', 'https://issuer.example.test', 'seed-{operatorId:N}');
+             insert into public.hosted_execution_switch (is_open, reason, set_by)
+               values (true, 'test setup', '{operatorId:D}');
+             """);
+    }
+
     internal static async Task ExecuteAsync(string connectionString, string sql)
     {
         await using var connection = new NpgsqlConnection(connectionString);

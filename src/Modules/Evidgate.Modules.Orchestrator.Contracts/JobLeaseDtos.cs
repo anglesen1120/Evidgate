@@ -81,9 +81,10 @@ public sealed record JobHeartbeatRequest(Guid LeaseId, int Epoch, string? Status
 /// <param name="JobId">The job.</param>
 /// <param name="LeaseId">The lease.</param>
 /// <param name="Epoch">The epoch of the lease.</param>
-/// <param name="State">The job's state: <c>leased</c>, <c>running</c> or <c>finished</c>.</param>
+/// <param name="State">The job's state: <c>leased</c>, <c>running</c>, <c>finished</c> or <c>canceled</c>.</param>
 /// <param name="ExpiresAt">When the lease ends unless a later heartbeat extends it.</param>
-/// <param name="Reason">The stored reason of a finished job; omitted when none was given.</param>
+/// <param name="Reason">The stored reason of a finished job, omitted when none was given; <c>hosted_stopped</c> with
+/// <c>canceled</c>.</param>
 public sealed record JobHeartbeatDto(
     Guid JobId,
     Guid LeaseId,

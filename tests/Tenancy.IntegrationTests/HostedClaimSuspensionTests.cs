@@ -35,7 +35,7 @@ public sealed class HostedClaimSuspensionTests(PostgresTenancyFixture fixture, T
     private static Task<long> OfferedAsync(HostedRunWorld hosted, HostedWorkerCredential worker) =>
         hosted.Fixture.ScalarAsync<long>(
             hosted.Database,
-            $"select count(*) from evidgate_resolve.next_hosted_jobs('{worker.Id:D}', 'suspension-probe')");
+            $"select count(*) from evidgate_resolve.next_hosted_jobs('{worker.Id:D}', 'suspension-probe', 2)");
 
     private static Task SetStatusAsync(HostedRunWorld hosted, string status) =>
         hosted.Fixture.ExecuteAsync(

@@ -1,3 +1,5 @@
+using Evidgate.Modules.Orchestrator.Application.Hosted;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
@@ -9,7 +11,7 @@ internal sealed record HostedCandidate(Guid OrgId, Guid JobId);
 /// The one read of a hosted claim that has no tenant: the definer function answers ids only, and everything about a
 /// job is read again inside its organization's transaction.
 /// </summary>
-internal sealed class HostedClaimCandidates(NpgsqlDataSource dataSource)
+internal sealed class HostedClaimCandidates(NpgsqlDataSource dataSource, IOptions<HostedRunOptions> options)
 {
     public async ValueTask<IReadOnlyList<HostedCandidate>> ReadAsync(
         Guid workerId,
@@ -17,9 +19,10 @@ internal sealed class HostedClaimCandidates(NpgsqlDataSource dataSource)
         CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(
-            "select org_id, job_id from evidgate_resolve.next_hosted_jobs(@worker, @claim_key)");
+            "select org_id, job_id from evidgate_resolve.next_hosted_jobs(@worker, @claim_key, @cap)");
         command.Parameters.AddWithValue("worker", workerId);
         command.Parameters.AddWithValue("claim_key", claimKey);
+        command.Parameters.AddWithValue("cap", options.Value.ConcurrentJobsPerOrganization);
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var candidates = new List<HostedCandidate>();

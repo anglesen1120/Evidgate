@@ -93,6 +93,7 @@ internal sealed class HostedRunWorld
             configuration: configuration ?? Admitted(),
             database: database,
             services: services);
+        await OpenSwitchAsync(fixture, world.Database);
         var tests = new RunCreationTests(fixture, hosts);
         var origin = await AddOriginAsync(world, Origin);
         origin.Status.ShouldBe(HttpStatusCode.Created, origin.ErrorMessage);
@@ -107,6 +108,21 @@ internal sealed class HostedRunWorld
         manifest["environment_revision_id"] = world.EnvironmentRevision.ToString();
         var manifestId = await RunCreationTests.UploadAsync(world.Client, world.Admin, world.Project, manifest);
         return new HostedRunWorld(fixture, tests, world, script, revisionId, manifestId, origin.Id());
+    }
+
+    /// <summary>Opens the platform switch, which a fresh database leaves closed.</summary>
+    internal static Task OpenSwitchAsync(PostgresTenancyFixture fixture, string database)
+    {
+        var operatorId = Guid.CreateVersion7();
+        return fixture.ExecuteAsync(
+            database,
+            $"""
+             insert into public.platform_operator (id, issuer, subject)
+             values ('{operatorId:D}', 'https://idp.example.test', '{operatorId:D}');
+             insert into public.hosted_execution_switch (is_open, reason, set_by)
+             values (true, 'test setup', '{operatorId:D}')
+             on conflict (scope) do update set is_open = true
+             """);
     }
 
     internal static Task<ApiAnswer> AddOriginAsync(RunCreationTests.World world, string origin) =>

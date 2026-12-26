@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Microsoft.Net.Http.Headers;
 
@@ -11,6 +12,8 @@ internal static class OperatorRequests
 {
     /// <summary>The most bytes an operator write body holds.</summary>
     internal const int MaxBodyBytes = 16 * 1024;
+
+    private const int MaxReasonLength = 500;
 
     private static readonly JsonDocumentOptions BodyOptions = new() { AllowDuplicateProperties = false, MaxDepth = 4 };
 
@@ -68,6 +71,24 @@ internal static class OperatorRequests
             // cannot transcode while looking for duplicates.
             return null;
         }
+    }
+
+    /// <summary>
+    /// The reason an audited command records: 1–500 characters after trimming, with no control or format
+    /// characters; null for anything else.
+    /// </summary>
+    internal static string? ReasonOf(JsonElement property)
+    {
+        if (property.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var reason = property.GetString()!.Trim();
+        return reason.Length > 0 && reason.EnumerateRunes().Count() <= MaxReasonLength
+            && UnicodeCleanliness.IsClean(reason)
+                ? reason
+                : null;
     }
 
     /// <summary>The 400 answer for a body that is not the expected JSON object.</summary>

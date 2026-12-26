@@ -74,6 +74,7 @@ public static class OperatorEndpoints
 
         // Evidgate's own hosted workers: create, list, revoke.
         app.MapHostedWorkerOperatorEndpoints();
+        app.MapHostedExecutionOperatorEndpoints();
 
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();

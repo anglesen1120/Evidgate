@@ -85,6 +85,8 @@ internal static class OperatorHttpRoutes
                 new("GET", "/internal/operator/hosted-workers", OperatorAccess.Session, false),
                 new("POST", "/internal/operator/hosted-workers", OperatorAccess.PlatformCommand, false),
                 new("POST", "/internal/operator/hosted-workers/{id:guid}/revoke", OperatorAccess.PlatformCommand, false),
+                new("GET", "/internal/operator/hosted-execution/switch", OperatorAccess.Session, false),
+                new("POST", "/internal/operator/hosted-execution/switch", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/settings/{group}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/settings/{group}/history", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/settings/{group}", OperatorAccess.PlatformCommand, false),

@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Evidgate.Api.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
@@ -15,8 +14,6 @@ namespace Evidgate.Api.OperatorIngress;
 /// </summary>
 internal static class ServiceIdentityOperatorRoutes
 {
-    private const int MaxReasonLength = 500;
-
     /// <summary>Maps the service identity routes on the operator ingress.</summary>
     internal static void MapServiceIdentityOperatorEndpoints(this WebApplication app)
     {
@@ -48,22 +45,11 @@ internal static class ServiceIdentityOperatorRoutes
             : Result.Failure<ServiceIdentityRevokeAllResponse>(revoked.Error!);
     }
 
-    // The reason is required, 1–500 characters after trimming, with no control or format characters.
-    private static string? ReasonOf(JsonElement body)
-    {
-        if (body.GetPropertyCount() != 1
-            || !body.TryGetProperty("reason", out var property)
-            || property.ValueKind != JsonValueKind.String)
-        {
-            return null;
-        }
-
-        var reason = property.GetString()?.Trim();
-        return reason is { Length: > 0 } && reason.EnumerateRunes().Count() <= MaxReasonLength
-            && UnicodeCleanliness.IsClean(reason)
-                ? reason
-                : null;
-    }
+    // The body is the reason alone.
+    private static string? ReasonOf(JsonElement body) =>
+        body.GetPropertyCount() == 1 && body.TryGetProperty("reason", out var property)
+            ? OperatorRequests.ReasonOf(property)
+            : null;
 }
 
 /// <summary>The number of agent identities the command revoked; 0 when none was live.</summary>

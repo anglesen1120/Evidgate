@@ -14,7 +14,7 @@ namespace Migrator.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class HostedClaimDatabaseTests(PostgresMigratorFixture fixture)
 {
-    private const string NextHostedJobs = "evidgate_resolve.next_hosted_jobs(uuid, text)";
+    private const string NextHostedJobs = "evidgate_resolve.next_hosted_jobs(uuid, text, integer)";
 
     private static readonly string[] OtherRuntimeRoles =
     [
@@ -114,7 +114,8 @@ public sealed class HostedClaimDatabaseTests(PostgresMigratorFixture fixture)
         var seeded = await HostedJobSeed.AgentJobAsync(owner);
         var worker = await HostedJobSeed.HostedWorkerAsync(owner);
         var hostedJob = await HostedJobAsync(owner, seeded);
-        var call = $"select org_id, job_id from evidgate_resolve.next_hosted_jobs('{worker:D}', 'key')";
+        await HostedJobSeed.OpenSwitchAsync(owner);
+        var call = $"select org_id, job_id from evidgate_resolve.next_hosted_jobs('{worker:D}', 'key', 2)";
 
         (await fixture.ScalarAsync<string>(
             database, $"select pg_get_function_result('{NextHostedJobs}'::regprocedure)"))
@@ -141,6 +142,53 @@ public sealed class HostedClaimDatabaseTests(PostgresMigratorFixture fixture)
             var refused = await Should.ThrowAsync<PostgresException>(() => command.ExecuteNonQueryAsync(Token), role);
             refused.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege, role);
         }
+    }
+
+    [Fact]
+    public async Task NextHostedJobs_ForAWorkerThatIsNotUsable_AnswersNothing()
+    {
+        var database = await MigratedAsync();
+        var owner = fixture.OwnerConnectionString(database);
+        var seeded = await HostedJobSeed.AgentJobAsync(owner);
+        var worker = await HostedJobSeed.HostedWorkerAsync(owner);
+        var revoked = await HostedJobSeed.HostedWorkerAsync(owner);
+        var expired = await HostedJobSeed.HostedWorkerAsync(owner);
+        await HostedJobAsync(owner, seeded);
+        await HostedJobSeed.OpenSwitchAsync(owner);
+        await HostedJobSeed.ExecuteAsync(
+            owner,
+            "begin; set local session_replication_role = replica; "
+            + $"update public.hosted_worker set revoked_at = now() where id = '{revoked:D}'; "
+            + $"update public.hosted_worker set created_at = now() - interval '2 days', "
+            + $"expires_at = now() - interval '1 day' where id = '{expired:D}'; commit;");
+
+        Task<long> OfferedAsync(Guid caller) => fixture.ScalarAsync<long>(
+            database, $"select count(*) from evidgate_resolve.next_hosted_jobs('{caller:D}', 'key', 2)");
+
+        (await OfferedAsync(worker)).ShouldBe(1);
+        (await OfferedAsync(Guid.CreateVersion7())).ShouldBe(0);
+        (await OfferedAsync(revoked)).ShouldBe(0);
+        (await OfferedAsync(expired)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task HostedExecutionSwitch_RuntimeRoles_CanNeitherReadNorWriteTheTable()
+    {
+        var database = await MigratedAsync();
+
+        foreach (var role in (string[])["public", "evidgate_app", .. OtherRuntimeRoles])
+        {
+            (await fixture.ScalarAsync<bool>(
+                database,
+                $"select has_table_privilege('{role}', 'public.hosted_execution_switch', "
+                + "'select,insert,update,delete,truncate') "
+                + $"or has_any_column_privilege('{role}', 'public.hosted_execution_switch', 'select,insert,update')"))
+                .ShouldBeFalse(role);
+        }
+
+        var refused = await Should.ThrowAsync<PostgresException>(() => HostedJobSeed.ExecuteInTenantAsync(
+            fixture.AppConnectionString(database), Guid.CreateVersion7(), "select * from public.hosted_execution_switch"));
+        refused.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
     }
 
     private Task<bool> CanExecuteAsync(string database, string role) =>

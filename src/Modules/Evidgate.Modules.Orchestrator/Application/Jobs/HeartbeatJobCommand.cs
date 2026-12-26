@@ -6,7 +6,9 @@ using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Orchestrator.Application.Hosted;
 using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Mediator;
 using Microsoft.Extensions.Options;
@@ -22,7 +24,8 @@ internal sealed record HeartbeatJobCommand(Guid JobId, ReadOnlyMemory<byte> Body
 /// <summary>
 /// Handler of <see cref="HeartbeatJobCommand"/>. Only the holder of the live lease at the job's epoch changes anything:
 /// an ended lease is refused even when nobody has claimed the job since. A finished report says only that the holder
-/// stopped; it decides nothing about the run. A hosted token reaches only its own job at its own epoch.
+/// stopped; it decides nothing about the run. A hosted token reaches only its own job at its own epoch. While the
+/// platform has stopped hosted execution, a hosted holder's heartbeat cancels its run and says so.
 /// </summary>
 [AuditedAction(JobAudit.Finish)]
 [Permission(Permissions.Job.Execute)]
@@ -31,9 +34,12 @@ internal sealed class HeartbeatJobCommandHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IAuditTrail audit,
-    IOptions<JobLeaseOptions> options)
+    IOptions<JobLeaseOptions> options,
+    IRunStateTransition runStates)
     : ICommandHandler<HeartbeatJobCommand, Result<JobHeartbeatDto>>
 {
+    private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
+
     /// <inheritdoc />
     public async ValueTask<Result<JobHeartbeatDto>> Handle(HeartbeatJobCommand command, CancellationToken cancellationToken)
     {
@@ -65,6 +71,21 @@ internal sealed class HeartbeatJobCommandHandler(
             }
         }
 
+        // The run is locked before the job, in the order every cancel takes them. Any refusal below rolls this back,
+        // so only the live holder's heartbeat cancels a run.
+        var stopped = holder.Hosted is not null
+            && !await HostedExecution.IsOpenAsync(db, cancellationToken).ConfigureAwait(false);
+        if (stopped)
+        {
+            var canceled = await runStates
+                .TransitionAsync(new TransitionRunStateCommand(holder.Hosted!.RunId, RunStates.Canceled), cancellationToken)
+                .ConfigureAwait(false);
+            if (!canceled.IsSuccess)
+            {
+                return Result.Failure<JobHeartbeatDto>(canceled.Error!);
+            }
+        }
+
         var orgId = scopes.Require().OrgId;
         var job = await db.QuerySingleOrDefaultAsync<JobRow>(
             holder.Hosted is null ? JobLeaseSql.LockJob : JobLeaseSql.LockHostedJob,
@@ -85,7 +106,7 @@ internal sealed class HeartbeatJobCommandHandler(
             && job.Epoch == beat.Epoch;
 
         // A finished report whose answer was lost is sent again; it changes nothing.
-        if (held && beat.Status == JobRules.Finished && job.State == JobRules.Finished
+        if (!stopped && held && beat.Status == JobRules.Finished && job.State == JobRules.Finished
             && lease!.Outcome == JobRules.LeaseCompleted)
         {
             audit.Suppress();
@@ -103,6 +124,11 @@ internal sealed class HeartbeatJobCommandHandler(
         }
 
         var call = new Call(orgId, command.JobId, beat);
+        if (stopped)
+        {
+            return await StopAsync(call, job, lease.ExpiresAt, cancellationToken).ConfigureAwait(false);
+        }
+
         return beat.Status == JobRules.Finished
             ? await FinishAsync(call, job, lease.ExpiresAt, cancellationToken).ConfigureAwait(false)
             : await ExtendAsync(call, job, cancellationToken).ConfigureAwait(false);
@@ -149,6 +175,20 @@ internal sealed class HeartbeatJobCommandHandler(
         audit.Describe(JobAudit.Subject(
             call.JobId, job.RunId, job.ProjectId, JobRules.Finished, call.Beat.Epoch, call.Beat.Reason));
         return Accepted(call.JobId, call.Beat, JobRules.Finished, expiresAt, call.Beat.Reason);
+    }
+
+    // Nothing the holder reported is applied: the job ends canceled with its run, and the answer says why.
+    private async ValueTask<Result<JobHeartbeatDto>> StopAsync(
+        Call call,
+        JobRow job,
+        DateTimeOffset expiresAt,
+        CancellationToken cancellationToken)
+    {
+        await JobCancellation.CancelOpenAsync(
+            db, audit, SystemActor, (call.OrgId, job.ProjectId, job.RunId), cancellationToken,
+            HostedExecution.StoppedReason).ConfigureAwait(false);
+        audit.Suppress();
+        return Accepted(call.JobId, call.Beat, JobRules.Canceled, expiresAt, HostedExecution.StoppedReason);
     }
 
     private static Result<JobHeartbeatDto> Accepted(

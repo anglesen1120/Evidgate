@@ -2779,12 +2779,12 @@ export type JobHeartbeatDto = {
     job_id: string;
     lease_id: string;
     epoch: number;
-    state: 'leased' | 'running' | 'finished';
+    state: 'leased' | 'running' | 'finished' | 'canceled';
     expires_at: string;
     /**
-     * The stored reason of a finished job; absent when none was given.
+     * The stored reason of a finished job, absent when none was given; `hosted_stopped` with `state` `canceled`.
      */
-    reason?: JobFinishReason;
+    reason?: 'completed' | 'tests_failed' | 'jobspec_invalid' | 'secret_unavailable' | 'setup_failed' | 'limit_reached' | 'artifact_policy' | 'runner_error' | 'hosted_stopped';
 };
 
 /**

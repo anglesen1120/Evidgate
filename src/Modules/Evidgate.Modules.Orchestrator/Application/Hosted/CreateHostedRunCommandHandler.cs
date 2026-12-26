@@ -67,10 +67,12 @@ internal sealed class CreateHostedRunCommandHandler(
             return Result.Failure<HostedRunCreated>(OrchestratorErrors.ProjectNotFound);
         }
 
-        // Admission: whether a hosted run may be asked for at all is decided here, before the body is read. Usage
-        // limits and execution slots are to be asked at this same place.
+        // Admission: whether a hosted run may be asked for at all is decided here, before the body is read: the
+        // deployment has to admit hosted runs and the platform switch has to be open. Usage limits are to be asked at
+        // this same place. Execution slots are not: a run over the limit waits queued.
         var settings = options.Value;
-        if (!settings.AdmissionEnabled)
+        if (!settings.AdmissionEnabled
+            || !await HostedExecution.IsOpenAsync(db, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure<HostedRunCreated>(HostedRunErrors.AdmissionDisabled);
         }

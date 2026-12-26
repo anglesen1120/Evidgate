@@ -17,6 +17,10 @@ internal sealed class HostedRunOptions
     [RegularExpression(@"\Asha256:[0-9a-f]{64}\z", ErrorMessage = "EVIDGATE:Hosted:RunnerImageDigest must be sha256:<64 lower-case hex>")]
     public string? RunnerImageDigest { get; set; }
 
+    /// <summary>Hosted jobs one organization may have leased or running at one time.</summary>
+    [Range(1, 10)]
+    public int ConcurrentJobsPerOrganization { get; set; } = 2;
+
     /// <summary>Seconds a hosted job may wait for a runner before it ends unschedulable.</summary>
     [Range(1, 86_400)]
     public int QueueTimeoutSeconds { get; set; } = 900;
