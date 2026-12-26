@@ -68,6 +68,12 @@ function press(selector: string): void {
   button.click();
 }
 
+/** A real press focuses the button first; `click()` alone does not. */
+function checkAgain(): void {
+  inDialog<HTMLButtonElement>('[data-script-files] [data-file-check-again]')?.focus();
+  press('[data-file-check-again]');
+}
+
 describe('ScriptFilesComponent', () => {
   provideLayoutTestStubs();
   let data: ScriptsData;
@@ -105,8 +111,11 @@ describe('ScriptFilesComponent', () => {
     const list = pendingList();
     const mounting = open();
     await vi.waitFor(() =>
-      expect(inDialog('[data-script-files] app-loading-pattern')).not.toBeNull(),
+      expect(inDialog('[data-script-files] [data-files-loading]')?.textContent.trim()).toBe(
+        SCRIPT_FILES_COPY.loading,
+      ),
     );
+    expect(inDialog('[data-script-files] h2')).toBeNull();
     expect(text()).not.toContain(SCRIPT_FILES_COPY.empty);
     list.answer({ items: [] });
     await mounting;
@@ -123,6 +132,8 @@ describe('ScriptFilesComponent', () => {
     data.files.mockResolvedValue({ items: [OUTLINE] });
     const router = await open();
     press('app-error-pattern button');
+    // The retry button goes away; focus must not fall out of the dialog with it.
+    expect(document.activeElement).toBe(inDialog('[data-script-files] h3'));
     await settle(router);
     expect(data.files).toHaveBeenCalledTimes(2);
     expect(all('[data-script-file]')).toHaveLength(1);
@@ -161,7 +172,12 @@ describe('ScriptFilesComponent', () => {
     [
       'deleted',
       { state: 'deleted' as const, content_gated: true, unavailable_reason: 'deleted' as const },
-      SCRIPT_FILES_COPY.deleted,
+      SCRIPT_FILES_COPY.removed,
+    ],
+    [
+      'deleted',
+      { state: 'pending_delete' as const, unavailable_reason: 'deleted' as const },
+      SCRIPT_FILES_COPY.removed,
     ],
   ])('withholds a %s file and offers no way to open it (%o)', async (access, patch, words) => {
     data.files.mockResolvedValue({ items: [file('artifact-held', patch)] });
@@ -176,9 +192,50 @@ describe('ScriptFilesComponent', () => {
     data.files.mockResolvedValueOnce({ items: [file('artifact-new', { scan_state: 'pending' })] });
     data.files.mockResolvedValue({ items: [file('artifact-new')] });
     const router = await open();
-    press('[data-file-check-again]');
+    checkAgain();
     await settle(router);
-    expect(all('[data-file-show]')).toHaveLength(1);
+    expect(document.activeElement).toBe(inDialog('[data-file-show]'));
+  });
+
+  it('says that a checked file still waits, and leaves the focus on its button', async () => {
+    data.files.mockResolvedValue({ items: [file('artifact-new', { scan_state: 'pending' })] });
+    const router = await open();
+    checkAgain();
+    await settle(router);
+    expect(data.files).toHaveBeenCalledTimes(2);
+    expect(text()).toContain(SCRIPT_FILES_COPY.stillWaiting);
+    expect(document.activeElement).toBe(inDialog('[data-file-check-again]'));
+  });
+
+  it('keeps the focus on the row of a checked file that came back flagged', async () => {
+    data.files.mockResolvedValueOnce({ items: [file('artifact-new', { scan_state: 'pending' })] });
+    data.files.mockResolvedValue({
+      items: [file('artifact-new', { scan_state: 'flagged', unavailable_reason: 'flagged' })],
+    });
+    const router = await open();
+    checkAgain();
+    await settle(router);
+    expect(document.activeElement).toBe(inDialog('[data-script-file]'));
+    expect(text()).not.toContain(SCRIPT_FILES_COPY.stillWaiting);
+  });
+
+  it('calls the accessibility snapshot a page outline', async () => {
+    data.files.mockResolvedValue({ items: [OUTLINE] });
+    await open();
+    expect(inDialog('[data-script-file] p')?.textContent).toContain(SCRIPT_FILES_COPY.outlineKind);
+  });
+
+  it('keeps the busy button short while a file is prepared', async () => {
+    data.files.mockResolvedValue({ items: [OUTLINE] });
+    data.downloadUrl.mockReturnValue(new Promise(() => undefined));
+    const router = await open();
+    press('[data-file-download]');
+    router.detectChanges();
+    await vi.waitFor(() =>
+      expect(inDialog('[data-file-download]')?.textContent.trim()).toBe(
+        RUN_FILES_COPY.preparingAction,
+      ),
+    );
   });
 
   it('shows the outline as indented text on a press and drops it when hidden', async () => {
@@ -315,6 +372,7 @@ describe('ScriptFilesComponent', () => {
     expect(data.readFile).not.toHaveBeenCalled();
 
     press('[data-file-error] button');
+    expect(document.activeElement).toBe(inDialog('[data-file-show]'));
     await settle(router);
     expect(inDialog('[data-outline]')?.textContent).toBe('- main');
     expect(inDialog('[data-file-error]')).toBeNull();

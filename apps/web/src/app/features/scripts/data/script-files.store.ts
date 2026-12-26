@@ -56,6 +56,8 @@ interface ScriptFilesState {
   readonly scope: ScriptFilesScope | null;
   readonly rows: Readonly<Record<string, ScriptFileRow>>;
   readonly announcement: ScriptFileAnnouncement;
+  /** The file whose "Check again" last read the list, until another press. */
+  readonly rechecked: string | null;
 }
 
 /** A larger screenshot is offered for download only; it is not held in the page. */
@@ -93,7 +95,7 @@ function contentOf(file: ScriptFile, bytes: Uint8Array<ArrayBuffer>): Promise<Sh
 }
 
 export const ScriptFilesStore = signalStore(
-  withState<ScriptFilesState>({ scope: null, rows: {}, announcement: null }),
+  withState<ScriptFilesState>({ scope: null, rows: {}, announcement: null, rechecked: null }),
   withProps(() => ({
     _data: inject(GeneratedScriptsDataService),
     _artifacts: inject(ArtifactDataService),
@@ -178,7 +180,7 @@ export const ScriptFilesStore = signalStore(
       const shown = store.rows()[id]?.shown ?? null;
       const idle = { action, busy: false, shown, problem: null, error: null };
       setRow(id, { ...idle, busy: true });
-      patchState(store, { announcement: 'preparing' });
+      patchState(store, { announcement: 'preparing', rechecked: null });
       try {
         await follow(file, action, controller.signal);
       } catch (cause) {
@@ -198,10 +200,16 @@ export const ScriptFilesStore = signalStore(
     return {
       connect: signalMethod<ScriptFilesScope>((scope) => {
         abortPresses();
-        patchState(store, { scope, rows: {}, announcement: null });
+        patchState(store, { scope, rows: {}, announcement: null, rechecked: null });
       }),
       reload(): void {
         if (store._listWait.ready()) store._list.reload();
+      },
+      /** Reads the list again for one file that waits for its scan. */
+      recheck(id: string): void {
+        if (!store._listWait.ready() || store.loading()) return;
+        patchState(store, { announcement: null, rechecked: id });
+        store._list.reload();
       },
       press,
       /** Drops what was shown, so the content does not stay in the page. */

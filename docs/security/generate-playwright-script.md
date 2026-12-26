@@ -44,21 +44,26 @@ a server that sends none gets nothing. The CLI reads no project policy itself.
 
 - **Outline.** Taken after the step's pre-action check, before its action, with
   the same builder and masker the Playwright adapter uses. It holds roles, a few
-  states and names: no field value, address or free text. A name is also left out
-  when it repeats a value the run typed, a query value of an open frame, a cookie
-  value or a field's value, and secret-shaped text is redacted. On a page with
-  frames the document says `element` scope.
+  states and names: no field value, selected option, address or free text. A name
+  is also left out when it repeats a value a case step types or names as a secret,
+  a query or fragment value of an open frame, a cookie value or a field's value on
+  that page, and secret-shaped text is redacted. A value shorter than three
+  characters is not matched this way. On a page with frames the document says
+  `element` scope.
 - **Screenshot.** Only when the project has **its own** capture row enabling
   `screenshot` (the kind's default does not count), at most 10 per run, with
   every form field covered by Playwright's `mask`. The server refuses a
   screenshot upload without that row.
 - **What the masking does not catch.** A secret the page shows that has no
-  recognisable shape and was never typed or stored by the run; a hidden input's
-  value repeated in another element's name; a field whose value equals its own
-  label (the label is kept); typed content in a `contenteditable` element that
-  has no `textbox` role. A screenshot covers fields only: every other pixel of the
-  page, personal data included, is in the picture, and the secret scan reads the
-  file's bytes, so it finds nothing drawn in it.
+  recognisable shape and matches nothing listed above (what the seed script typed,
+  kept in web storage or sent as a header is not collected, nor is a value from a
+  field or address of an earlier page); a hidden input's value repeated in another
+  element's name; a field whose value equals its own label (the label is kept);
+  typed content in a `contenteditable` element that has no `textbox` role. A
+  screenshot covers the fields Playwright can reach (not those inside a closed
+  shadow root) and nothing else: every other pixel of the page, personal data
+  included, is in the picture, and the secret scan reads the file's bytes, so it
+  finds nothing drawn in it.
 - **Access.** Both kinds are stored as `sensitive`. A file is served only after
   completion and secret scan, only through `download-url`, and only with
   `artifact:read_sensitive`; the list (`authoring:read`) shows such a caller no

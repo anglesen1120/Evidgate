@@ -273,7 +273,6 @@ async function bindElementAction(
       operations: [operationFor(action, resolution.locator)],
     };
   }
-  if (action.kind === 'fill' || action.kind === 'select') state.capture?.typed(action.value);
   await state.capture?.step(session, step.no);
   const acted = await performAction(session, handle, action);
   // A failed action may still have started a navigation: its origin and caps are checked too.
@@ -307,6 +306,20 @@ async function bindOne(
   return bindElementAction(session, step, action, assertion, state, title);
 }
 
+/**
+ * Every value the case names is withheld before the first outline is kept: a page may already
+ * show what a later step types, or what a step that is never run would have typed.
+ */
+function withholdCaseValues(capture: StepCapture, steps: readonly CaseStep[]): void {
+  for (const step of steps) {
+    const reading = readStep(step);
+    if (reading.kind === 'unreadable') continue;
+    const { action, assertion } = reading;
+    if (action.kind === 'fill' || action.kind === 'select') capture.withhold(action.value);
+    for (const value of stepSecrets(action, assertion).mask) capture.withhold(value);
+  }
+}
+
 /** Binds every case step in order against the session, starting from the environment's base URL. */
 export async function bindSteps(
   session: ExplorationSession,
@@ -323,6 +336,7 @@ export async function bindSteps(
     );
   }
   try {
+    if (capture !== undefined) withholdCaseValues(capture, steps);
     await session.withinDeadline(async () => {
       await session.goto('');
       await session.checkpoint();

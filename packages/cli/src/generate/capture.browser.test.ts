@@ -31,6 +31,15 @@ const routes: Readonly<Record<string, FixtureRoute>> = {
     <iframe title="Widget" src="/frame" width="300" height="60"></iframe>
   </body>
 </html>`,
+  '/case': `<!doctype html>
+<html lang="en">
+  <body>
+    <h1>Invite LATER-canary</h1>
+    <h2>Key SETUP-canary</h2>
+    <label>Name <input /></label>
+    <button type="button">Save</button>
+  </body>
+</html>`,
   '/frame': `<!doctype html>
 <html lang="en"><body style="margin:0"><label>Inner <input value="FRAME-canary" /></label></body></html>`,
 };
@@ -46,6 +55,37 @@ afterAll(async () => {
 });
 
 describe('capture on a real page', () => {
+  it('keeps_values_of_later_and_never_run_steps_out_of_an_earlier_outline', async () => {
+    const capture = new PageCapture({
+      a11y_snapshot: true,
+      screenshot: false,
+      max_files: 20,
+      max_screenshots: 10,
+    });
+    const bound = await bind(
+      browser,
+      routes,
+      [
+        step(1, 'Open /case'),
+        step(2, 'Click the Save button'),
+        step(3, 'Type "SETUP-canary" into the Password field'),
+        step(4, 'Type "LATER-canary" into the Name field'),
+      ],
+      { capture },
+    );
+
+    expect(bound.map((entry) => entry.state)).toEqual([
+      'not_applicable',
+      'bound',
+      'not_applicable',
+      'bound',
+    ]);
+    const outcome = capture.outcome(new Set([2]));
+    const text = outcome.files.map((file) => file.bytes.toString('utf8')).join('\n');
+    expect(text).toContain('"name":"Save"');
+    expect(text).not.toContain('canary');
+  }, 60_000);
+
   it('writes an outline without field values and a screenshot with every field covered', async () => {
     const capture = new PageCapture({
       a11y_snapshot: true,

@@ -15,7 +15,9 @@ export const SCRIPT_FILES_COPY = {
   shown: $localize`:@@scripts.files.shown:The file is shown below its buttons.`,
   unchecked: $localize`:@@scripts.files.unchecked:Waiting for the secret scan. It can be opened once the scan passes.`,
   checkAgain: $localize`:@@scripts.files.check-again:Check again`,
-  deleted: $localize`:@@scripts.files.deleted:Removed under the retention policy. Its content is no longer stored.`,
+  stillWaiting: $localize`:@@scripts.files.still-waiting:Still waiting for the secret scan`,
+  removed: $localize`:@@scripts.files.removed:Not available: this file was removed or is waiting to be removed.`,
+  outlineKind: $localize`:@@scripts.files.kind-outline:Page outline`,
   truncated: $localize`:@@scripts.files.truncated:This outline was cut short: the page has more than was stored.`,
   noElements: $localize`:@@scripts.files.no-elements:The outline lists no elements.`,
 } as const;

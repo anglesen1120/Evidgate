@@ -225,7 +225,8 @@ internal sealed class RequestGeneratedScriptArtifactUploadUrlHandler(
         string owner,
         CancellationToken cancellationToken)
     {
-        // A second run of generate over the same pages must not store them twice.
+        // A later run of generate over the same pages stores nothing new. Two runs at the same instant can both
+        // store, at the cost of one of the script's file places.
         var stored = await db
             .ScalarAsync<bool>(
                 AlreadyStoredSql,

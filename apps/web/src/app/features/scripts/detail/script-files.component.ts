@@ -1,12 +1,16 @@
 // The script dialog's "what the generator saw": the stored page outlines and screenshots, grouped
 // by the steps bound on each page. Nothing of a file is read until it is asked for.
+import { DOCUMENT } from '@angular/common';
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   input,
   LOCALE_ID,
+  viewChild,
 } from '@angular/core';
 import { HlmButtonImports } from '@evidgate/ui/button';
 
@@ -16,7 +20,6 @@ import {
   ErrorPatternComponent,
   ForbiddenPatternComponent,
   InlineFeedbackComponent,
-  LoadingPatternComponent,
 } from '../../../shared/ui/states';
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
 import { formatBytes } from '../../../shared/ui/values/format-bytes';
@@ -40,7 +43,6 @@ import {
     ForbiddenPatternComponent,
     InlineFeedbackComponent,
     LiveStatusComponent,
-    LoadingPatternComponent,
   ],
   providers: [ScriptFilesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +51,10 @@ import {
 })
 export class ScriptFilesComponent {
   private readonly localeId = inject(LOCALE_ID);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(ScriptFilesStore);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   readonly projectId = input.required<string>();
   readonly scriptId = input.required<string>();
@@ -62,7 +67,17 @@ export class ScriptFilesComponent {
   protected readonly outlineRegionLabel = outlineRegionLabel;
   protected readonly screenshotAlt = screenshotAlt;
 
+  /** The list's answer to "Check again": the asked file as it is now, if it is still listed. */
+  private readonly answered = computed(() => {
+    const id = this.store.rechecked();
+    if (id === null || this.store.loading()) return null;
+    const files = this.store.pages()?.flatMap((page) => page.files) ?? [];
+    return { id, file: files.find((file) => file.artifact_id === id) ?? null };
+  });
+
   protected readonly announcement = computed(() => {
+    const file = this.answered()?.file;
+    if (file && accessOf(file) === 'unchecked') return SCRIPT_FILES_COPY.stillWaiting;
     switch (this.store.announcement()) {
       case 'preparing':
         return RUN_FILES_COPY.preparing;
@@ -79,10 +94,22 @@ export class ScriptFilesComponent {
     this.store.connect(
       computed(() => ({ projectId: this.projectId(), scriptId: this.scriptId() })),
     );
+    // A new state takes the "Check again" button away, and the focus with it: put it back on the
+    // row, or on the heading when the row is gone too.
+    afterRenderEffect(() => {
+      const answer = this.answered();
+      if (!answer || this.document.activeElement !== this.document.body) return;
+      const row = this.host.nativeElement.querySelector<HTMLElement>(
+        `[data-file-id="${answer.id}"]`,
+      );
+      const target = row?.querySelector<HTMLElement>('[data-file-show]') ?? row;
+      (target ?? this.heading().nativeElement).focus();
+    });
   }
 
   protected kindLabel(file: ScriptFile): string {
-    return KIND_LABELS[file.kind];
+    // Named as the buttons name it: "accessibility snapshot" reads as a second picture.
+    return file.kind === 'a11y_snapshot' ? SCRIPT_FILES_COPY.outlineKind : KIND_LABELS[file.kind];
   }
 
   protected size(file: ScriptFile): string | null {
@@ -92,7 +119,7 @@ export class ScriptFilesComponent {
   protected withheldReason(file: ScriptFile): string {
     switch (accessOf(file)) {
       case 'deleted':
-        return SCRIPT_FILES_COPY.deleted;
+        return SCRIPT_FILES_COPY.removed;
       case 'flagged':
         return REASONS.flagged;
       case 'gated':
@@ -108,7 +135,7 @@ export class ScriptFilesComponent {
 
   protected showLabel(file: ScriptFile): string {
     const row = this.row(file);
-    if (row?.busy && row.action === 'show') return RUN_FILES_COPY.preparing;
+    if (row?.busy && row.action === 'show') return RUN_FILES_COPY.preparingAction;
     if (file.kind === 'screenshot') {
       return row?.shown ? SCRIPT_FILES_COPY.hideScreenshot : SCRIPT_FILES_COPY.showScreenshot;
     }
@@ -118,7 +145,7 @@ export class ScriptFilesComponent {
   protected downloadLabel(file: ScriptFile): string {
     const row = this.row(file);
     return row?.busy && row.action === 'download'
-      ? RUN_FILES_COPY.preparing
+      ? RUN_FILES_COPY.preparingAction
       : RUN_FILES_COPY.download;
   }
 

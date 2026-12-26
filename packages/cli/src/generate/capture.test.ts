@@ -110,7 +110,23 @@ describe('page capture', () => {
     page.frameUrls = ['https://app.example.test/widget?t=FRAMEQ-canary'];
     page.cookies = ['COOKIE%2Fcanary'];
     const capture = new PageCapture(allowance);
-    capture.typed('TYPED-canary');
+    capture.withhold('TYPED-canary');
+    await capture.step(page.session, 1);
+
+    const text = outlineText(capture.outcome(all(1)));
+    expect(text).toContain('"name":"Cancel"');
+    expect(text).not.toContain('canary');
+  });
+
+  it.each([
+    ['https://app.example.test/#FRAG%20canary', 'Section FRAG canary'],
+    ['https://app.example.test/#FRAG%20canary', 'Section FRAG%20canary'],
+    ['https://app.example.test/#/invite?token=HASHQ-canary', 'Join HASHQ-canary'],
+    ['https://app.example.test/#access_token=OAUTH+canary&x=1', 'Use OAUTH canary'],
+  ])('keeps_the_fragment_of_%s_out_of_the_outline_name_%s', async (url, name) => {
+    const page = fakePage(`- heading "${name}"\n- button "Cancel"`);
+    page.url = url;
+    const capture = new PageCapture(allowance);
     await capture.step(page.session, 1);
 
     const text = outlineText(capture.outcome(all(1)));

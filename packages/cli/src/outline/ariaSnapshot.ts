@@ -97,6 +97,11 @@ function sortOut(lines: readonly OutlineLine[]): { kept: Kept[]; dropped: Set<st
       holdsInput: false,
     };
     open.push(frame);
+    // A chosen option is a field's value wherever its list stands (listbox, multi-select).
+    if (line.role === 'option' && line.attributes.includes('selected')) {
+      drop(line.name);
+      drop(line.value);
+    }
     if (isInput) {
       drop(line.value);
       // An ancestor that is already marked has marked its own ancestors.

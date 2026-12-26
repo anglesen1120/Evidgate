@@ -7,13 +7,17 @@ import { escapeInvisibleChars } from '../../../shared/ui/values/ref-name-display
 
 export type ScriptFile = GeneratedScriptArtifact;
 
-/** `open` is the only answer that offers the content; anything unknown withholds it. */
+/**
+ * `open` is the only answer that offers the content; anything unknown withholds it. `deleted`
+ * covers a file already removed and one still waiting to be, whatever asked for its removal.
+ */
 export type FileAccess = 'open' | 'deleted' | 'flagged' | 'unavailable' | 'gated' | 'unchecked';
 
 export function accessOf(file: ScriptFile): FileAccess {
-  if (file.unavailable_reason === 'deleted' || file.state !== 'ready') return 'deleted';
-  if (file.unavailable_reason === 'flagged' || file.scan_state === 'flagged') return 'flagged';
-  if (file.unavailable_reason !== null) return 'unavailable';
+  const { state, unavailable_reason: reason } = file;
+  if (reason === 'deleted' || state === 'pending_delete' || state === 'deleted') return 'deleted';
+  if (reason === 'flagged' || file.scan_state === 'flagged') return 'flagged';
+  if (reason !== null || state !== 'ready') return 'unavailable';
   if (file.content_gated) return 'gated';
   return file.scan_state === 'clean' ? 'open' : 'unchecked';
 }

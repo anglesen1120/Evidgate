@@ -185,6 +185,26 @@ describe('page outline masking', () => {
     ]);
   });
 
+  it('drops_the_name_of_a_chosen_option_outside_a_combobox_and_every_echo_of_it', () => {
+    const yaml = [
+      '- listbox "Recipients":',
+      '  - option "Vietnam" [selected]',
+      '  - option "Germany"',
+      '  - option "Norway" [selected]',
+      '- heading "Orders from Vietnam"',
+      '- heading "Orders from Norway"',
+    ].join('\n');
+
+    expect(names(yaml)).toEqual([
+      'Recipients',
+      undefined,
+      'Germany',
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('drops_a_name_that_echoes_a_dropped_value_in_another_case', () => {
     const yaml = [
       '- textbox "Password": hunter-two-value',

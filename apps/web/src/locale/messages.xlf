@@ -32933,7 +32933,7 @@
         <source>The request did not complete. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/data/script-files.store.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">72</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.store.ts</context>
@@ -34977,95 +34977,109 @@
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="scripts.files.deleted" datatype="html">
-        <source>Removed under the retention policy. Its content is no longer stored.</source>
+      <trans-unit id="scripts.files.still-waiting" datatype="html">
+        <source>Still waiting for the secret scan</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
           <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.files.removed" datatype="html">
+        <source>Not available: this file was removed or is waiting to be removed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.files.kind-outline" datatype="html">
+        <source>Page outline</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.truncated" datatype="html">
         <source>This outline was cut short: the page has more than was stored.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.no-elements" datatype="html">
         <source>The outline lists no elements.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.unreadable" datatype="html">
         <source>This file could not be shown here</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.unreadable-text" datatype="html">
         <source>The browser could not read it from storage. Try again, or download it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.too-large" datatype="html">
         <source>Too large to show here</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.too-large-text" datatype="html">
         <source>Download the file to open it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.invalid" datatype="html">
         <source>This file cannot be shown</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.invalid-text" datatype="html">
         <source>Its content is not what this screen can read. You can still download it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.step" datatype="html">
         <source>Step <x id="steps" equiv-text="steps"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.steps" datatype="html">
         <source>Steps <x id="steps" equiv-text="steps"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.outline-label" datatype="html">
         <source>Page outline, <x id="steps" equiv-text="steps"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.files.screenshot-alt" datatype="html">
         <source>Screenshot of the page, <x id="steps" equiv-text="steps"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-files.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.state.draft" datatype="html">

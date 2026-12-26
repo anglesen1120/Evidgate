@@ -1,6 +1,15 @@
-<h3 class="m-0 text-base font-semibold">{{ copy.heading }}</h3>
+<h3
+  #heading
+  class="m-0 text-base font-semibold focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
+  tabindex="-1"
+>
+  {{ copy.heading }}
+</h3>
 <p class="m-0 max-w-prose text-sm text-muted-foreground">{{ copy.help }}</p>
 <app-live-status [text]="announcement()" />
+<p class="m-0 text-sm text-muted-foreground empty:hidden" role="status" data-files-loading>
+  {{ store.pages() || store.listError() ? '' : copy.loading }}
+</p>
 
 @if (store.listError(); as failure) {
   @if (failure.kind === 'forbidden') {
@@ -11,7 +20,7 @@
       [headingLevel]="4"
       [error]="failure"
       [retryDisabled]="!store.listReady()"
-      (retry)="store.reload()"
+      (retry)="heading.focus(); store.reload()"
     />
   }
 } @else if (store.pages(); as pages) {
@@ -30,8 +39,10 @@
           <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-2) p-0">
             @for (file of page.files; track file.artifact_id) {
               <li
-                class="grid min-w-0 gap-(--eg-space-2) rounded-md border border-border p-(--eg-space-3)"
+                class="grid min-w-0 gap-(--eg-space-2) rounded-md border border-border p-(--eg-space-3) focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
+                tabindex="-1"
                 data-script-file
+                [attr.data-file-id]="file.artifact_id"
                 [attr.data-access]="accessOf(file)"
               >
                 <p class="m-0 text-sm">
@@ -44,6 +55,7 @@
                   @case ('open') {
                     <div class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
                       <button
+                        #showButton
                         hlmBtn
                         [variant]="'outline'"
                         [size]="'sm'"
@@ -81,7 +93,7 @@
                           [headingLevel]="5"
                           [error]="failure"
                           [retryDisabled]="!store.actionsReady()"
-                          (retry)="store.retry(file)"
+                          (retry)="showButton.focus(); store.retry(file)"
                         />
                       }
                       @if (state.problem === 'download-failed') {
@@ -112,7 +124,7 @@
                           }
                           @if (shown.text) {
                             <pre
-                              class="m-0 max-h-[50dvh] min-w-0 overflow-auto rounded-md border border-border bg-muted p-(--eg-space-4) text-xs"
+                              class="m-0 max-h-[50dvh] min-w-0 overflow-auto rounded-md border border-border bg-muted p-(--eg-space-4) text-xs focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
                               role="region"
                               tabindex="0"
                               data-outline
@@ -125,7 +137,7 @@
                           }
                         } @else {
                           <div
-                            class="max-h-[50dvh] w-fit max-w-full min-w-0 overflow-auto rounded-md border border-border"
+                            class="max-h-[50dvh] w-fit max-w-full min-w-0 overflow-auto rounded-md border border-border focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
                             role="region"
                             tabindex="0"
                             [attr.aria-label]="screenshotAlt(stepsLabel(page.stepNos))"
@@ -157,7 +169,7 @@
                         [attr.aria-busy]="store.loading()"
                         [attr.aria-disabled]="store.loading() || !store.listReady()"
                         [attr.aria-label]="actionName(copy.checkAgain, file, page)"
-                        (click)="store.reload()"
+                        (click)="store.recheck(file.artifact_id)"
                       >
                         {{ copy.checkAgain }}
                       </button>
@@ -176,6 +188,4 @@
       }
     </ol>
   }
-} @else {
-  <app-loading-pattern [busy]="true" [label]="copy.loading" />
 }

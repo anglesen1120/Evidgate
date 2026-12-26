@@ -85,6 +85,10 @@ Because both failures are silent at run time, 10.2.1-T1.4's Done-when (planned) 
 refuse a non-`https:` endpoint or one whose origin is missing from `EVIDGATE_WEB_CONNECT_SRC`, and
 adds a post-deploy CORS preflight + test-span smoke against the collector.
 
+The object-storage origin belongs in the same variable, and the bucket needs CORS limited to the web
+origin: `PUT` with the signed headers for requirement upload, `GET` for the outline and screenshot a
+generated script shows. Customer object storage is not set up yet, so neither is checked by a deploy.
+
 `requiredAtBoot` in the matrix means the process exits **non-zero, naming the key** when the value is
 missing or malformed — the validated-options mechanism of 01.1.2-T1 (`IOptions` +
 `ValidateDataAnnotations` + `ValidateOnStart`, and `MigratorOptions.FromEnvironment` for the migration

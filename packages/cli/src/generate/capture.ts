@@ -35,8 +35,8 @@ const TOOLS = { redact, canonicalize: canonicalizeJson, mask: redacted };
 
 /** What the binding engine tells the capture. Neither call ever throws. */
 export interface StepCapture {
-  /** A value the session is about to type or choose: no later outline may repeat it. */
-  typed(value: string): void;
+  /** A value of the case: no outline taken from here on may repeat it. */
+  withhold(value: string): void;
   /** The live page of a step whose check passed, before the step's action. */
   step(session: ExplorationSession, stepNo: number): Promise<void>;
 }
@@ -83,17 +83,27 @@ function decoded(value: string): string {
   }
 }
 
-function addQueryValues(into: Set<string>, frame: Pick<Frame, 'url'>): void {
-  const url = new URL(frame.url());
-  for (const value of url.searchParams.values()) into.add(value);
-  for (const pair of url.search.slice(1).split('&')) {
+/** The values of a query string, both as decoded and as written. */
+function addPairValues(into: Set<string>, query: string): void {
+  for (const value of new URLSearchParams(query).values()) into.add(value);
+  for (const pair of query.split('&')) {
     const at = pair.indexOf('=');
     if (at >= 0) into.add(pair.slice(at + 1));
   }
 }
 
+function addAddressValues(into: Set<string>, frame: Pick<Frame, 'url'>): void {
+  const url = new URL(frame.url());
+  addPairValues(into, url.search.slice(1));
+  const fragment = url.hash.slice(1);
+  into.add(fragment);
+  into.add(decoded(fragment));
+  // A route's query (`#/invite?token=x`), or a fragment that is one itself (`#token=x`).
+  addPairValues(into, fragment.slice(fragment.indexOf('?') + 1));
+}
+
 export class PageCapture implements StepCapture {
-  private readonly typedValues = new Set<string>();
+  private readonly caseValues = new Set<string>();
   /** Keyed by the outline document: that is what makes two pages the same state. */
   private readonly states = new Map<string, PageState>();
   private readonly failed = new Set<number>();
@@ -101,8 +111,8 @@ export class PageCapture implements StepCapture {
 
   constructor(private readonly allowance: CaptureAllowance) {}
 
-  typed(value: string): void {
-    this.typedValues.add(value);
+  withhold(value: string): void {
+    this.caseValues.add(value);
   }
 
   async step(session: ExplorationSession, stepNo: number): Promise<void> {
@@ -128,8 +138,8 @@ export class PageCapture implements StepCapture {
     const yaml = await page.ariaSnapshot({ timeout: budget() });
     // Read after the snapshot, so a value the page set while it was taken is dropped too. A
     // failed read throws: without these values the outline is not safe to keep.
-    const dropped = new Set(this.typedValues);
-    for (const frame of page.frames()) addQueryValues(dropped, frame);
+    const dropped = new Set(this.caseValues);
+    for (const frame of page.frames()) addAddressValues(dropped, frame);
     for (const { value } of await within(budget, page.context().cookies())) {
       dropped.add(value);
       dropped.add(decoded(value));

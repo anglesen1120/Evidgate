@@ -33417,8 +33417,8 @@
       <trans-unit id="scripts.files.heading" datatype="html"><source>What the generator saw</source><target>Những gì trình sinh mã đã thấy</target></trans-unit>
       <trans-unit id="scripts.files.help" datatype="html"><source>The outline of each page where steps were bound, and a screenshot where one was taken. The words in them come from the tested application and are shown as plain text. Each file you open is recorded in the audit log.</source><target>Cấu trúc của từng trang có bước đã gắn phần tử, kèm ảnh chụp màn hình nếu đã chụp. Chữ trong đó đến từ ứng dụng được kiểm thử và chỉ hiển thị dưới dạng văn bản thuần. Mỗi tệp bạn mở đều được ghi vào nhật ký kiểm toán.</target></trans-unit>
       <trans-unit id="scripts.files.loading" datatype="html"><source>Loading the page files</source><target>Đang tải các tệp của trang</target></trans-unit>
-      <trans-unit id="scripts.files.empty" datatype="html"><source>No page files for this script</source><target>Kịch bản này không có tệp trang nào</target></trans-unit>
-      <trans-unit id="scripts.files.empty-text" datatype="html"><source>No page outline or screenshot was stored while this script was generated.</source><target>Không có cấu trúc trang hay ảnh chụp màn hình nào được lưu khi kịch bản này được sinh ra.</target></trans-unit>
+      <trans-unit id="scripts.files.empty" datatype="html"><source>No page files for this script</source><target>Tập lệnh này không có tệp trang nào</target></trans-unit>
+      <trans-unit id="scripts.files.empty-text" datatype="html"><source>No page outline or screenshot was stored while this script was generated.</source><target>Không có cấu trúc trang hay ảnh chụp màn hình nào được lưu khi tập lệnh này được sinh ra.</target></trans-unit>
       <trans-unit id="scripts.files.show-outline" datatype="html"><source>Show outline</source><target>Hiện cấu trúc trang</target></trans-unit>
       <trans-unit id="scripts.files.hide-outline" datatype="html"><source>Hide outline</source><target>Ẩn cấu trúc trang</target></trans-unit>
       <trans-unit id="scripts.files.show-screenshot" datatype="html"><source>Show screenshot</source><target>Hiện ảnh chụp</target></trans-unit>
@@ -33426,7 +33426,9 @@
       <trans-unit id="scripts.files.shown" datatype="html"><source>The file is shown below its buttons.</source><target>Tệp được hiển thị bên dưới các nút của nó.</target></trans-unit>
       <trans-unit id="scripts.files.unchecked" datatype="html"><source>Waiting for the secret scan. It can be opened once the scan passes.</source><target>Đang chờ quét bí mật. Chỉ mở được sau khi tệp qua được bước quét.</target></trans-unit>
       <trans-unit id="scripts.files.check-again" datatype="html"><source>Check again</source><target>Kiểm tra lại</target></trans-unit>
-      <trans-unit id="scripts.files.deleted" datatype="html"><source>Removed under the retention policy. Its content is no longer stored.</source><target>Đã bị xóa theo chính sách lưu giữ. Nội dung không còn được lưu.</target></trans-unit>
+      <trans-unit id="scripts.files.still-waiting" datatype="html"><source>Still waiting for the secret scan</source><target>Vẫn đang chờ quét bí mật</target></trans-unit>
+      <trans-unit id="scripts.files.removed" datatype="html"><source>Not available: this file was removed or is waiting to be removed.</source><target>Không còn mở được: tệp đã bị xóa hoặc đang chờ xóa.</target></trans-unit>
+      <trans-unit id="scripts.files.kind-outline" datatype="html"><source>Page outline</source><target>Cấu trúc trang</target></trans-unit>
       <trans-unit id="scripts.files.truncated" datatype="html"><source>This outline was cut short: the page has more than was stored.</source><target>Cấu trúc này đã bị cắt bớt: trang có nhiều nội dung hơn phần được lưu.</target></trans-unit>
       <trans-unit id="scripts.files.no-elements" datatype="html"><source>The outline lists no elements.</source><target>Cấu trúc này không liệt kê phần tử nào.</target></trans-unit>
       <trans-unit id="scripts.files.unreadable" datatype="html"><source>This file could not be shown here</source><target>Không thể hiển thị tệp này tại đây</target></trans-unit>
