@@ -79,6 +79,7 @@ ALL_STAGES=(
   check-codegen-drift
   check-permissions-drift
   check-rls
+  check-no-secret-values
   check-review-blockers
   check-review-infra
   check-gate-scope
@@ -354,6 +355,11 @@ run_stage() {
     stage "check-rls"
     python3 scripts/check-rls.py
     python3 -m unittest scripts/tests/test_check_rls.py
+    ;;
+  check-no-secret-values)
+    # No migrated column named like a secret without a stated kind; the self-test runs first.
+    stage "check-no-secret-values"
+    scripts/check-no-secret-values.sh
     ;;
   check-review-blockers)
     # The REVIEW.md blocking rules a grep can see, read on the lines a change set
