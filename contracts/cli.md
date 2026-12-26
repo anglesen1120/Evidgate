@@ -1717,6 +1717,14 @@ generated SDK type, so the CLI never probes a member it cannot see:
   status or decision value is server text and is never echoed; the message names
   the member only. The check runs before the verdict is read, so a pending body
   cannot read as a pass.
+- A verdict is not final once the run holds newer evidence. A body whose
+  `newer_evidence_revision` is a number (a frozen revision above the evaluated
+  one, for example after late results) is read as `status: pending`: `--wait`
+  keeps polling and ends with exit 2, never 0, whatever verdict the body carries.
+  Without `--wait` it exits 2 at once. The `--json` line then has the pending
+  shape plus a last key `newer_evidence_revision`, and stderr names the
+  revision. An absent or `null` member (an older server) changes nothing; any
+  other shape, or the member on a pending body, is exit 3.
 - Three more shapes are refused the same way (exit 3, the value never echoed),
   because each one promises something the body does not carry:
   - a `missing` entry outside the closed nine codes of 00 §8.5 — `missing_shard`,

@@ -3,6 +3,7 @@
 // disagree, whose closed members leave their set, or that this module cannot read, is a
 // request error: a pending body fills no evaluation member, `mode` is `live` or null, and each
 // `missing` entry is one of the nine codes (the closed 00 §8.5 list plus `shard_timeout`).
+// A verdict the server marks as older than the run's evidence is read as pending.
 import type { Decision } from '@evidgate/sdk';
 
 import { CliError } from '../errors.js';
@@ -30,6 +31,8 @@ export interface GateOutcome {
   readonly evaluatorVersion: string | null;
   readonly mode: string | null;
   readonly url: string | null;
+  /** Set only when the server's verdict is older than this frozen revision; then the run is pending. */
+  readonly newerEvidenceRevision?: number;
 }
 
 /** A reason line is capped to this many code points, like the server-text cap elsewhere. */
@@ -74,6 +77,7 @@ const evaluationMembers = [
   'manifest_hash',
   'evaluator_version',
   'mode',
+  'newer_evidence_revision',
 ] as const;
 
 function invalidBody(reason: string): CliError {
@@ -126,7 +130,8 @@ export function parseDecisionBody(parsed: unknown): GateOutcome {
   if (status === 'pending') {
     refuseEvaluationMembers(record);
   }
-  return {
+  const newer = newerEvidenceOf(record);
+  const outcome: GateOutcome = {
     status,
     decision: raw,
     completeness: optionalString(record, 'completeness'),
@@ -141,6 +146,43 @@ export function parseDecisionBody(parsed: unknown): GateOutcome {
     mode: modeOf(record),
     url: optionalString(record, 'url'),
   };
+  // Folded only after the whole body was read, so a malformed one is still refused.
+  return newer === null ? outcome : awaitingEvaluation(outcome.url, newer);
+}
+
+/** The pending shape of a run whose newest evidence has no decision yet. */
+function awaitingEvaluation(url: string | null, newerEvidenceRevision: number): GateOutcome {
+  return {
+    status: 'pending',
+    decision: null,
+    completeness: null,
+    evaluationId: null,
+    evidenceRevision: null,
+    outcome: null,
+    missing: null,
+    reasons: null,
+    policyHash: null,
+    manifestHash: null,
+    evaluatorVersion: null,
+    mode: null,
+    url,
+    newerEvidenceRevision,
+  };
+}
+
+/**
+ * Absent (an older server) and `null` mean the verdict covers the run's evidence. Any other shape
+ * is refused, because reading it as absent could pass a run on an outdated verdict.
+ */
+function newerEvidenceOf(record: Record<string, unknown>): number | null {
+  const value = record['newer_evidence_revision'];
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    throw invalidBody('the newer_evidence_revision was not a positive integer');
+  }
+  return value;
 }
 
 /**
@@ -266,6 +308,8 @@ export function jsonLine(outcome: GateOutcome): string {
     policy_hash: redactMember(outcome.policyHash),
     manifest_hash: redactMember(outcome.manifestHash),
     evaluator_version: redactMember(outcome.evaluatorVersion),
+    // `undefined` is dropped by the encoder, so the line is unchanged unless the server sent one.
+    newer_evidence_revision: outcome.newerEvidenceRevision,
   });
   return `${escapeJsonControls(line)}\n`;
 }

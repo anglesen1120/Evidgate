@@ -38,6 +38,7 @@ import {
   resolveEvidenceAnchor,
 } from '../../../shared/run/run-evidence-anchors';
 import { ManifestPanelComponent } from './manifest-panel.component';
+import { NewerEvidenceNoticeComponent } from './newer-evidence-notice.component';
 import { producerSlotsFromRun } from './producers/producer-slots';
 import {
   type ProducerPaging,
@@ -70,6 +71,7 @@ import { RunFilesComponent } from '../../../shared/run-files/run-files.component
     NumberValueComponent,
     CancelRunActionComponent,
     ManifestPanelComponent,
+    NewerEvidenceNoticeComponent,
     ProducerStatusTableComponent,
     RunFilesComponent,
     HlmCard,

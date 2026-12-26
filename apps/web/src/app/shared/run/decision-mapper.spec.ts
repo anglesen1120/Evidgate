@@ -202,6 +202,29 @@ describe('decision body and view mapper', () => {
     expect(map(evaluated({ policy_hash: 7 }))).toEqual(CONTRACT_INVALID);
   });
 
+  it('carries a newer unevaluated revision only when one is served', () => {
+    expect(map(evaluated({ newer_evidence_revision: 6 }))).toMatchObject({
+      evidenceRevision: 4,
+      newerEvidenceRevision: 6,
+    });
+    expect(map(evaluated({ newer_evidence_revision: null }))).not.toHaveProperty(
+      'newerEvidenceRevision',
+    );
+    expect(map(evaluated())).not.toHaveProperty('newerEvidenceRevision');
+    expect(map(pending({ newer_evidence_revision: null }))).toEqual({ kind: 'pending' });
+  });
+
+  it.each([
+    ['the evaluated revision itself', evaluated({ newer_evidence_revision: 4 })],
+    ['an older revision', evaluated({ newer_evidence_revision: 3 })],
+    ['zero', evaluated({ newer_evidence_revision: 0 })],
+    ['a fraction', evaluated({ newer_evidence_revision: 5.5 })],
+    ['a string', evaluated({ newer_evidence_revision: '6' })],
+    ['a number on a pending body', pending({ newer_evidence_revision: 2 })],
+  ])('refuses %s as the newer revision', (_name, body) => {
+    expect(map(body)).toEqual(CONTRACT_INVALID);
+  });
+
   it('accepts the documented INCONCLUSIVE and all_passed/complete combination verbatim', () => {
     expect(
       map(
