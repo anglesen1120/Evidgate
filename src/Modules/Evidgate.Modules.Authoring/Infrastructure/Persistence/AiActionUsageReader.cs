@@ -7,7 +7,7 @@ namespace Evidgate.Modules.Authoring.Infrastructure.Persistence;
 /// <param name="db">The open tenant scope's data access.</param>
 internal sealed class AiActionUsageReader(ITenantDb db) : IAiActionUsageReader
 {
-    /// <summary>The four actions, in the answer's fixed order.</summary>
+    /// <summary>Every generation action, in the answer's fixed order.</summary>
     private static readonly string[] Actions =
         ["checklist", "test_case", "rebuild", "translate", "release_summary", "failure_triage"];
 

@@ -20,7 +20,7 @@ internal static class ResultTextPermissions
     /// <param name="cancellationToken">The request's token.</param>
     internal static async ValueTask<Error?> RefusalAsync(
         IPermissionEvaluator permissions,
-        RequestPrincipal? principal,
+        IRequestPrincipal? principal,
         IRequestTenantContext context,
         string outputKind,
         CancellationToken cancellationToken)

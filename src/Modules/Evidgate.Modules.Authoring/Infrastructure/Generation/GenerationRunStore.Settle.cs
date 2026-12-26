@@ -181,7 +181,7 @@ internal sealed partial class GenerationRunStore
         }
 
         var content = cached ?? answer.Reply!.Content;
-        var (output, targets, refusal) = await ReadAnswerAsync(orgId, projectId, row, content, cancellationToken)
+        var (output, targets, refusal) = await ReadAnswerAsync(orgId, projectId, row, content, answer.Sent, cancellationToken)
             .ConfigureAwait(false);
         if (output is null)
         {
@@ -197,8 +197,8 @@ internal sealed partial class GenerationRunStore
                 cancellationToken).ConfigureAwait(false);
         }
 
-        var written = await WriteDraftsAsync(orgId, projectId, row, output, targets, cached is not null, cancellationToken)
-            .ConfigureAwait(false);
+        var written = await WriteOutputAsync(
+            orgId, projectId, row, output, targets, answer.Sent, cached is not null, cancellationToken).ConfigureAwait(false);
         if (!written.Ok)
         {
             return RolledBack(written);

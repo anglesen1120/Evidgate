@@ -47,6 +47,9 @@ internal sealed record RunAnswer(AuthoringLlmReply? Reply, string? FailureToken,
 {
     /// <summary>The signal of a refused answer that claimed a decision, or null.</summary>
     public InjectionSignal? Claim { get; init; }
+
+    /// <summary>What the run read and sent; a result text is judged against its facts and stored with them.</summary>
+    public GenerationSource? Sent { get; init; }
 }
 
 /// <summary>The claim result.</summary>
@@ -77,6 +80,7 @@ internal sealed partial class GenerationRunStore(
     IAuditTrail audit,
     GenerationInputReader inputs,
     GenerationSourceReader sources,
+    ResultFactsReader results,
     GenerationCache cache,
     GenerationUseRecorder uses,
     IAuthoringLlmGateway gateway,
