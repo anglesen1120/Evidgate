@@ -3,6 +3,31 @@ namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 /// <summary>The statements about hosted jobs; no agent pool's claim ever looks at them.</summary>
 internal static class HostedJobSql
 {
+    // Takes the switch's shared lock and reads it; a switch nobody set reads as closed.
+    internal const string ExecutionOpen = "select evidgate_resolve.hosted_execution_open()";
+
+    // Serializes the claims of one organization, so two of them cannot both see the last free slot.
+    internal const string LockSlots = "select pg_advisory_xact_lock(7425, hashtext(@org_id::text))";
+
+    // The slots an organization holds: a job keeps its slot until its lease is ended.
+    internal const string HeldSlots = """
+        select count(*)::int
+          from public.job
+         where org_id = @org_id and executor = 'hosted' and state in ('leased', 'running')
+        """;
+
+    // A running hosted job whose lease ran out before the job was done, with its run.
+    internal const string ExpiredRunning = """
+        select j.run_id as "RunId", r.project_id as "ProjectId"
+          from public.job j
+          join public.run r on r.org_id = j.org_id and r.id = j.run_id
+          join public.job_lease l on l.org_id = j.org_id and l.job_id = j.id and l.outcome = 'active'
+          left join public.producer_slot ps
+            on ps.org_id = j.org_id and ps.run_id = j.run_id and ps.producer_id = j.shard_id
+         where j.org_id = @org_id and j.id = @job_id and j.executor = 'hosted' and j.state in ('leased', 'running')
+           and l.expires_at <= now() and ps.closed_at is null
+        """;
+
     // The share lock on the run makes a cancel either wait for this claim or hide the run's jobs from it.
     internal const string LockQueued = """
         select j.run_id as "RunId", r.project_id as "ProjectId", j.job_spec_hash as "JobSpecHash"

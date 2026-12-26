@@ -37,7 +37,8 @@ internal sealed class ClaimHostedJobCommandHandler(
     IRunScriptPins pins,
     IHostedJobTokenIssuer tokens,
     IAuditTrail audit,
-    IOptions<JobLeaseOptions> options)
+    IOptions<JobLeaseOptions> options,
+    IOptions<HostedRunOptions> hosted)
     : ICommandHandler<ClaimHostedJobCommand, Result<HostedJobClaimDto>>
 {
     /// <summary>How long a job token outlives the job's execution limit: the time to upload and finalize.</summary>
@@ -56,9 +57,20 @@ internal sealed class ClaimHostedJobCommandHandler(
             return Result.Failure<HostedJobClaimDto>(JobRules.NotAHostedWorker);
         }
 
+        // Before any row lock, and before a held lease is answered again: a stopped platform answers no claim.
+        if (!await HostedExecution.IsOpenAsync(db, cancellationToken).ConfigureAwait(false))
+        {
+            audit.Suppress();
+            return Result.Success(new HostedJobClaimDto(null));
+        }
+
         var claim = new Claimant(
             scopes.Require().OrgId, workerId, command.JobId, command.ClaimKey,
             AuditActorResolver.From(principals.Current));
+
+        // Before the replay read, so a retry that overlaps the first request under its key sees that lease.
+        await db.ExecuteAsync(HostedJobSql.LockSlots, new { org_id = claim.OrgId }, cancellationToken)
+            .ConfigureAwait(false);
         if (await ReplayAsync(claim, cancellationToken).ConfigureAwait(false) is { } held)
         {
             audit.Suppress();
@@ -102,6 +114,12 @@ internal sealed class ClaimHostedJobCommandHandler(
 
     private async ValueTask<HostedClaimedJobDto?> TakeAsync(Claimant claim, CancellationToken cancellationToken)
     {
+        // The candidate list only advises: the organization's limit is decided here, under its lock.
+        if (await AtSlotLimitAsync(claim.OrgId, cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
         var queued = await db.QuerySingleOrDefaultAsync<QueuedRow>(
             HostedJobSql.LockQueued,
             new { org_id = claim.OrgId, job_id = claim.JobId },
@@ -123,7 +141,14 @@ internal sealed class ClaimHostedJobCommandHandler(
         return await LeaseAsync(claim, queued, admitted, cancellationToken).ConfigureAwait(false);
     }
 
-    // Every reason not to start a queued hosted job is decided here; the per-customer limit belongs here too.
+    private async ValueTask<bool> AtSlotLimitAsync(Guid orgId, CancellationToken cancellationToken)
+    {
+        var held = await db.QuerySingleOrDefaultAsync<int>(
+            HostedJobSql.HeldSlots, new { org_id = orgId }, cancellationToken).ConfigureAwait(false);
+        return held >= hosted.Value.ConcurrentJobsPerOrganization;
+    }
+
+    // Every other reason not to start a queued hosted job is decided here; each one ends the job.
     private async ValueTask<(Admitted? Admitted, string? Reason)> AdmitAsync(
         Claimant claim,
         QueuedRow job,

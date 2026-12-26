@@ -252,10 +252,13 @@ property. Rotation of ingest tokens, DB credentials, JWT keys and the HMAC peppe
 ### Hosted runs stay off
 
 `EVIDGATE__HOSTED__ADMISSIONENABLED` is `false` by default and **stays `false` in every environment** until the
-hosted worker (13.11.1-T5), the egress filter (13.11.1-T6.2) and the usage limits (13.11.1-T12) are delivered.
+hosted worker (13.11.1-T5), the egress filter (13.11.1-T6.2) and the minute limits (13.11.1-T11) are delivered.
 Nothing refuses to start when it is `true`: turned on early, `POST /v1/projects/{p}/hosted-runs` admits jobs that
 no worker runs, each ends `unschedulable` after `EVIDGATE__HOSTED__QUEUETIMEOUTSECONDS` and its run becomes
 INCONCLUSIVE at the collection deadline. Admission also needs `EVIDGATE__HOSTED__RUNNERIMAGEDIGEST`.
+
+The variable alone starts nothing. A fresh deployment also has its database switch **stopped**, and an operator must
+open it through the audited operator route ([hosted runs](hosted-runs.md) §1 and §7). Both steps are required.
 
 ### Secret resolution
 

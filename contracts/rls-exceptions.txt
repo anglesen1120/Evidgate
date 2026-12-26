@@ -35,6 +35,7 @@
 #              entirely — these tables are outside the rule set, not merely outside
 #              the org policy.
 
+public.hosted_execution_switch platform # the one platform row of the hosted stop switch: no org_id; no evidgate_app grant, read through evidgate_resolve.hosted_execution_open() and written only by evidgate.hosted_execution_switch_set_operator
 public.organization    platform   # T4: root of the tenant hierarchy; no org_id column, policy `id = evidgate.current_org_id()`
 public.user            platform   # D12: platform identity, holds no customer business data
 public.user_identity   platform   # D12: identity key (provider, subject); reached through membership

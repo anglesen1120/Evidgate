@@ -4,6 +4,9 @@ using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Orchestrator.Application.Hosted;
+using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -139,13 +142,15 @@ internal sealed partial class ExpiredLeaseSweepScanTaskHandler(
 /// transaction per job or run, so a failing row or batch never stops the organization's other rows and a failing
 /// organization never stops the other organizations' tasks.
 /// Claim, heartbeat and this sweep lock the job row before its lease, and a lease is ended only once: the lock
-/// holder re-reads its state and a moved lease is skipped.
+/// holder re-reads its state and a moved lease is skipped. While the platform has stopped hosted execution, an
+/// expired hosted job's run is canceled instead of the job going back to the queue.
 /// </summary>
 internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
     ITenantScopeFactory scopes,
     ITenantDb db,
     IAuditTrail audit,
     IOptions<JobLeaseOptions> options,
+    IRunStateTransition runStates,
     ILogger<ExpiredLeaseSweepOrgTaskHandler> logger) : ITransactionlessTaskHandler<ExpiredLeaseOrgPayload>
 {
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
@@ -381,16 +386,45 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
             .BeginAsync(organization, projectId: null, readOnlyTransaction: false, cancellationToken)
             .ConfigureAwait(false);
         using var unit = audit.BeginUnit();
-        var freed = await JobLeaseExpiry.FreeAsync(
-            db,
-            audit,
-            SystemActor,
-            new LeaseExpiryScope(organization, null, jobId, 1, EvidgateTelemetry.JobLeaseSourceSweep),
-            options.Value.MaxLeases,
-            cancellationToken).ConfigureAwait(false);
+        var freed = await CancelStoppedHostedAsync(organization, jobId, cancellationToken).ConfigureAwait(false)
+            ?? await JobLeaseExpiry.FreeAsync(
+                db,
+                audit,
+                SystemActor,
+                new LeaseExpiryScope(organization, null, jobId, 1, EvidgateTelemetry.JobLeaseSourceSweep),
+                options.Value.MaxLeases,
+                cancellationToken).ConfigureAwait(false);
         await audit.FlushAsync(organization, db, cancellationToken).ConfigureAwait(false);
         await orgScope.CommitAsync(cancellationToken).ConfigureAwait(false);
         return freed;
+    }
+
+    /// <summary>
+    /// Cancels the run of an expired, unfinished hosted job while the switch is closed, and answers the jobs
+    /// canceled; null when the lease is freed as usual.
+    /// </summary>
+    private async ValueTask<int?> CancelStoppedHostedAsync(Guid organization, Guid jobId, CancellationToken cancellationToken)
+    {
+        var running = await db.QuerySingleOrDefaultAsync<ClosedRunRow>(
+            HostedJobSql.ExpiredRunning,
+            new { org_id = organization, job_id = jobId },
+            cancellationToken).ConfigureAwait(false);
+        if (running is null || await HostedExecution.IsOpenAsync(db, cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        var moved = await runStates
+            .TransitionAsync(new TransitionRunStateCommand(running.RunId, RunStates.Canceled), cancellationToken)
+            .ConfigureAwait(false);
+        if (!moved.IsSuccess)
+        {
+            throw new InvalidOperationException($"run {running.RunId} could not be canceled: {moved.Error!.Code}");
+        }
+
+        return await JobCancellation.CancelOpenAsync(
+            db, audit, SystemActor, (organization, running.ProjectId, running.RunId), cancellationToken,
+            HostedExecution.StoppedReason).ConfigureAwait(false);
     }
 
     private sealed record ClosedRunRow(Guid RunId, Guid ProjectId);
