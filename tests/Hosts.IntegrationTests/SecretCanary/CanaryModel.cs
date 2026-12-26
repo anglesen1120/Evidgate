@@ -62,6 +62,10 @@ internal sealed class Canary
     /// <summary>A value generated elsewhere (a once-only response, a configured string).</summary>
     internal static Canary Of(string secretClass, string name, string value) => new(secretClass, name, value, null);
 
+    /// <summary>A text secret that is also used as decoded bytes (a base64 signing key).</summary>
+    internal static Canary OfKey(string secretClass, string name, string value, byte[] keyBytes) =>
+        new(secretClass, name, value, keyBytes);
+
     /// <summary>Key material: the configured base64 string plus the bytes, hex and base64url forms it decodes to.</summary>
     internal static Canary Key(string secretClass, string name)
     {

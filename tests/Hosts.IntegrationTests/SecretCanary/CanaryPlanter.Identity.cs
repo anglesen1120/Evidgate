@@ -61,12 +61,10 @@ internal sealed class IdentityPlanter : CanaryPlanter
             JsonSerializer.Serialize(new { assertion = CanaryAssertions.Sign(ECDsa.Create(ECCurve.NamedCurves.nistP256), id, "urn:evidgate:agents:token") }));
 
         var rotate = await world.SendAsync("service identity rotate", admin, HttpMethod.Post, $"/v1/service-identities/{id}/rotate", "{}");
-        if (rotate.Text("bundle", "private_key") is { } rotated)
-        {
-            world.Issued(rotate, CanaryClasses.ServiceIdentity, "rotated", rotated);
-            world.Ledger.Register(Canary.Pem(CanaryClasses.ServiceIdentity, "rotated-lines", rotated));
-            rotate.Issues.Add(CanaryClasses.ServiceIdentity + "/rotated-lines");
-        }
+        var rotated = rotate.Text("bundle", "private_key") ?? throw new InvalidOperationException($"service identity rotate answered {(int)rotate.Status}: {rotate.Body}");
+        world.Issued(rotate, CanaryClasses.ServiceIdentity, "rotated", rotated);
+        world.Ledger.Register(Canary.Pem(CanaryClasses.ServiceIdentity, "rotated-lines", rotated));
+        rotate.Issues.Add(CanaryClasses.ServiceIdentity + "/rotated-lines");
 
         await world.SendAsync("service identity revoke", admin, HttpMethod.Delete, $"/v1/service-identities/{id}");
         await world.SendAsync("agent exchange revoked", null, HttpMethod.Post, "/v1/agents/token",
@@ -98,7 +96,7 @@ internal sealed class IdentityPlanter : CanaryPlanter
         var path = $"/v1/orgs/{admin.OrgId}/memberships";
         var invite = await world.SendAsync("invite create", admin, HttpMethod.Post, path, """{"email":"canary-invitee@example.test"}""");
         var token = invite.Text("invite_token") ?? throw new InvalidOperationException($"invite create answered {(int)invite.Status}: {invite.Body}");
-        world.Issued(invite, CanaryClasses.InviteToken, "created", token);
+        world.IssuedWithHalf(invite, CanaryClasses.InviteToken, "created", token);
         var id = invite.Text("id");
 
         await world.SendAsync("invite stage", null, HttpMethod.Post, "/v1/auth/invite-token", JsonSerializer.Serialize(new { invite_token = token }),
@@ -107,15 +105,23 @@ internal sealed class IdentityPlanter : CanaryPlanter
             JsonSerializer.Serialize(new { invite_token = "evg_invite_" + Guid.NewGuid().ToString("N") }),
             request => request.Headers.TryAddWithoutValidation("Origin", CanaryEnvironment.CustomerOrigin));
         var resend = await world.SendAsync("invite resend", admin, HttpMethod.Post, $"{path}/{id}/resend", "{}");
-        if (resend.Text("invite_token") is { } resent)
-        {
-            world.Issued(resend, CanaryClasses.InviteToken, "resent", resent);
-        }
-
+        var resent = resend.Text("invite_token") ?? throw new InvalidOperationException($"invite resend answered {(int)resend.Status}: {resend.Body}");
+        world.IssuedWithHalf(resend, CanaryClasses.InviteToken, "resent", resent);
         await world.SendAsync("invite cancel", admin, HttpMethod.Post, $"{path}/{id}/cancel-invite", "{}");
-        world.Ledger.Prove(CanaryClasses.InviteToken, await world.CountAsync("select count(*) from public.membership where invite_token_hash is not null") > 0
-            ? "a membership row with invite_token_hash exists (keyed digest of the token the response returned once)"
-            : "NOT PLANTED: no membership invite digest");
+
+        // A second invite stays pending to the end, so the scan sees a live digest and a live sealed mail secret.
+        var pending = await world.SendAsync("invite create (kept pending)", admin, HttpMethod.Post, path, """{"email":"canary-pending@example.test"}""");
+        var kept = pending.Text("invite_token") ?? throw new InvalidOperationException($"second invite create answered {(int)pending.Status}: {pending.Body}");
+        world.IssuedWithHalf(pending, CanaryClasses.InviteToken, "pending", kept);
+    }
+
+    internal override async Task ProveAsync(CanaryWorld world)
+    {
+        var digests = await world.CountAsync("select count(*) from public.membership where invite_token_hash is not null and invite_secret_prefix is not null");
+        var sealedSecrets = await world.CountAsync("select count(*) from public.invite_mail_secret");
+        world.Ledger.Prove(CanaryClasses.InviteToken, digests > 0 && sealedSecrets > 0
+            ? $"at scan time {digests} pending invite digest row(s) and {sealedSecrets} sealed invite_mail_secret row(s) exist"
+            : $"NOT PLANTED: at scan time {digests} invite digest rows, {sealedSecrets} sealed invite_mail_secret rows");
     }
 
     private async Task PlantMagicLinkAsync(CanaryWorld world, CanaryActor admin)
@@ -140,10 +146,8 @@ internal sealed class IdentityPlanter : CanaryPlanter
             http => http.Headers.TryAddWithoutValidation("Cookie", MagicCookie + "=" + cookie));
         var verify = await world.SendAsync("magic link verify", null, HttpMethod.Post, "/v1/auth/magic-link/verify",
             JsonSerializer.Serialize(new { token }), http => http.Headers.TryAddWithoutValidation("Cookie", MagicCookie + "=" + cookie));
-        if (verify.SetCookie("__Host-evidgate_session") is { } session)
-        {
-            world.Register(Canary.Of(CanaryClasses.SessionCookie, "magic-link-session", session));
-        }
+        var session = verify.SetCookie("__Host-evidgate_session") ?? throw new InvalidOperationException($"magic link verify answered {(int)verify.Status} without a session cookie: {verify.Body}");
+        world.Register(Canary.Of(CanaryClasses.SessionCookie, "magic-link-session", session));
 
         await world.SendAsync("magic link verify spent", null, HttpMethod.Post, "/v1/auth/magic-link/verify",
             JsonSerializer.Serialize(new { token }), http => http.Headers.TryAddWithoutValidation("Cookie", MagicCookie + "=" + cookie));

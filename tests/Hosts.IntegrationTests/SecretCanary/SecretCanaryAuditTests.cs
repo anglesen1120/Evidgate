@@ -8,6 +8,7 @@ namespace Hosts.IntegrationTests.SecretCanary;
 /// half is also covered by the database scan; this test names the rows it expects so a missing event is red.
 /// </summary>
 [Trait("Category", "Docker")]
+[Collection(SecretCanaryCollection.Name)]
 public sealed class SecretCanaryAuditTests(PostgresFixture postgres)
 {
     [Fact]

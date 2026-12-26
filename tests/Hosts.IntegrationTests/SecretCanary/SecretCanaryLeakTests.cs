@@ -10,6 +10,7 @@ namespace Hosts.IntegrationTests.SecretCanary;
 /// the only exemption is the one response that issues a generated secret, for that secret only.
 /// </summary>
 [Trait("Category", "Docker")]
+[Collection(SecretCanaryCollection.Name)]
 public sealed class SecretCanaryLeakTests(PostgresFixture postgres)
 {
     /// <summary>The catalog holds well over this many text, json and bytea columns; fewer means the scan went blind.</summary>

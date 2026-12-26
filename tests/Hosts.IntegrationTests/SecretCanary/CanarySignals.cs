@@ -16,6 +16,7 @@ internal sealed class CanarySignals : IDisposable
     private readonly ConcurrentQueue<string> _metricTexts = new();
     private readonly ActivityListener _activities;
     private readonly MeterListener _meters;
+    private bool _stopped;
 
     internal CanarySignals()
     {
@@ -47,11 +48,24 @@ internal sealed class CanarySignals : IDisposable
 
     internal IReadOnlyList<string> MetricTexts => [.. _metricTexts];
 
-    public void Dispose()
+    /// <summary>
+    /// Flushes the observable instruments once, then stops listening for good. The listeners are process-wide:
+    /// they must not outlive the planting, or they leak into every other test that runs next to them.
+    /// </summary>
+    internal void Stop()
     {
+        if (_stopped)
+        {
+            return;
+        }
+
+        _stopped = true;
+        _meters.RecordObservableInstruments();
         _activities.Dispose();
         _meters.Dispose();
     }
+
+    public void Dispose() => Stop();
 
     private void CaptureSpan(Activity activity)
     {

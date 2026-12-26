@@ -42,14 +42,25 @@ internal sealed class CanaryEnvironment
     /// Inventory names the scan cannot plant, each with the reason. A name is in exactly one of
     /// <see cref="Covered"/> and this map, or the inventory test fails.
     /// </summary>
-    internal static IReadOnlyDictionary<string, string> NotReachable { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    internal static IReadOnlyDictionary<string, string> NotReachable { get; } = CreateReasons().ToDictionary(
+        pair => pair.Key, pair => pair.Value + " " + WorkerSideNotCovered, StringComparer.Ordinal);
+
+    /// <summary>Paths that run in the Worker host or after a hand-off, where this API-host world does not look.</summary>
+    internal const string WorkerSideNotCovered =
+        "Not covered anywhere in this suite: webhook delivery signing, mail dispatch body, tracker provider calls and token refresh, "
+        + "AI generation with the provider key, and the task.last_error text those paths write.";
+
+    private static Dictionary<string, string> CreateReasons() => new(StringComparer.Ordinal)
     {
+        ["EVIDGATE_OWNER_PASSWORD"] = "the owner role's password is never given to the API host (it connects as the app role; the migrator is a separate process), so the value is only scanned for, not configured",
+        ["EVIDGATE_WORKER_PASSWORD"] = "the worker role's password is never given to the API host (the Worker host reads it), so the value is only scanned for, not configured",
+        ["EVIDGATE__TASKS__WORKERCONNECTIONSTRING"] = "read by the Worker host only; the API host under test is not given it, and the value is only scanned for",
         ["EVIDGATE__OIDC__ENTRA__CLIENTSECRET"] = "same options and token-call code path as the Google pair, which is configured and scanned; Entra needs a tenant and issuer set this world does not stand up",
         ["EVIDGATE__TRACKERS__JIRACLOUD__CLIENTSECRET"] = "same options and token-call code path as the Linear secret, which is configured and scanned; only one tracker is stood up",
         ["EVIDGATE__OBJECT__ACCESSKEY"] = "setting the object store keys turns the store on and the host would dial an S3 endpoint this world does not run",
         ["EVIDGATE__OBJECT__SECRETKEY"] = "setting the object store keys turns the store on and the host would dial an S3 endpoint this world does not run",
         ["EVIDGATE__TASKS__SWEEPCONNECTIONSTRING"] = "names a second database login (the sweep role) the host would open; the test cluster has no such login and the sweep runs in the Worker host, not this API host",
-        ["EVIDGATE__DEVLOGIN__SECRET"] = "dev sign-in is mapped only in a Development host; this host runs as Production, so the value is configured and scanned but no route uses it",
+        ["EVIDGATE__DEVLOGIN__SECRET"] = "dev sign-in is mapped only in a Development host; this host runs as Production and is not given the value, so nothing here configures or scans it",
         ["EVIDGATE_DEV_TOKEN"] = "developer stack token read by scripts, not by any host this test boots",
         ["EVIDGATE_DB_SUPERUSER_PASSWORD"] = "cluster superuser of the dev stack; the test container uses a fixed literal that would match every row",
         ["EVIDGATE_MIGRATOR__CONNECTIONSTRING"] = "read by the migrator process, not by the API host under test",
@@ -152,9 +163,8 @@ internal sealed class CanaryEnvironment
         var worker = new NpgsqlConnectionStringBuilder(database.WorkerConnectionString).Password!;
         Track("EVIDGATE__DATABASE__CONNECTIONSTRING", Canary.Of("env", "app-db-password", app));
         Covered["EVIDGATE_APP_PASSWORD"] = Covered["EVIDGATE__DATABASE__CONNECTIONSTRING"];
-        Track("EVIDGATE_OWNER_PASSWORD", Canary.Of("env", "owner-db-password", owner));
-        Track("EVIDGATE_WORKER_PASSWORD", Canary.Of("env", "worker-db-password", worker));
-        Covered["EVIDGATE__TASKS__WORKERCONNECTIONSTRING"] = Covered["EVIDGATE_WORKER_PASSWORD"];
+        Canaries.Add(Canary.Of("env", "owner-db-password", owner));
+        Canaries.Add(Canary.Of("env", "worker-db-password", worker));
     }
 
     private Canary Key(string inventoryName, string label)

@@ -60,15 +60,34 @@ internal sealed class TrackerPlanter : CanaryPlanter
         var list = await world.SendAsync("tracker list", admin, HttpMethod.Get, path);
         await world.SendAsync("tracker disconnect unknown", admin, HttpMethod.Delete, $"{path}/{Guid.CreateVersion7()}");
         var connection = await world.QueryAsync("select id from public.tracker_connection limit 1");
-        if (connection.Count > 0)
+        if (connection.Count == 0)
         {
-            await world.SendAsync("tracker disconnect", admin, HttpMethod.Delete, $"{path}/{connection[0][0]}");
+            throw new InvalidOperationException($"no tracker_connection row after the callback; list answered {(int)list.Status}");
         }
 
+        await world.SendAsync("tracker disconnect", admin, HttpMethod.Delete, $"{path}/{connection[0][0]}");
+
+        // A second connection stays live to the end, so the scan sees live token ciphertext.
+        var again = await world.SendAsync("tracker authorize (kept live)", admin, HttpMethod.Post, path + "/linear/authorize", "{}");
+        var againUrl = again.Text("authorization_url") ?? throw new InvalidOperationException($"second authorize answered {(int)again.Status}: {again.Body}");
+        var againState = QueryHelpers.ParseQuery(new Uri(againUrl).Query)["state"].ToString();
+        again.Issues.Add(world.Register(Canary.Of(CanaryClasses.TrackerTokens, "oauth-state-kept", againState)).ToString());
+        var kept = await world.SendAsync("tracker callback (kept live)", admin, HttpMethod.Get,
+            "/v1/tracker-connections/linear/callback?state=" + Uri.EscapeDataString(againState) + "&code=provider-code", null, browser);
+        if ((int)kept.Status >= 400)
+        {
+            throw new InvalidOperationException($"second tracker callback answered {(int)kept.Status}: {kept.Body}");
+        }
+    }
+
+    internal override async Task ProveAsync(CanaryWorld world)
+    {
         var secret = world.Environment.Covered["EVIDGATE__TRACKERS__LINEAR__CLIENTSECRET"].Value;
-        var planted = _provider.Received(secret) && connection.Count > 0;
-        world.Ledger.Prove(CanaryClasses.TrackerTokens, planted
-            ? "a tracker_connection row with token ciphertext exists and the provider fake received the client secret in the exchange"
-            : $"NOT PLANTED: provider saw secret={_provider.Received(secret)}, connections={connection.Count}, list answered {(int)list.Status}");
+        var live = await world.CountAsync(
+            "select count(*) from public.tracker_connection where access_token_cipher is not null and refresh_token_cipher is not null");
+        var received = _provider.Received(secret);
+        world.Ledger.Prove(CanaryClasses.TrackerTokens, live > 0 && received
+            ? $"at scan time {live} tracker_connection row(s) hold access and refresh token ciphertext, and the provider fake received the client secret in the exchange"
+            : $"NOT PLANTED: provider saw secret={received}, live connections with ciphertext={live}");
     }
 }

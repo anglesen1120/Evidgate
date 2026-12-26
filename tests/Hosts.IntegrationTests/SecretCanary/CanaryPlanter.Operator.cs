@@ -154,22 +154,16 @@ internal sealed class OperatorSettingsPlanter : CanaryPlanter
         await world.SendAsync(
             "hosted worker exchange wrong audience", null, HttpMethod.Post, "/v1/hosted-workers/token",
             JsonSerializer.Serialize(new { assertion = CanaryAssertions.Sign(ecdsa, Guid.Parse(id), "urn:evidgate:agents:token") }));
-        if (exchange.Text("token") is { } token)
-        {
-            world.Issued(exchange, CanaryClasses.HostedWorker, "worker-token", token);
-            await world.SendAsync(
-                "hosted worker claim", null, HttpMethod.Post, "/v1/hosted-workers/jobs/claim", null,
-                request =>
-                {
-                    request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
-                    request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-                });
-            world.Ledger.Prove(CanaryClasses.HostedWorker, "the worker exchanged a signed assertion for a token and presented it to the claim route");
-        }
-        else
-        {
-            CanaryClasses.Unreachable[CanaryClasses.HostedWorker] = $"the exchange route answered {(int)exchange.Status}: {exchange.ErrorCode()}";
-        }
+        var token = exchange.Text("token") ?? throw new InvalidOperationException($"hosted worker exchange answered {(int)exchange.Status}: {exchange.ErrorCode()}");
+        world.Issued(exchange, CanaryClasses.HostedWorker, "worker-token", token);
+        await world.SendAsync(
+            "hosted worker claim", null, HttpMethod.Post, "/v1/hosted-workers/jobs/claim", null,
+            request =>
+            {
+                request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+                request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+            });
+        world.Ledger.Prove(CanaryClasses.HostedWorker, "the worker exchanged a signed assertion for a token and presented it to the claim route");
 
         await world.SendAsync(
             "hosted worker revoke", staff, HttpMethod.Post, $"/internal/operator/hosted-workers/{id}/revoke", client: world.OperatorClient);

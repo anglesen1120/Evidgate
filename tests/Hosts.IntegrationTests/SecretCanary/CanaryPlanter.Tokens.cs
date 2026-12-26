@@ -40,7 +40,7 @@ internal sealed class ProjectTokensPlanter : CanaryPlanter
         var body = JsonSerializer.Serialize(new { name = "canary-api", permissions = ReadRun, expires_at = expires });
         var create = await world.SendAsync("api token create", admin, HttpMethod.Post, $"/v1/projects/{admin.ProjectId}/api-tokens", body);
         var token = create.Text("token") ?? throw new InvalidOperationException($"api token create answered {(int)create.Status}: {create.Body}");
-        world.Issued(create, CanaryClasses.ApiToken, "created", token);
+        world.IssuedWithHalf(create, CanaryClasses.ApiToken, "created", token);
 
         Action<HttpRequestMessage> bearer = request => { request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token); };
         await world.SendAsync("api token use", null, HttpMethod.Get, $"/v1/runs/{Guid.CreateVersion7()}", null, bearer);
@@ -60,24 +60,20 @@ internal sealed class ProjectTokensPlanter : CanaryPlanter
         var path = $"/v1/projects/{admin.ProjectId}/ingest-tokens";
         var create = await world.SendAsync("ingest token create", admin, HttpMethod.Post, path, """{"name":"canary-ingest"}""");
         var secret = create.Text("secret") ?? throw new InvalidOperationException($"ingest token create answered {(int)create.Status}: {create.Body}");
-        world.Issued(create, CanaryClasses.IngestToken, "created", secret);
+        world.IssuedWithHalf(create, CanaryClasses.IngestToken, "created", secret);
         var id = create.Text("token", "id");
 
         var exchange = await world.SendAsync("ci exchange", null, HttpMethod.Post, "/v1/ci/token", JsonSerializer.Serialize(new { ingest_token = secret }));
-        if (exchange.Text("token") is { } jwt)
-        {
-            world.Issued(exchange, CanaryClasses.IngestToken, "ci-bearer", jwt);
-        }
+        var jwt = exchange.Text("token") ?? throw new InvalidOperationException($"ci exchange answered {(int)exchange.Status}: {exchange.Body}");
+        world.Issued(exchange, CanaryClasses.IngestToken, "ci-bearer", jwt);
 
         await world.SendAsync("ci exchange wrong", null, HttpMethod.Post, "/v1/ci/token",
             JsonSerializer.Serialize(new { ingest_token = "evg_ingest_" + Guid.NewGuid().ToString("N") }));
 
         var rotate = await world.SendAsync("ingest token rotate", admin, HttpMethod.Post, $"/v1/ingest-tokens/{id}/rotate");
-        if (rotate.Text("secret") is { } rotated)
-        {
-            world.Issued(rotate, CanaryClasses.IngestToken, "rotated", rotated);
-            await world.SendAsync("ci exchange rotated", null, HttpMethod.Post, "/v1/ci/token", JsonSerializer.Serialize(new { ingest_token = rotated }));
-        }
+        var rotated = rotate.Text("secret") ?? throw new InvalidOperationException($"ingest token rotate answered {(int)rotate.Status}: {rotate.Body}");
+        world.IssuedWithHalf(rotate, CanaryClasses.IngestToken, "rotated", rotated);
+        await world.SendAsync("ci exchange rotated", null, HttpMethod.Post, "/v1/ci/token", JsonSerializer.Serialize(new { ingest_token = rotated }));
 
         await world.SendAsync("ingest token list", admin, HttpMethod.Get, path);
         await world.SendAsync("ingest token revoke", admin, HttpMethod.Delete, $"/v1/ingest-tokens/{id}");
@@ -92,7 +88,7 @@ internal sealed class ProjectTokensPlanter : CanaryPlanter
         var path = $"/v1/projects/{admin.ProjectId}/webhook-endpoints";
         var create = await world.SendAsync("webhook create", admin, HttpMethod.Post, path, JsonSerializer.Serialize(new { url = Hook }));
         var secret = create.Text("secret") ?? throw new InvalidOperationException($"webhook create answered {(int)create.Status}: {create.Body}");
-        world.Issued(create, CanaryClasses.WebhookSecret, "created", secret);
+        world.IssuedWithHalf(create, CanaryClasses.WebhookSecret, "created", secret);
         var id = create.Text("id");
 
         await world.SendAsync("webhook list", admin, HttpMethod.Get, path);
@@ -113,7 +109,7 @@ internal sealed class ProjectTokensPlanter : CanaryPlanter
         var path = $"/v1/projects/{admin.ProjectId}/authoring/reports/{report}/shares";
         var create = await world.SendAsync("report share create", admin, HttpMethod.Post, path, """{"expires_in_days":7}""");
         var token = create.Text("token") ?? throw new InvalidOperationException($"report share create answered {(int)create.Status}: {create.Body}");
-        world.Issued(create, CanaryClasses.ReportShare, "created", token);
+        world.IssuedWithHalf(create, CanaryClasses.ReportShare, "created", token);
 
         static Action<HttpRequestMessage> header(string value) => request => { request.Headers.TryAddWithoutValidation("X-Evidgate-Share-Token", value); };
         await world.SendAsync("report share read", null, HttpMethod.Get, "/v1/shared-report", null, header(token));

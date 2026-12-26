@@ -7,6 +7,7 @@ namespace Hosts.IntegrationTests.SecretCanary;
 
 /// <summary>Every secret named in infra/secrets-inventory.json is either scanned for or named here with the reason it cannot be.</summary>
 [Trait("Category", "Docker")]
+[Collection(SecretCanaryCollection.Name)]
 public sealed class SecretCanaryInventoryTests(PostgresFixture postgres)
 {
     [Fact]

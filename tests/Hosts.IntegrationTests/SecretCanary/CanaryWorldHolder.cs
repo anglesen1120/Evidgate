@@ -39,15 +39,29 @@ internal static class CanaryWorldHolder
             }
         }
 
+        foreach (var planter in planters)
+        {
+            try
+            {
+                await planter.ProveAsync(world);
+            }
+            catch (Exception failure) when (failure is not OperationCanceledException)
+            {
+                world.Ledger.Failures.Enqueue($"{planter.Name} proof: {failure}");
+            }
+        }
+
         // The organisation audit feed is a surface a customer admin can read, so it is read once, after every plant.
         var admin = await world.TenantAdminAsync();
+        await world.SendAsync("org audit feed", admin, HttpMethod.Get, $"/v1/orgs/{admin.OrgId}/audit");
+        await world.SendAsync("org audit export", admin, HttpMethod.Get, $"/v1/orgs/{admin.OrgId}/audit/export");
+
+        // Planting is over: no listener or host may outlive it, and every test reads only what was captured.
+        world.StopHost();
         foreach (var entry in world.Logs.Entries.Where(entry => entry.Level >= Microsoft.Extensions.Logging.LogLevel.Error))
         {
             world.Ledger.HostErrors.Enqueue($"{entry.Category}: {entry.Message} {entry.Exception}");
         }
-
-        await world.SendAsync("org audit feed", admin, HttpMethod.Get, $"/v1/orgs/{admin.OrgId}/audit");
-        await world.SendAsync("org audit export", admin, HttpMethod.Get, $"/v1/orgs/{admin.OrgId}/audit/export");
 
         return world;
     }

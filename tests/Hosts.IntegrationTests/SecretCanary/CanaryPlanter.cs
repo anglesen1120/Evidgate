@@ -29,4 +29,10 @@ internal abstract class CanaryPlanter
 
     /// <summary>Plants the canaries through real routes, exercises the routes that use them and the error answers.</summary>
     internal abstract Task PlantAsync(CanaryWorld world);
+
+    /// <summary>
+    /// Proves the plants of the classes whose evidence must still exist when the scan runs (a live ciphertext row,
+    /// not one a later step erased). Runs after every planter, before the host stops and the scan reads.
+    /// </summary>
+    internal virtual Task ProveAsync(CanaryWorld world) => Task.CompletedTask;
 }

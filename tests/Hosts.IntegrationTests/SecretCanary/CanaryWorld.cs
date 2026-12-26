@@ -140,6 +140,58 @@ internal sealed partial class CanaryWorld : IAsyncDisposable
     }
 
     /// <summary>
+    /// A generated <c>scheme_prefix_secret</c> token (or <c>whsec_</c> secret): registers the whole string and the
+    /// secret half the code HMACs or keys with, each exempting only the response that issues it. A leak of the half
+    /// alone (a log of "the secret part") must not slip past the full-string search.
+    /// </summary>
+    internal Canary IssuedWithHalf(Reply reply, string secretClass, string name, string full)
+    {
+        var canary = Issued(reply, secretClass, name, full);
+        var half = SecretHalf(full) ?? throw new InvalidOperationException($"{secretClass}/{name} has no secret half to register");
+        var halfCanary = Ledger.Register(half.Bytes is { } bytes
+            ? Canary.OfKey(secretClass, name + "-secret-half", half.Text, bytes)
+            : Canary.Of(secretClass, name + "-secret-half", half.Text));
+        reply.Issues.Add(halfCanary.ToString());
+
+        return canary;
+    }
+
+    /// <summary>The part of a token the server keys on: the 43-character secret after the 12-character prefix, or after <c>whsec_</c> (also as decoded bytes).</summary>
+    internal static (string Text, byte[]? Bytes)? SecretHalf(string full)
+    {
+        const string signing = "whsec_";
+        if (full.StartsWith(signing, StringComparison.Ordinal))
+        {
+            var text = full[signing.Length..];
+            Span<byte> buffer = new byte[text.Length];
+
+            return (text, Convert.TryFromBase64String(text, buffer, out var written) ? buffer[..written].ToArray() : null);
+        }
+
+        // scheme_prefix(12)_secret(43): the scheme may hold an underscore itself and the secret may too, so count from the end.
+        const int secretLength = 43;
+        const int prefixLength = 12;
+        var tail = secretLength + 1 + prefixLength + 1;
+
+        return full.Length > tail && full[^(secretLength + 1)] == '_' && full[^tail] == '_' ? (full[^secretLength..], null) : null;
+    }
+
+    /// <summary>
+    /// Stops every process-wide listener (after one flush of the observable instruments) and disposes the host and
+    /// its clients. What was captured stays readable; the database stays up for the scan.
+    /// </summary>
+    internal void StopHost()
+    {
+        Signals.Stop();
+        foreach (var client in _clients)
+        {
+            client.Dispose();
+        }
+
+        Host.Dispose();
+    }
+
+    /// <summary>
     /// Sends one request through the real host and records the answer. With an actor the request carries its
     /// cookie pair, XSRF header and origin; a bearer token goes in through <paramref name="tweak"/>.
     /// </summary>
@@ -221,13 +273,7 @@ internal sealed partial class CanaryWorld : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var client in _clients)
-        {
-            client.Dispose();
-        }
-
-        Host.Dispose();
-        Signals.Dispose();
+        StopHost();
         await _database.DisposeAsync();
     }
 
