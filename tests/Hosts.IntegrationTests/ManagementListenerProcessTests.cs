@@ -333,7 +333,7 @@ public sealed class ManagementListenerProcessTests
             ["EVIDGATE__RUNS__CANCEL__SOFTSTOPDELAY"] = "00:00:30",
             ["EVIDGATE__RUNS__CANCEL__KILLDELAY"] = "00:02:00",
             ["EVIDGATE__CI__SIGNINGKEY"] = Convert.ToBase64String(new byte[32]),
-            ["EVIDGATE__CI__PEPPER"] = Convert.ToBase64String(new byte[32]),
+            ["EVIDGATE__CI__PEPPER"] = Convert.ToBase64String(Enumerable.Repeat((byte)1, 32).ToArray()),
             ["EVIDGATE__CI__PEPPERVERSION"] = "1",
             [IsolationSelfCheckEnvironment.Variable] = IsolationSelfCheckEnvironment.Disabled,
         };

@@ -243,7 +243,7 @@ jobs:
       # Contract drift gate (AC1/§9, 01.3.2-T1.3): regenerates packages/sdk and
       # fails on any diff — the spec is the only thing humans edit.
       - name: 'Contract drift gate'
-        run: ./scripts/verify.sh --stage check-codegen-drift --stage check-permissions-drift --stage check-rls
+        run: ./scripts/verify.sh --stage check-codegen-drift --stage check-permissions-drift --stage check-rls --stage check-no-secret-values
       # The REVIEW.md blocking rules a grep can see, on the lines this change set
       # adds, plus the U1 comment-id ratchet over the whole head tree. The diff
       # scan runs only for a landing on develop: on a pull request to main or a

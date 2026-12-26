@@ -279,9 +279,8 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
     private static void ConfigureCi(IServiceCollection services) =>
         services.PostConfigure<CiAuthOptions>(options =>
         {
-            var key = Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray());
-            options.SigningKey = key;
-            options.Pepper = key;
+            options.SigningKey = Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray());
+            options.Pepper = Convert.ToBase64String(Enumerable.Repeat((byte)8, 32).ToArray());
         });
 
     private sealed record AnonymousRow(string Method, string Template, string Limiter);
