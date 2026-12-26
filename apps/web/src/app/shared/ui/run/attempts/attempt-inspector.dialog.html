@@ -88,6 +88,17 @@
     }
   }
 </dl>
+@if (runId) {
+  <section class="mt-(--eg-space-5) grid min-w-0 gap-(--eg-space-4)" data-attempt-files>
+    <h3 class="m-0 text-lg font-semibold">{{ copy.files }}</h3>
+    <app-run-files
+      [runId]="runId"
+      [executionKey]="attempt.executionKey"
+      [attemptNo]="attempt.attemptNo"
+      [headingLevel]="4"
+    />
+  </section>
+}
 @if (footer && footerInputs.runId) {
   <hlm-dialog-footer class="min-w-0" data-attempt-action>
     <ng-container *ngComponentOutlet="footer; inputs: footerInputs" />

@@ -1,50 +1,25 @@
 // Hands the browser to one raw report behind the artifact download gate. Storage answers with an
 // attachment disposition, so the bytes are saved and never rendered.
 
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   inject,
-  InjectionToken,
   input,
   signal,
 } from '@angular/core';
 import { HlmAlertImports } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
 
-import { ReportComparisonDataService } from '../../../core/data/report-comparison-data.service';
+import { ArtifactDataService } from '../../../core/data/artifact-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { SessionStore } from '../../../core/session/session.store';
+import { OPEN_DOWNLOAD } from '../../../shared/browser/signed-url';
 
 const ARTIFACT_READ = 'artifact:read';
-/**
- * Follows a signed URL in a new tab, so an expired link or a storage error never replaces the app.
- * The link exists only for the click. A token so a spec records the call instead of leaving.
- */
-export const OPEN_DOWNLOAD = new InjectionToken<(url: string) => void>(
-  'evidgate.onboarding.open-download',
-  {
-    providedIn: 'root',
-    factory: () => {
-      const document = inject(DOCUMENT);
-      return (url: string): void => {
-        const link = document.createElement('a');
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.referrerPolicy = 'no-referrer';
-        document.body.append(link);
-        link.click();
-        link.remove();
-      };
-    },
-  },
-);
-
 interface DownloadState {
   readonly artifactId: string;
   readonly busy: boolean;
@@ -113,7 +88,7 @@ interface DownloadState {
   `,
 })
 export class ReportDownloadComponent {
-  private readonly data = inject(ReportComparisonDataService);
+  private readonly data = inject(ArtifactDataService);
   private readonly session = inject(SessionStore);
   private readonly openDownload = inject(OPEN_DOWNLOAD);
   private readonly wait = createRetryAfterWait();
@@ -167,8 +142,7 @@ export class ReportDownloadComponent {
       this.state.set(null);
       // An answer for a report no longer shown must not start a download.
       if (this.artifactId() !== artifactId) return;
-      this.openDownload(download_url);
-      this.startedId.set(artifactId);
+      if (this.openDownload(download_url)) this.startedId.set(artifactId);
     } catch (cause) {
       if (this.destroyed) return;
       if (!isApiRequestError(cause)) throw cause;

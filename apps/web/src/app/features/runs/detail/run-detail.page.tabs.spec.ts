@@ -11,6 +11,7 @@ import { DENY_CANCEL_SESSION } from '../actions/cancel/cancel-run.test-support';
 import { routes } from '../runs.routes';
 import { RunDetailPage } from './run-detail.page';
 import { liveBody, revision, revisionPage, run } from './run-detail-store.fixtures';
+import { provideNoRunFiles } from '../../../shared/testing/run-files.testing';
 
 describe('RunDetailPage evidence and decision tabs', () => {
   provideLayoutTestStubs();
@@ -29,6 +30,7 @@ describe('RunDetailPage evidence and decision tabs', () => {
     getDecision.mockReset().mockResolvedValue(liveBody());
     TestBed.configureTestingModule({
       providers: [
+        provideNoRunFiles(),
         DENY_CANCEL_SESSION,
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'projects/:projectId/runs', children: routes }]),

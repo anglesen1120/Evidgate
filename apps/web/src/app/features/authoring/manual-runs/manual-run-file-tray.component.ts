@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
-import { formatBytes } from '../generation/generation-attachment-models';
+import { formatBytes } from '../../../shared/ui/values/format-bytes';
 import { MANUAL_RUN_COPY } from './manual-runs.copy';
 import { KEY_LABELS } from './manual-run-shortcuts';
 import {

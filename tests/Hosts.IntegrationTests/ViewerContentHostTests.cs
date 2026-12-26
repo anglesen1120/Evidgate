@@ -300,7 +300,10 @@ public sealed partial class ViewerContentHostTests
     }
 
     private static EvidgateApiFactory Viewer(
-        CapturingLoggerProvider? capture = null, Action<IServiceCollection>? services = null, int permits = 1000) =>
+        CapturingLoggerProvider? capture = null,
+        Action<IServiceCollection>? services = null,
+        int permits = 1000,
+        string? traceOrigin = null) =>
         new(
             DeadConnectionString,
             capture,
@@ -309,6 +312,7 @@ public sealed partial class ViewerContentHostTests
             {
                 ["EVIDGATE:Viewer:ContentOrigin"] = "https://" + ContentHost,
                 ["EVIDGATE:Viewer:AppOrigin"] = "https://" + AppHost,
+                ["EVIDGATE:Viewer:TraceOrigin"] = traceOrigin,
                 ["EVIDGATE:VIEWER:KEY"] = Key,
                 ["EVIDGATE:Api:Ingress:AnonymousPermits"] = $"{permits}",
                 ["Logging:LogLevel:Default"] = "Trace",

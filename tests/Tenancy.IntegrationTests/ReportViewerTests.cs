@@ -9,7 +9,7 @@ using Xunit;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// The HTML report viewer against PostgreSQL and a real object store: which artifact gets an address, what the
+/// The report and trace viewers against PostgreSQL and a real object store: which artifact gets an address, what the
 /// address answers on the content host, and what stops it after it was issued.
 /// </summary>
 [Trait("Category", "Docker")]

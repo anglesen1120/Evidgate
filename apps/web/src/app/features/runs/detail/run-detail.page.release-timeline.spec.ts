@@ -12,6 +12,7 @@ import { DENY_CANCEL_SESSION } from '../actions/cancel/cancel-run.test-support';
 import { routes } from '../runs.routes';
 import { deferred, pendingBody, refused, run } from './run-detail-store.fixtures';
 import { RunDetailPage } from './run-detail.page';
+import { provideNoRunFiles } from '../../../shared/testing/run-files.testing';
 
 const attemptPage = attemptsOk.body as RunAttemptPage;
 
@@ -31,6 +32,7 @@ describe('RunDetailPage release and timeline regions', () => {
     getRelease.mockReset();
     TestBed.configureTestingModule({
       providers: [
+        provideNoRunFiles(),
         DENY_CANCEL_SESSION,
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'projects/:projectId/runs', children: routes }]),

@@ -22,7 +22,13 @@ import type { ApiError } from '../../../core/http/api-error';
   ],
   host: { class: 'block min-w-0' },
   template: `
-    @if (bare()) {
+    @if (compact()) {
+      <section
+        class="state-panel state-panel--error state-panel--bare state-panel--compact grid min-w-0 justify-items-start gap-(--eg-space-2) text-start wrap-anywhere [&_:is(h2,h3,h4,h5)]:text-sm"
+      >
+        <ng-container [ngTemplateOutlet]="content" />
+      </section>
+    } @else if (bare()) {
       <section
         class="state-panel state-panel--error state-panel--bare grid min-w-0 justify-items-start gap-(--eg-space-3) text-start wrap-anywhere"
       >
@@ -37,7 +43,12 @@ import type { ApiError } from '../../../core/http/api-error';
       </section>
     }
     <ng-template #content>
-      <hlm-icon [name]="'lucideTriangleAlert'" class="size-(--eg-space-7) text-(--eg-danger-fg)" />
+      @if (!compact()) {
+        <hlm-icon
+          [name]="'lucideTriangleAlert'"
+          class="size-(--eg-space-7) text-(--eg-danger-fg)"
+        />
+      }
       @for (failure of failures(); track failure) {
         <div
           hlmAlert
@@ -130,6 +141,7 @@ import type { ApiError } from '../../../core/http/api-error';
           <button
             hlmBtn
             [variant]="'outline'"
+            [size]="compact() ? 'sm' : 'default'"
             class="state-panel__action h-auto min-w-0 max-w-full whitespace-normal py-(--eg-space-2) pointer-coarse:min-h-(--eg-control-touch) pointer-coarse:min-w-(--eg-control-touch)"
             type="button"
             [disabled]="retryDisabled()"
@@ -148,6 +160,8 @@ export class ErrorPatternComponent {
   readonly retryDisabled = input(false);
   /** The containing card owns its border and inset when this is true. */
   readonly bare = input(false);
+  /** For a table cell or another tight box: no border or icon, and a text-sized title. */
+  readonly compact = input(false);
   /**
    * Document heading level for the state title, so a panel embedded inside a page
    * section keeps a valid outline. Defaults to 2, the standalone render.
