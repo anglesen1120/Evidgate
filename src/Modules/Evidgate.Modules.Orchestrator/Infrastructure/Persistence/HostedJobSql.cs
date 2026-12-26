@@ -11,6 +11,7 @@ internal static class HostedJobSql
          where j.org_id = @org_id and j.id = @job_id and j.executor = 'hosted' and j.state = 'queued'
            and (j.queue_timeout_at is null or j.queue_timeout_at > now())
            and r.state not in ('complete', 'incomplete', 'canceled')
+           and exists (select 1 from public.organization o where o.id = j.org_id and o.status = 'active')
            for update of j skip locked
            for share of r skip locked
         """;

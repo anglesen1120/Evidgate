@@ -230,6 +230,8 @@ create or replace function evidgate_resolve.next_hosted_jobs(p_worker uuid, p_cl
             and j.state = 'queued'
             and (j.queue_timeout_at is null or j.queue_timeout_at > now())
             and r.state not in ('complete', 'incomplete', 'canceled')
+            -- Filtered before the limit: a suspended organization's jobs must not crowd out everyone else's.
+            and exists (select 1 from public.organization o where o.id = j.org_id and o.status = 'active')
           order by j.created_at, j.id
           limit 5)
       ) w

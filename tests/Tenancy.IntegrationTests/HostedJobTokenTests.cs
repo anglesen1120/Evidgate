@@ -100,6 +100,32 @@ public sealed class HostedJobTokenTests(PostgresTenancyFixture fixture, TenancyH
     }
 
     [Fact]
+    public async Task JobToken_CannotReadTheStoredAnswerOfAnotherJobOfTheSameWorker()
+    {
+        await using var database = await fixture.CreateDedicatedDatabaseAsync();
+        var storage = new RecordingObjectStorage();
+        await using var hosted = await StartAsync(database, storage);
+        var first = await HostedChain.QueueAsync(hosted);
+        await HostedChain.QueueAsync(hosted);
+        var worker = await HostedChain.AddWorkerAsync(hosted);
+        var client = hosted.Client;
+        var mine = await HostedChain.ClaimJobAsync(client, worker);
+        var other = await HostedChain.ClaimJobAsync(client, worker);
+        var key = NewKey();
+        var body = AgentWriteTests.UploadBody(
+            mine.RunId, mine.ProducerId, first.ExecutionKey, 1, AgentWriteTests.TraceBody());
+        Task<ApiAnswer> AskAsync(string token) =>
+            client.SendAsync(HttpMethod.Post, "/v1/artifacts/upload-url", HostedChain.Bearer(token), body, key);
+
+        var issued = await AskAsync(mine.Token);
+        issued.Status.ShouldBe(HttpStatusCode.OK, issued.Body.GetRawText());
+        (await AskAsync(mine.Token)).Id("artifact_id").ShouldBe(issued.Id("artifact_id"));
+
+        HostedChain.ShouldBeRefused(
+            await AskAsync(other.Token), HttpStatusCode.Conflict, "idempotency_conflict", "another job's key");
+    }
+
+    [Fact]
     public async Task JobToken_AfterTheJobFinished_WritesNothing()
     {
         await using var database = await fixture.CreateDedicatedDatabaseAsync();
