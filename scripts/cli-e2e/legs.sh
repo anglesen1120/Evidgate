@@ -307,7 +307,7 @@ ce_spool_digest() {
 
 # An outage longer than the deadline: a named failure, nothing lost, and a later rerun sends all.
 ce_leg_c() {
-  local spool="$CE_STATE/spool-c" total before started reason acked
+  local spool="$CE_STATE/spool-c" total before started acked
   ce_create_run "cli-e2e-c-$CE_NONCE"
   ce_run_fixture "$CE_RUN" "$spool"
   total="$(ce_total_lines "$spool")"
