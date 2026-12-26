@@ -77,7 +77,7 @@ curl -sS -X POST "$OPERATOR_URL/internal/operator/hosted-execution/switch" \
 |---|---|
 | New hosted run requests | `409 hosted_admission_disabled` |
 | Claims | answer no job |
-| Running jobs | the next heartbeat (15 s) answers `canceled`, reason `hosted_stopped`; the run is `canceled` and can never pass |
+| Running jobs | the next heartbeat (15 s) answers `canceled`, reason `hosted_stopped`; the run is `canceled` and can never pass (a run that had already ended keeps its state) |
 | A worker that sends no heartbeat | its lease expires (90 s) and the lease sweep (every minute, in the Worker process) cancels the job instead of queueing it again |
 | Queued jobs | stay queued; after their queue timeout they end `unschedulable` |
 | Evidence already received, and evidence a worker sends before its job ends | kept, as for any canceled run |
