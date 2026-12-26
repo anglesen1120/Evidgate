@@ -425,7 +425,7 @@ test('AnAttachmentOpenedAsADocument_LoadsNothing', async ({ browser, browserName
   const file = (name: string, mimeType?: string): CraftedFile => ({
     name,
     body: reaching(name),
-    mimeType,
+    ...(mimeType === undefined ? {} : { mimeType }),
     // With no type of its own the viewer's link keeps the tab and names no download.
     attachment: '',
   });
