@@ -82,7 +82,7 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
 
         var vi = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?locale=vi");
         vi.Status.ShouldBe(HttpStatusCode.OK, vi.ErrorMessage);
-        Codes(vi).ShouldBe(["ba", "ba", "qa", "qa", "zeta-vi-case", "zeta-vi-checklist"], ignoreOrder: true);
+        Codes(vi).ShouldBe(["ba", "ba", "dev", "pm", "qa", "qa", "zeta-vi-case", "zeta-vi-checklist"], ignoreOrder: true);
 
         var cases = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?output_kind=test_case");
         cases.Status.ShouldBe(HttpStatusCode.OK, cases.ErrorMessage);

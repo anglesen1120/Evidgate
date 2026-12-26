@@ -4066,23 +4066,23 @@ export type GenerationDetailDto = {
      * The tracker bug a regression run read; absent when none.
      */
     bug_id?: string;
-    result_text?: GenerationResultText;
+    result_text?: GenerationResultTextDto;
 };
 
 /**
  * The stored text of a succeeded release_summary or failure_triage generation, absent otherwise. It is served only to a caller who may read the facts behind it (403 `forbidden` otherwise). `decision`, `completeness`, `missing_evidence` and `tests` come from the stored facts, never from the model's text. The text does not change when newer evidence arrives; `newer_evidence` says so.
  */
-export type GenerationResultText = {
+export type GenerationResultTextDto = {
     kind: 'release_summary' | 'failure_triage';
     /**
      * Always true; the text is a suggestion written by a model, not a finding.
      */
     suggestion: boolean;
-    statements: Array<GenerationResultStatement>;
+    statements: Array<GenerationResultStatementDto>;
     /**
      * The numbered facts the model was given; a citation names one by `number`.
      */
-    facts: Array<GenerationResultFact>;
+    facts: Array<GenerationResultFactDto>;
     /**
      * The stored release decision the summary read; null for a triage.
      */
@@ -4091,8 +4091,8 @@ export type GenerationResultText = {
     /**
      * What the stored facts say is missing; empty when nothing is.
      */
-    missing_evidence: Array<GenerationResultMissingEvidence>;
-    tests: GenerationResultTests;
+    missing_evidence: Array<GenerationResultMissingEvidenceDto>;
+    tests: GenerationResultTestsDto;
     /**
      * True when the release has a newer decision or evidence, or the run a newer revision, than was read.
      */
@@ -4102,7 +4102,7 @@ export type GenerationResultText = {
 /**
  * One cited statement of a result text.
  */
-export type GenerationResultStatement = {
+export type GenerationResultStatementDto = {
     text: string;
     citations: Array<number>;
     /**
@@ -4118,7 +4118,7 @@ export type GenerationResultStatement = {
 /**
  * One numbered stored fact; which members are present depends on `type`.
  */
-export type GenerationResultFact = {
+export type GenerationResultFactDto = {
     number: number;
     type: 'release' | 'component' | 'run' | 'failed_case';
     component?: string;
@@ -4127,7 +4127,7 @@ export type GenerationResultFact = {
     completeness?: 'complete' | 'incomplete';
     reasons?: Array<string>;
     missing?: Array<string>;
-    tests?: GenerationResultTests;
+    tests?: GenerationResultTestsDto;
     components_total?: number;
     components_listed?: number;
     evidence_revision?: number;
@@ -4145,7 +4145,7 @@ export type GenerationResultFact = {
 /**
  * One gap in the stored evidence.
  */
-export type GenerationResultMissingEvidence = {
+export type GenerationResultMissingEvidenceDto = {
     /**
      * The release component, or null for the run or release as a whole.
      */
@@ -4156,7 +4156,7 @@ export type GenerationResultMissingEvidence = {
 /**
  * Test counts of the stored facts, by outcome.
  */
-export type GenerationResultTests = {
+export type GenerationResultTestsDto = {
     passed: number;
     failed: number;
     timed_out: number;
