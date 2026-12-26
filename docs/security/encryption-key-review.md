@@ -160,7 +160,7 @@ Each finding is a small code or config defect with the smallest fix. F9 was fixe
 
 ## 10. Proposed carried rows
 
-Not added to any register by this review.
+C1 to C4 are carried in `docs/status-carried.md`, C6 is covered by its webhook secret and rotation audit rows, and C5 is a requirement on 13.11.1-T5.
 
 | ID | Title | Text (at most 700 characters) | Receiver |
 | --- | --- | --- | --- |
