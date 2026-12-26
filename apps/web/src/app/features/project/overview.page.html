@@ -26,9 +26,9 @@
     }
   </app-page-header>
   @if (!project()) {
-    <app-empty-pattern [icon]="'navGrid'" [title]="copy.noProject" />
+    <app-empty-pattern [page]="true" [icon]="'navGrid'" [title]="copy.noProject" />
   } @else if (!anyVisible()) {
-    <app-empty-pattern [icon]="'navShield'" [title]="copy.noAccess" />
+    <app-empty-pattern [page]="true" [icon]="'navShield'" [title]="copy.noAccess" />
   } @else {
     @if (store.runs.visible()) {
       <section

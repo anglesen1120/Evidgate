@@ -29,14 +29,23 @@
 .reading {
   display: block;
   margin-block: var(--eg-space-2);
-  font-size: var(--eg-text-2xl);
-  line-height: var(--eg-leading-2xl);
+  font-size: var(--eg-text-xl);
+  line-height: var(--eg-leading-xl);
   font-weight: var(--eg-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-.reading.unknown {
-  font-size: var(--eg-text-lg);
-  line-height: var(--eg-leading-lg);
+.reading.words {
+  color: var(--eg-text-muted);
+  font-size: var(--eg-text-sm);
+  line-height: var(--eg-leading-sm);
+  font-weight: var(--eg-weight-regular);
+  white-space: nowrap;
+}
+/* An invisible figure-sized strut: cells of words keep the figures' height and baseline. */
+.reading.words::before {
+  content: '\200b';
+  font-size: var(--eg-text-xl);
+  line-height: var(--eg-leading-xl);
 }
 .reading small,
 .scope {

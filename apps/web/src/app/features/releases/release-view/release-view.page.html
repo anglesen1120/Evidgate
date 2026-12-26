@@ -31,6 +31,7 @@
 
 @if (store.releaseStatus() === 'forbidden') {
   <app-empty-pattern
+    [page]="true"
     data-release-forbidden
     [icon]="'lucideOctagonX'"
     [title]="copy.notAuthorized"

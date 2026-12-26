@@ -26,6 +26,7 @@
   </section>
 } @else if (!session.currentProject()) {
   <app-empty-pattern
+    [page]="true"
     [icon]="'navShieldCheck'"
     data-healing-no-project
     role="status"

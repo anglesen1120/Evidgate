@@ -30,7 +30,7 @@
     <app-loading-pattern [label]="c.loading" />
   }
   @case ('401') {
-    <app-empty-pattern [title]="c.expired" [description]="c.expiredBody" />
+    <app-empty-pattern [page]="true" [title]="c.expired" [description]="c.expiredBody" />
   }
   @case ('404') {
     <app-not-found-pattern />
@@ -48,7 +48,12 @@
     />
   }
   @case ('empty') {
-    <app-empty-pattern [icon]="'lucideClock'" [title]="c.empty" [description]="c.emptyBody" />
+    <app-empty-pattern
+      [page]="true"
+      [icon]="'lucideClock'"
+      [title]="c.empty"
+      [description]="c.emptyBody"
+    />
   }
   @case ('403') {
     <app-inline-feedback [tone]="'destructive'" [title]="c.forbidden" [description]="c.access" />
@@ -64,6 +69,7 @@
   }
   @case ('nomatch') {
     <app-empty-pattern
+      [page]="true"
       [icon]="'lucideClock'"
       [title]="c.nomatch"
       [actionLabel]="c.clear"
@@ -71,11 +77,15 @@
     />
   }
   @case ('retention') {
-    <app-empty-pattern [title]="c.retention" [description]="c.retentionBody" />
+    <app-empty-pattern [page]="true" [title]="c.retention" [description]="c.retentionBody" />
   }
   @default {
     @if (!valid()) {
-      <app-empty-pattern [title]="c.missingId" [description]="id() + ' · ' + revision()" />
+      <app-empty-pattern
+        [page]="true"
+        [title]="c.missingId"
+        [description]="id() + ' · ' + revision()"
+      />
     } @else if (id() === a.id) {
       <section hlmCard class="grid gap-3 p-(--eg-space-6)">
         <h2 hlmCardTitle [size]="'section'">{{ text.addressHeading }}</h2>
@@ -93,6 +103,7 @@
       </section>
     } @else if (id() === 'case-search-4') {
       <app-empty-pattern
+        [page]="true"
         [icon]="'lucideClock'"
         [title]="id() + ' · ' + c.search"
         [description]="c.noAttempts"

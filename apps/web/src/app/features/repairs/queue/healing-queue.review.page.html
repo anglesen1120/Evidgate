@@ -161,10 +161,16 @@
         <app-loading-pattern [layout]="'cards'" [label]="c.loading" />
       }
       @case ('empty') {
-        <app-empty-pattern [icon]="'navQueue'" [title]="c.empty" [description]="c.emptyNote" />
+        <app-empty-pattern
+          [page]="true"
+          [icon]="'navQueue'"
+          [title]="c.empty"
+          [description]="c.emptyNote"
+        />
       }
       @case ('filtered') {
         <app-empty-pattern
+          [page]="true"
           [icon]="'navQueue'"
           [title]="c.filtered"
           [description]="c.filteredNote"
@@ -179,10 +185,11 @@
         <app-error-pattern (retry)="go('default')" />
       }
       @case ('disabled') {
-        <app-empty-pattern [title]="c.disabled" [description]="c.disabledNote" />
+        <app-empty-pattern [page]="true" [title]="c.disabled" [description]="c.disabledNote" />
       }
       @case ('unavailable') {
         <app-empty-pattern
+          [page]="true"
           [title]="c.unavailable"
           [description]="c.unavailableNote"
           [actionLabel]="c.retry"
@@ -191,6 +198,7 @@
       }
       @case ('412') {
         <app-empty-pattern
+          [page]="true"
           [title]="c.conflict"
           [description]="c.conflictNote"
           [actionLabel]="c.reload"
@@ -198,7 +206,7 @@
         />
       }
       @case ('reloaded') {
-        <app-empty-pattern [title]="c.reloaded" [description]="c.reloadedNote" />
+        <app-empty-pattern [page]="true" [title]="c.reloaded" [description]="c.reloadedNote" />
         <p class="identity">{{ context.replacementIdentity }}</p>
       }
       @default {

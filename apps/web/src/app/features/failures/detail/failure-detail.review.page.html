@@ -32,7 +32,7 @@
     <app-loading-pattern [label]="c.loading" />
   }
   @case ('401') {
-    <app-empty-pattern [title]="c.expired" [description]="c.expiredBody" />
+    <app-empty-pattern [page]="true" [title]="c.expired" [description]="c.expiredBody" />
   }
   @case ('404') {
     <app-not-found-pattern />
@@ -50,7 +50,12 @@
     />
   }
   @case ('empty') {
-    <app-empty-pattern [icon]="'navInbox'" [title]="c.empty" [description]="c.emptyBody" />
+    <app-empty-pattern
+      [page]="true"
+      [icon]="'navInbox'"
+      [title]="c.empty"
+      [description]="c.emptyBody"
+    />
   }
   @default {
     @if (record(); as r) {
@@ -139,7 +144,7 @@
         <p>{{ text.discountOwner }}</p>
       </section>
     } @else {
-      <app-empty-pattern [title]="c.missingId" [description]="id()" />
+      <app-empty-pattern [page]="true" [title]="c.missingId" [description]="id()" />
     }
   }
 }

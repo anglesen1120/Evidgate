@@ -60,10 +60,39 @@ body {
   .eg-type-page-title {
     margin: var(--eg-space-0);
     font-family: var(--eg-font-display);
-    font-size: clamp(var(--eg-text-xl), 2vw, var(--eg-text-2xl));
-    line-height: var(--eg-leading-2xl);
+    font-size: var(--eg-title-page);
+    line-height: var(--eg-title-page-leading);
     font-weight: var(--eg-weight-bold);
     @apply tracking-tight;
+  }
+
+  @media (max-width: 767px) {
+    h1,
+    .eg-type-page-title {
+      font-size: var(--eg-title-page-phone);
+      line-height: var(--eg-title-page-phone-leading);
+    }
+  }
+}
+
+/* The tile beside a page title, below utilities so a screen can still hide it on a phone. */
+@layer components {
+  .eg-title-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--eg-title-icon);
+    block-size: var(--eg-title-icon);
+    border: var(--eg-border-width) solid var(--eg-border);
+    border-radius: var(--eg-radius-md);
+    background: var(--eg-accent-soft);
+    color: var(--eg-accent-fg);
+  }
+
+  .eg-title-icon > * {
+    inline-size: var(--eg-title-glyph);
+    block-size: var(--eg-title-glyph);
   }
 }
 

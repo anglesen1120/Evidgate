@@ -81,6 +81,7 @@ import { patternForError } from './state-pattern';
         @if (empty()) {
           <app-empty-pattern
             [icon]="emptyIcon()"
+            [page]="emptyPage()"
             [title]="emptyTitle()"
             [description]="emptyDescription()"
             [actionLabel]="emptyActionLabel()"
@@ -110,6 +111,8 @@ export class RequestStateComponent {
   readonly empty = input(false);
   readonly emptyIcon = input<HlmIconName>('lucideInbox');
   readonly emptyTitle = input('');
+  /** True when the empty state is all the page holds. */
+  readonly emptyPage = input(false);
   readonly emptyDescription = input<string | undefined>();
   readonly emptyActionLabel = input<string | undefined>();
   readonly emptyActionHref = input<string | undefined>();

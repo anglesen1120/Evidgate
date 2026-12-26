@@ -10,15 +10,22 @@ function stylesheet(file: string): string {
   return readFileSync(path, 'utf8');
 }
 
-const sizes = ['default', 'sm', 'icon-xs', 'icon-sm', 'icon', 'icon-lg'];
+const textSizes = ['default', 'xs', 'sm', 'lg'];
+const iconSizes = ['icon', 'icon-xs', 'icon-sm', 'icon-lg'];
+const controls = [
+  ...[...textSizes, ...iconSizes].map((size) => ({ size, variant: 'default' })),
+  { size: 'default', variant: 'link' },
+  { size: 'content', variant: 'ghost' },
+];
 const documentHtml = `<!doctype html><style>@layer tokens, base, components;
   ${stylesheet('tokens.css')}${stylesheet('spartan-base.css')}${stylesheet('helm/button.css')}
-  </style>${sizes
+  </style>${controls
     .map(
-      (size) =>
-        `<button data-slot="button" hlmBtn aria-label="Action" class="spartan-button spartan-button-size-${size}">${size.startsWith('icon') ? '' : 'Action'}</button>`,
+      ({ size, variant }) =>
+        `<button data-slot="button" hlmBtn aria-label="Action" class="spartan-button spartan-button-variant-${variant} spartan-button-size-${size}">${size.startsWith('icon') ? '' : 'Action'}</button>`,
     )
     .join('')}`;
+const touch = controls.map(() => 44);
 
 describe('Helm button target geometry', () => {
   let browser: Browser;
@@ -29,10 +36,11 @@ describe('Helm button target geometry', () => {
     await browser?.close();
   });
 
+  // Every button size is one 36px box; a link keeps 32px and a content control hugs its text.
   it.each([
-    { width: 768, hasTouch: false, heights: [32, 28, 24, 28, 32, 40] },
-    { width: 767, hasTouch: false, heights: sizes.map(() => 44) },
-    { width: 1280, hasTouch: true, heights: sizes.map(() => 44) },
+    { width: 768, hasTouch: false, heights: [...Array<number>(8).fill(36), 32, 30] },
+    { width: 767, hasTouch: false, heights: touch },
+    { width: 1280, hasTouch: true, heights: touch },
   ])(
     'sizes text and icon targets at $width px (touch: $hasTouch)',
     async ({ width, hasTouch, heights }) => {
@@ -46,9 +54,12 @@ describe('Helm button target geometry', () => {
             return { width, height, fontSize, fontWeight };
           }),
         );
+        const icons = [textSizes.length, textSizes.length + iconSizes.length] as const;
         expect(geometry.map((button) => button.height)).toEqual(heights);
-        expect(geometry.slice(2).map((icon) => icon.width)).toEqual(heights.slice(2));
-        expect(geometry[0]).toMatchObject({ fontSize: '13px', fontWeight: '500' });
+        expect(geometry.slice(...icons).map((icon) => icon.width)).toEqual(heights.slice(...icons));
+        for (const button of geometry.slice(0, textSizes.length)) {
+          expect(button).toMatchObject({ fontSize: '13px', fontWeight: '500' });
+        }
       } finally {
         await page.close();
       }

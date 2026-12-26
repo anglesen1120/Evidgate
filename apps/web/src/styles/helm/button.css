@@ -97,47 +97,27 @@
     cursor: progress;
   }
 
-  .spartan-button-size-xs {
-    min-block-size: var(--eg-space-7);
-    gap: var(--eg-space-2);
-    padding: var(--eg-space-1) var(--eg-space-3);
-    font-size: var(--eg-text-xs);
-    line-height: var(--eg-leading-xs);
-  }
-
-  .spartan-button-size-sm {
-    min-block-size: var(--eg-button-sm);
-    gap: var(--eg-space-2);
-    padding: var(--eg-space-1) var(--eg-space-3);
-  }
-
-  .spartan-button-size-default {
-    min-block-size: var(--eg-control-sm);
-  }
-
+  /* One button size; a `content` control is as tall as what it holds, except on touch. */
+  .spartan-button-size-default,
+  .spartan-button-size-xs,
+  .spartan-button-size-sm,
   .spartan-button-size-lg {
-    min-block-size: var(--eg-control-lg);
-    padding-inline: var(--eg-space-5);
+    min-block-size: var(--eg-control-md);
   }
 
-  .spartan-button-size-icon-xs {
-    inline-size: var(--eg-space-7);
-    block-size: var(--eg-space-7);
-  }
-
-  .spartan-button-size-icon-sm {
-    inline-size: var(--eg-button-sm);
-    block-size: var(--eg-button-sm);
-  }
-
-  .spartan-button-size-icon {
-    inline-size: var(--eg-control-sm);
-    block-size: var(--eg-control-sm);
-  }
-
+  /* The minimum height keeps the square where a layout resets the block size. */
+  .spartan-button-size-icon,
+  .spartan-button-size-icon-xs,
+  .spartan-button-size-icon-sm,
   .spartan-button-size-icon-lg {
-    inline-size: var(--eg-control-lg);
-    block-size: var(--eg-control-lg);
+    inline-size: var(--eg-control-md);
+    block-size: var(--eg-control-md);
+    min-block-size: var(--eg-control-md);
+  }
+
+  /* A link reads as text, so it does not take the button height. */
+  .spartan-button-variant-link:where(:not(.spartan-button-size-content)) {
+    min-block-size: var(--eg-control-sm);
   }
 
   .spartan-button[class*='spartan-button-size-icon'] {

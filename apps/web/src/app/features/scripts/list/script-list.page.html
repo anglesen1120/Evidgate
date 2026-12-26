@@ -8,7 +8,12 @@
 </header>
 
 @if (forbidden()) {
-  <app-empty-pattern data-scripts-forbidden [icon]="'lucideOctagonX'" [title]="copy.forbidden" />
+  <app-empty-pattern
+    [page]="true"
+    data-scripts-forbidden
+    [icon]="'lucideOctagonX'"
+    [title]="copy.forbidden"
+  />
 } @else {
   <app-script-testability
     [testability]="store.testability()"

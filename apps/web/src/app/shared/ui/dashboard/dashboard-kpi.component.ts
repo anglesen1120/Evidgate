@@ -25,7 +25,7 @@ export interface DashboardMetric {
         <div class="metric">
           <dt>{{ metric.label }}</dt>
           <dd>
-            <span class="reading" [class.unknown]="metric.value === null">
+            <span class="reading" [class.words]="isWords(metric.value)">
               @if (typeof metric.value === 'string') {
                 {{ metric.value }}
               } @else if (metric.value === null && metric.unavailableLabel) {
@@ -59,6 +59,9 @@ export class DashboardKpiComponent {
   readonly unavailableLabel = input('');
   readonly tone = input<DashboardTone>('neutral');
   readonly icon = input<HlmIconName | null>(null);
+  /** "No data" or a missing figure is a phrase, not a number, and is set as text. */
+  protected readonly isWords = (value: DashboardMetric['value']): boolean =>
+    typeof value === 'string' ? !/\d/.test(value) : value === null;
   protected readonly items = computed<readonly DashboardMetric[]>(
     () =>
       this.metrics() ?? [

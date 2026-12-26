@@ -108,6 +108,19 @@ describe('EmptyPatternComponent', () => {
     expect(events).toEqual([]);
   });
 
+  it('takes the page title style only when it is the whole page', () => {
+    for (const bare of [false, true]) {
+      fixture.componentRef.setInput('bare', bare);
+      fixture.componentRef.setInput('page', false);
+      fixture.detectChanges();
+      const section = () => root.querySelector('section')!;
+      expect(section().classList.contains('state-panel--page')).toBe(false);
+      fixture.componentRef.setInput('page', true);
+      fixture.detectChanges();
+      expect(section().classList.contains('state-panel--page')).toBe(true);
+    }
+  });
+
   it('omits absent optional content and never invents a default command', () => {
     fixture.componentRef.setInput('description', undefined);
     fixture.detectChanges();

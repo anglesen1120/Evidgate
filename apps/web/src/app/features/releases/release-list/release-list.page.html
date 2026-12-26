@@ -9,6 +9,7 @@
 
 @if (forbidden()) {
   <app-empty-pattern
+    [page]="true"
     data-release-forbidden
     [icon]="'lucideOctagonX'"
     [title]="shared.notAuthorized"

@@ -40,8 +40,7 @@ const icons = {
           <button
             hlmBtn
             [variant]="'outline'"
-            [size]="'sm'"
-            class="h-auto max-w-full whitespace-normal"
+            class="max-w-full whitespace-normal"
             type="button"
             [disabled]="actionDisabled()"
             (click)="requestAction()"

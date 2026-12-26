@@ -17,6 +17,7 @@ class DashboardHarness extends ComponentHarness {
   readonly totals = this.locatorForAll('.trend-total');
   readonly terms = this.locatorForAll('dl dt');
   readonly values = this.locatorForAll('dl dd');
+  readonly phrases = this.locatorForAll('.reading.words');
   readonly definitions = this.locatorForAll('dl');
   readonly decorations = this.locatorForAll('dl hlm-icon, dl [hlmCard]');
   readonly loading = this.locatorForOptional('app-loading-pattern');
@@ -84,6 +85,21 @@ describe('Dashboard primitives', () => {
     expect(await harness.text()).not.toContain('Unavailable');
     fixture.componentRef.setInput('value', '50%');
     expect(await harness.text()).toContain('50%');
+  });
+
+  it('sets a phrase in place of a figure apart from the figures', async () => {
+    const fixture = TestBed.createComponent(DashboardKpiComponent);
+    fixture.componentRef.setInput('label', 'Outcomes');
+    fixture.componentRef.setInput('metrics', [
+      { id: 'count', label: 'Runs', value: 0, detail: '' },
+      { id: 'share', label: 'PASS', value: '12,5%', detail: '' },
+      { id: 'none', label: 'FAIL', value: 'Chưa có dữ liệu', detail: '' },
+      { id: 'missing', label: 'Limit', value: null, detail: '', unavailableLabel: 'Unavailable' },
+      { id: 'unknown', label: 'Credit', value: null, detail: '' },
+    ]);
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, DashboardHarness);
+    const phrases = await Promise.all((await harness.phrases()).map((phrase) => phrase.text()));
+    expect(phrases).toEqual(['Chưa có dữ liệu', 'Unavailable', 'Number unavailable']);
   });
 
   it('groups scoped metrics in one list and only displays supplied denominators', async () => {

@@ -21,7 +21,7 @@
 @if (state() === 'denied') {
   <app-forbidden-pattern />
 } @else if (exact() === 'unavailable') {
-  <app-empty-pattern [title]="copy.unavailable" [description]="copy.noDecision" />
+  <app-empty-pattern [page]="true" [title]="copy.unavailable" [description]="copy.noDecision" />
 } @else if (!visibleQueue()) {
   @if (
     state() === 'loading' || state() === 'empty' || state() === 'filtered' || state() === 'error'
@@ -34,6 +34,7 @@
     }
     @case ('empty') {
       <app-empty-pattern
+        [page]="true"
         [icon]="'navMap'"
         [title]="sheet().title"
         [description]="sheet().description"
@@ -41,6 +42,7 @@
     }
     @case ('filtered') {
       <app-empty-pattern
+        [page]="true"
         [icon]="'navMap'"
         [title]="sheet().title"
         [description]="sheet().description"

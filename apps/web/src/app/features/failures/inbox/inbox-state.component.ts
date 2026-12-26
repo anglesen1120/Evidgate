@@ -50,10 +50,16 @@ const descriptions: Partial<Record<InboxState, readonly [string, string]>> = {
         <app-loading-pattern [layout]="'cards'" [label]="c.loading" />
       }
       @case ('empty') {
-        <app-empty-pattern [icon]="'navInbox'" [title]="c.empty" [description]="c.emptyText" />
+        <app-empty-pattern
+          [page]="true"
+          [icon]="'navInbox'"
+          [title]="c.empty"
+          [description]="c.emptyText"
+        />
       }
       @case ('nomatch') {
         <app-empty-pattern
+          [page]="true"
           [icon]="'navInbox'"
           [title]="c.noMatch"
           [description]="c.noMatchText"

@@ -60,28 +60,28 @@ import type { ApiError } from '../../../core/http/api-error';
             @case (3) {
               <h3
                 hlmAlertTitle
-                class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+                class="state-panel__title eg-type-section-title m-0"
                 [textContent]="heading()"
               ></h3>
             }
             @case (4) {
               <h4
                 hlmAlertTitle
-                class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+                class="state-panel__title eg-type-section-title m-0"
                 [textContent]="heading()"
               ></h4>
             }
             @case (5) {
               <h5
                 hlmAlertTitle
-                class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+                class="state-panel__title eg-type-section-title m-0"
                 [textContent]="heading()"
               ></h5>
             }
             @default {
               <h2
                 hlmAlertTitle
-                class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+                class="state-panel__title eg-type-section-title m-0"
                 [textContent]="heading()"
               ></h2>
             }
@@ -90,32 +90,16 @@ import type { ApiError } from '../../../core/http/api-error';
       } @empty {
         @switch (headingLevel()) {
           @case (3) {
-            <h3
-              hlmCardTitle
-              class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-              [textContent]="heading()"
-            ></h3>
+            <h3 hlmCardTitle class="state-panel__title m-0" [textContent]="heading()"></h3>
           }
           @case (4) {
-            <h4
-              hlmCardTitle
-              class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-              [textContent]="heading()"
-            ></h4>
+            <h4 hlmCardTitle class="state-panel__title m-0" [textContent]="heading()"></h4>
           }
           @case (5) {
-            <h5
-              hlmCardTitle
-              class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-              [textContent]="heading()"
-            ></h5>
+            <h5 hlmCardTitle class="state-panel__title m-0" [textContent]="heading()"></h5>
           }
           @default {
-            <h2
-              hlmCardTitle
-              class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-              [textContent]="heading()"
-            ></h2>
+            <h2 hlmCardTitle class="state-panel__title m-0" [textContent]="heading()"></h2>
           }
         }
       }
@@ -141,8 +125,7 @@ import type { ApiError } from '../../../core/http/api-error';
           <button
             hlmBtn
             [variant]="'outline'"
-            [size]="compact() ? 'sm' : 'default'"
-            class="state-panel__action h-auto min-w-0 max-w-full whitespace-normal py-(--eg-space-2) pointer-coarse:min-h-(--eg-control-touch) pointer-coarse:min-w-(--eg-control-touch)"
+            class="state-panel__action min-w-0 max-w-full whitespace-normal"
             type="button"
             [disabled]="retryDisabled()"
             (click)="retry.emit()"

@@ -40,6 +40,7 @@
 }
 @if (!vm.live && vm.notice; as notice) {
   <app-empty-pattern
+    [page]="!vm.assessment"
     [title]="notice.title"
     [description]="notice.body"
     [actionLabel]="notice.action"

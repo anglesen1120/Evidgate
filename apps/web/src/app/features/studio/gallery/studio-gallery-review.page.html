@@ -31,10 +31,10 @@
 }
 @switch (state()) {
   @case ('404') {
-    <app-empty-pattern [title]="copy.missing" />
+    <app-empty-pattern [page]="true" [title]="copy.missing" />
   }
   @case ('record-unavailable') {
-    <app-empty-pattern [title]="copy.recordMissing" [description]="copy.missing" />
+    <app-empty-pattern [page]="true" [title]="copy.recordMissing" [description]="copy.missing" />
   }
   @case ('error') {
     <app-inline-feedback

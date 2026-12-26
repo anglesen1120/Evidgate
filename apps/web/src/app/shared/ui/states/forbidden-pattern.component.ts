@@ -16,25 +16,13 @@ import { HlmIcon } from '@evidgate/ui/icon';
       <hlm-icon [name]="'lucideOctagonX'" class="size-(--eg-space-7) text-(--eg-text-muted)" />
       @switch (headingLevel()) {
         @case (3) {
-          <h3
-            hlmCardTitle
-            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-            [textContent]="heading"
-          ></h3>
+          <h3 hlmCardTitle class="state-panel__title m-0" [textContent]="heading"></h3>
         }
         @case (4) {
-          <h4
-            hlmCardTitle
-            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-            [textContent]="heading"
-          ></h4>
+          <h4 hlmCardTitle class="state-panel__title m-0" [textContent]="heading"></h4>
         }
         @default {
-          <h2
-            hlmCardTitle
-            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-            [textContent]="heading"
-          ></h2>
+          <h2 hlmCardTitle class="state-panel__title m-0" [textContent]="heading"></h2>
         }
       }
       <p

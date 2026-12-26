@@ -31,6 +31,7 @@ import type { ReviewState } from './repair-review-context';
       }
       @case ('empty') {
         <app-empty-pattern
+          [page]="true"
           [icon]="'navQueue'"
           [title]="copy.empty"
           [description]="copy.emptyNote"
