@@ -8,8 +8,10 @@
 # appsettings*.json, .env* templates, .npmrc, and the *.yml / *.yaml / *.json /
 # *.props / *.config files at the repository root, the committed catalog
 # declarations (evidgate.suites.yaml, evidgate.cases.yaml, anywhere) and the
-# catalog fixtures under fixtures/catalog/ and fixtures/catalog-push/ (not all
-# of fixtures/: the CI recipes there hold intentional bad tokens). Build output
+# catalog fixtures under fixtures/catalog/ and fixtures/catalog-push/, and the
+# golden corpus under fixtures/junit-pytest/, fixtures/playwright-reporter/ and
+# fixtures/evidgate-ci/ (not all of fixtures/: the CI recipes there hold
+# intentional bad tokens). Build output
 # (node_modules/, bin/, obj/, artifacts/) is skipped only when it is untracked;
 # a tracked file is always scanned. Every file is read as bytes (grep -a,
 # LC_ALL=C): no file is skipped as binary, and a grep error fails the scan.
@@ -67,7 +69,8 @@ usage() {
 usage: scripts/check-no-secret-literals.sh [--root <dir>] [--only <dir>]... | --self-test
 
   --root <dir>   scan <dir> instead of the repository root
-  --only <dir>   scan only the files below <dir>, relative to the root
+  --only <dir>   scan only the files below <dir>, relative to the root; each
+                 named directory must hold a file in scope
   --self-test    build a throwaway tree, prove a clean tree passes, every rule
                  rejects a runtime-built dummy without printing it, and an
                  allowlist entry covers only its reviewed lines
@@ -465,12 +468,23 @@ ONLY_DIRS=()
 
 # selected <path> — is the path under one of the --only directories?
 selected() {
-  local dir
+  local i found=1
   [ "${#ONLY_DIRS[@]}" -gt 0 ] || return 0
-  for dir in "${ONLY_DIRS[@]}"; do
-    case "$1" in "${dir%/}"/*) return 0 ;; esac
+  for i in "${!ONLY_DIRS[@]}"; do
+    case "$1" in "${ONLY_DIRS[i]%/}"/*) ONLY_HIT[i]=1 found=0 ;; esac
   done
-  return 1
+  return "$found"
+}
+
+# every_only_matched <root> — a directory that added no file has proved nothing.
+every_only_matched() {
+  local i
+  [ "${#ONLY_DIRS[@]}" -gt 0 ] || return 0
+  for i in "${!ONLY_DIRS[@]}"; do
+    [ -n "${ONLY_HIT[i]:-}" ] && continue
+    echo "check-no-secret-literals: --only ${ONLY_DIRS[i]} matched no file under $1" >&2
+    return 1
+  done
 }
 
 # collect_hits <root> <tmpdir> — print every internal hit record, unfiltered.
@@ -479,6 +493,7 @@ collect_hits() {
   local all="$tmp/files" cfg="$tmp/cfg"
   : >"$all"
   : >"$cfg"
+  ONLY_HIT=()
   cd "$root"
   while IFS= read -r -d '' rec; do
     kind="${rec:0:1}"
@@ -493,11 +508,7 @@ collect_hits() {
     if is_config_file "$p"; then printf '%s\0' "$p" >>"$cfg"; fi
   done < <(list_files "$root")
 
-  # A narrowed scan that matched nothing has proved nothing.
-  if [ "${#ONLY_DIRS[@]}" -gt 0 ] && [ ! -s "$all" ]; then
-    echo "check-no-secret-literals: --only matched no file under $root" >&2
-    exit 2
-  fi
+  every_only_matched "$root" || exit 2
 
   grep_lines "$all" candidates -E -i -e "$KEYWORD_RE" -e "$SHAPE_HINT_RE" >"$tmp/cand" || exit 2
   shape_rules "$tmp/cand"
@@ -790,6 +801,15 @@ EOF
     echo "self-test: FAILED — an --only that matches nothing did not fail (exit $SCAN_RC)" >&2
     return 1
   fi
+  mkdir -p "$tmp/src/held"
+  printf 'const n = 1;\n' >"$tmp/src/held/ok.ts"
+  ONLY_DIRS=(src/held nowhere)
+  scan_tree "$tmp" 2>/dev/null
+  if [ "$SCAN_RC" -ne 2 ]; then
+    echo "self-test: FAILED — one unmatched --only among matched ones did not fail (exit $SCAN_RC)" >&2
+    return 1
+  fi
+  rm -rf "$tmp/src/held"
   ONLY_DIRS=()
   echo "self-test: an --only that matches nothing fails the scan (exit 2)"
 

@@ -212,6 +212,8 @@ union all select 'producer_slot|' || count(*) from public.producer_slot where ru
 union all select 'event|' || count(*) from public.event where run_id = :'run'
 union all select 'case_attempt|' || count(*) from public.case_attempt where run_id = :'run'
 union all select 'artifact|' || count(*) from public.artifact where run_id = :'run'
+union all select 'evidence_revision|' || count(*) from public.evidence_revision where run_id = :'run'
+union all select 'evaluation|' || count(*) from public.evaluation where run_id = :'run'
 union all select 'ingest_token|' || count(*) from public.ingest_token where name = 'cli-e2e'
 union all select 'test_case|' || count(*) from public.test_case where annotation_id in ($CE_CASE_IDS)
 union all select 'suite_member|' || count(*) from public.suite_member where suite_revision_id = :'revision'
@@ -242,7 +244,7 @@ ce_leg_a_first() {
     "select producer_id || '|' || shard_index || '|' || last_sequence || '|' || (closed_at is not null) from public.producer_slot where run_id = :'run' order by producer_id"
   CE_EVALUATION_A="$CE_EVALUATION"
   assert_eq "rows after leg A" "$(printf '%s\n' "artifact|1" "case_attempt|$(jq '.events | length' "$CE_FIXTURE_DIR/expected.json")" \
-    "event|$total" "ingest_token|1" "manifest|1" "planned_execution|$CE_CASES" "producer_slot|3" "run|1" \
+    "evaluation|1" "event|$total" "evidence_revision|1" "ingest_token|1" "manifest|1" "planned_execution|$CE_CASES" "producer_slot|3" "run|1" \
     "suite_member|$CE_CASES" "suite_revision|2" "test_case|$CE_CASES")" "$(ce_snapshot)"
 }
 
@@ -313,9 +315,8 @@ ce_leg_c() {
   evg_stop_host api
   started=$SECONDS
   EVIDGATE_SEND_DEADLINE=5s expect "events send with the Api down" 3 cli "$spool" events send --run "$CE_RUN" --json
-  reason="$(grep -oE 'deadline_exceeded|transport_failed' <<<"$CE_ERR" | head -n 1 || true)"
-  [ -n "$reason" ] || ce_die "expected deadline_exceeded or transport_failed on stderr, observed: $CE_ERR"
-  ce_info "ok: events send failed with $reason after $((SECONDS - started))s"
+  [[ $CE_ERR == *deadline_exceeded* ]] || ce_die "expected deadline_exceeded on stderr, observed: $CE_ERR"
+  ce_info "ok: events send failed with deadline_exceeded after $((SECONDS - started))s"
   [ $((SECONDS - started)) -lt 60 ] || ce_die "expected the 5s deadline to end the send within 60s"
   assert_eq "spool is unchanged" "$before" "$(ce_spool_digest "$spool")"
   acked="$(find "$spool" -name cursor.json -exec jq -s 'map(.acked_count) | add' {} +)"

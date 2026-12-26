@@ -44,6 +44,8 @@ ce_load_env() {
   node "$EVG_ROOT/scripts/env/secret-placeholders.mjs" --env dev --root "$EVG_ROOT" \
     --file "$EVG_ENV_FILE" --template "$EVG_ENV_TEMPLATE" >/dev/null || ce_die "could not generate $EVG_ENV_FILE"
   evg_load_env || ce_die "$EVG_ENV_FILE is missing"
+  # A project name in that file would point `down -v` at a developer's volumes.
+  export COMPOSE_PROJECT_NAME="$CE_COMPOSE_PROJECT"
   CE_DB_PORT="${EVIDGATE_DB_PORT:-5432}"
   CE_S3_PORT="${EVIDGATE_S3_PORT:-8333}"
   CE_API_URL="${ASPNETCORE_URLS:-http://127.0.0.1:8080}"

@@ -17,6 +17,9 @@ internal static class FixtureReaders
     /// <summary>The one runner outside this process that may own a case.</summary>
     internal const string AdapterRunner = "adapter-playwright";
 
+    /// <summary>The producer directory that runner reads.</summary>
+    internal const string AdapterProducer = "playwright-reporter";
+
     // Both files are hand-written and small; the bound keeps a stray artefact from being read whole.
     internal const int MaxDocumentBytes = 1024 * 1024;
 

@@ -49,19 +49,35 @@ public static class HarnessRunner
         return ExitCode(verdicts, options.Strict);
     }
 
+    private static CaseVerdict OwnedElsewhere(
+        FixtureCase fixture, string runner, string label, IParserRegistry registry)
+    {
+        if (registry.TryGet(fixture.Meta.ParserId, out _))
+        {
+            return new CaseVerdict(
+                label,
+                Verdict.Error,
+                [],
+                $"parser '{fixture.Meta.ParserId}' is registered here, so the case cannot also name runner '{runner}'");
+        }
+
+        // That runner reads one directory only; a case anywhere else would be compared by nobody.
+        return fixture.Producer == FixtureReaders.AdapterProducer
+            ? new CaseVerdict(label, Verdict.Elsewhere, [], $"replayed by {runner}")
+            : new CaseVerdict(
+                label,
+                Verdict.Error,
+                [],
+                $"runner '{runner}' replays only the cases under '{FixtureReaders.AdapterProducer}'");
+    }
+
     private static CaseVerdict Evaluate(FixtureCase fixture, IParserRegistry registry)
     {
         var label = $"{fixture.Producer}/{fixture.Name}";
 
         if (fixture.Meta.Runner is { } runner)
         {
-            return registry.TryGet(fixture.Meta.ParserId, out _)
-                ? new CaseVerdict(
-                    label,
-                    Verdict.Error,
-                    [],
-                    $"parser '{fixture.Meta.ParserId}' is registered here, so the case cannot also name runner '{runner}'")
-                : new CaseVerdict(label, Verdict.Elsewhere, [], $"replayed by {runner}");
+            return OwnedElsewhere(fixture, runner, label, registry);
         }
 
         if (!registry.TryGet(fixture.Meta.ParserId, out var parse))

@@ -51,10 +51,22 @@ public sealed class OwnedElsewhereTests : IDisposable
         output.ShouldContain(reason);
     }
 
-    private void Write(string parserId, string members)
+    [Fact]
+    public void Case_OwnedByTheAdapterOutsideItsDirectory_IsAnError()
+    {
+        Write("playwright-reporter", """, "runner":"adapter-playwright" """, producer: "playwright-json");
+
+        var (exitCode, output) = Run();
+
+        exitCode.ShouldBe(1, output);
+        output.ShouldContain("playwright-json/happy");
+        output.ShouldContain("replays only the cases under 'playwright-reporter'");
+    }
+
+    private void Write(string parserId, string members, string producer = "playwright-reporter")
     {
         var caseJson = $$"""{"producer_id":"p","parser_id":"{{parserId}}","parser_version":"1","rationale":"r"{{members}}}""";
-        WriteCaseFiles(CaseDirectory(_root, "playwright-reporter", "happy"), caseJson, reports: "report.xml");
+        WriteCaseFiles(CaseDirectory(_root, producer, "happy"), caseJson, reports: "report.xml");
     }
 
     private (int ExitCode, string Output) Run()

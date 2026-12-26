@@ -127,7 +127,7 @@ main() {
       --keep) keep=true ;;
       --again) again=true ;;
       -h | --help)
-        sed -n '3,18p' "$0"
+        sed -n '3,16s/^# \{0,1\}//p' "$0"
         exit 0
         ;;
       *) ce_die "unexpected argument '$arg' (try --help)" ;;

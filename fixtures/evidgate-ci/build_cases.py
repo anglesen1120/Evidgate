@@ -31,6 +31,13 @@ def scrub(raw: bytes, root: Path, home: Path) -> bytes:
     return text.encode("utf-8")
 
 
+def sorted_cases(report: bytes) -> bytes:
+    """xUnit writes test cases in run order, which differs between runs; name order does not."""
+    case = re.compile(rb"<testcase\b[^>]*?(?:/>|>.*?</testcase>)", re.DOTALL)
+    ordered = iter(sorted(case.findall(report), key=lambda c: re.search(rb'\sname="([^"]*)"', c)[1]))
+    return case.sub(lambda _: next(ordered), report)
+
+
 def with_doctype(report: bytes) -> bytes:
     """Puts a document type declaration where XML allows one: after the XML declaration."""
     end = report.index(b"?>") + len(b"?>")
@@ -59,7 +66,7 @@ def main() -> int:
     write_case(args.out, "ci-doctype", with_doctype(ledger))
     write_case(args.out, "ci-malformed", truncated(ledger))
     write_case(args.out, "ci-unicode", scrub(args.unicode.read_bytes(), args.root, args.home))
-    write_case(args.out, "ci-xunit", scrub(args.xunit.read_bytes(), args.root, args.home))
+    write_case(args.out, "ci-xunit", sorted_cases(scrub(args.xunit.read_bytes(), args.root, args.home)))
     return 0
 
 

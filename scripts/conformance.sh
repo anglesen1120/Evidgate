@@ -33,9 +33,10 @@ cleanup() {
 # machine_names — this machine's account and host names. Generic ones identify nobody and are
 # ordinary words in the corpus (`runner` is a case.json member).
 machine_names() {
-  local host name
+  local user host name
+  user="$(id -un)"
   host="$(hostname)"
-  for name in "$(id -un)" "$host" "${host%%.*}"; do
+  for name in "$user" "$host" "${host%%.*}"; do
     case "$name" in
       runner | root | user | host | localhost | ?? | ?) ;;
       *) printf '%s\n' "$name" ;;
@@ -57,8 +58,8 @@ scan_corpus() {
       grep -vE ':/home/user$' || true
     grep -rnoE 'hostname="[^"]*"' "${args[@]}" | grep -vF ':hostname="host"' || true
     while IFS= read -r name; do
-      grep -rniowF -e "$name" "${args[@]}" || true
-    done < <(machine_names)
+      [ -z "$name" ] || grep -rniowF -e "$name" "${args[@]}" || true
+    done <<<"$CONFORMANCE_NAMES"
   )"
   if [ -n "$hits" ]; then
     printf 'conformance: machine identity in the corpus:\n%s\n' "$hits" >&2
@@ -90,7 +91,10 @@ self_test() {
   expect_dirty "$root" "$report" "<testsuite hostname=\"build-7\"/>"
   # Built at run time so that this file holds no secret-shaped text itself.
   expect_dirty "$root" "$report" "$(printf 'ghp_%036d' 0)"
-  echo "conformance: the corpus scan rejects a home path, a host name and a token"
+  # A name only the machine-name search can catch.
+  CONFORMANCE_NAMES="$CONFORMANCE_NAMES"$'\n'probe-account-x
+  expect_dirty "$root" "$report" "<!-- probe-account-x -->"
+  echo "conformance: the corpus scan rejects a home path, a host name, a machine name and a token"
 }
 
 # --- network isolation -------------------------------------------------------
@@ -180,12 +184,15 @@ main() {
     *) die "unknown argument '$1'" ;;
   esac
   [ -f "$ROOT/$HARNESS" ] || die "$HARNESS is missing: run scripts/verify.sh --stage restore --stage build first"
+  started=$SECONDS
+  # Read before the sandbox: a user namespace renames the account to root.
+  CONFORMANCE_NAMES="$(machine_names)"
+  export CONFORMANCE_NAMES
   choose_sandbox
   prove_isolation
-  started=$SECONDS
   "${SANDBOX[@]}" bash "$SELF" --inner || status=1
   echo "conformance: $((SECONDS - started))s of ${BUDGET_SECONDS}s"
-  [ $((SECONDS - started)) -le "$BUDGET_SECONDS" ] || die "over the ${BUDGET_SECONDS}s budget"
+  [ $((SECONDS - started)) -lt "$BUDGET_SECONDS" ] || die "over the ${BUDGET_SECONDS}s budget"
   return "$status"
 }
 
