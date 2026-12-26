@@ -116,6 +116,9 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         "/v1/projects/{p}/generated-scripts/{s}/content",
         // The approved revision read has the same row requirement as the detail above and returns the script source.
         "/v1/projects/{p}/generated-scripts/{s}/revision",
+        // The script's page file list has the same row requirement and carries no file content; its gating of sensitive
+        // rows is asserted in Tenancy.IntegrationTests' GeneratedScriptFileRouteTests.
+        "/v1/projects/{p}/generated-scripts/{s}/artifacts",
 
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named

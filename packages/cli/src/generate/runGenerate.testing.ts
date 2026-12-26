@@ -1,6 +1,8 @@
 // The server context, the two bound steps and the recording dependencies the run tests share.
 import { deriveScriptIdentity } from './scriptId.js';
 
+import type { CaptureOutcome } from './captureTypes.js';
+
 import type { GenerateRunDeps } from './runGenerate.js';
 import type { BoundStep, CaseStep, ExplorationCaps, ExplorationSession } from './types.js';
 import type { Page } from '@playwright/test';
@@ -116,6 +118,7 @@ export interface Spies {
   contextAnswer: () => unknown;
   bindError?: Error;
   openError?: Error;
+  uploads: Array<{ scriptId: string; captured: CaptureOutcome; maxFiles: number }>;
 }
 
 export function spies(): Spies {
@@ -128,6 +131,7 @@ export function spies(): Spies {
     boundReturn: [boundStep, unboundStep],
     registerAnswer: registeredFor,
     contextAnswer: () => contextBody(),
+    uploads: [],
   };
 }
 
@@ -178,6 +182,11 @@ export function depsFor(state: Spies): GenerateRunDeps<{ tag: string }> {
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error('register refusal'));
       }
+    },
+    uploadEvidence: (scriptId, captured, maxFiles) => {
+      state.calls.push('uploadEvidence');
+      state.uploads.push({ scriptId, captured, maxFiles });
+      return Promise.resolve({ stored: captured.files.length, skipped: 0, failed: 0, reasons: {} });
     },
   };
 }

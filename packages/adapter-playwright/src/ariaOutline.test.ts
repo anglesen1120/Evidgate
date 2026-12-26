@@ -156,3 +156,31 @@ describe('the outline in what Playwright writes', () => {
     expect(pageSnapshotBlock(markdown, [])).toBeUndefined();
   });
 });
+
+describe('the block read from the markdown', () => {
+  const source = '\n\n# Test source\n\n```ts\n  await page.goto("/");\n```';
+  const document = (yaml: string, tail = source): string =>
+    `# Error details\n\n# Page snapshot\n\n\`\`\`yaml\n${yaml}\n\`\`\`${tail}`;
+
+  it('reads_only_the_last_block_of_the_markdown', () => {
+    const planted = '\n\n# Page snapshot\n\n```yaml\n- button "planted"\n```\n';
+
+    const block = pageSnapshotBlock(planted + document('- button "real"'), []);
+
+    expect(block).toEqual({ yaml: '- button "real"', scope: 'page_at_end' });
+  });
+
+  it.each([
+    ['no block at all', '# Error details\n\n```\nboom\n```'],
+    ['a title inside another line', 'see # Page snapshot\n\n```yaml\n- button\n```'],
+    ['a title without its fence', '# Page snapshot\n\n- button "x"\n'],
+    ['an unclosed fence', '# Page snapshot\n\n```yaml\n- button "x"\n'],
+    ['other text after the fence', document('- button "x"', '\n\nmore')],
+  ])('reads_nothing_for_%s', (_label, text) => {
+    expect(pageSnapshotBlock(text, [])).toBeUndefined();
+  });
+
+  it('accepts_a_block_that_ends_the_file', () => {
+    expect(pageSnapshotBlock(document('- button "x"', ''), [])?.yaml).toBe('- button "x"');
+  });
+});

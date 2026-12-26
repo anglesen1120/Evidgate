@@ -3,9 +3,13 @@
 // under `--out` and registers it as a draft. Every flag is validated before the network.
 // The command carries the project API token (`EVIDGATE_API_TOKEN`) as a bearer; no ingest
 // token exchange happens. Each route is called once (`policy: 'none'`), so a failed register
-// never retries and leaves the already-written file on disk. Output carries ids, counts and
-// the file path only: no step text, locator value, URL path or token, and no evidence is
-// captured or uploaded.
+// never retries and leaves the already-written file on disk. Where the server allows it, the
+// masked outlines (and opted-in screenshots) of the bound pages are then stored under the
+// script; a failure there is counted and changes neither the script nor the exit code.
+// Output carries ids, counts, closed reasons and the file path only: no step text, page
+// content, locator value, URL path, server message or token.
+import { setTimeout as delay } from 'node:timers/promises';
+
 import {
   getScriptGenerationContext,
   registerGeneratedScript,
@@ -25,6 +29,7 @@ import {
   type GenerateRunResult,
 } from '../generate/runGenerate.js';
 import { openExplorationSession } from '../generate/session.js';
+import { uploadEvidence } from '../generate/uploadEvidence.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
 
 import { flagValue, requiredFlag, uuidPattern } from './eventsSendArgs.js';
@@ -94,9 +99,16 @@ function buildDeps(
   apiToken: string,
   transport: ExchangeDeps,
 ): GenerateRunDeps<Playwright> {
-  const client = createApiClient(config, apiToken, transport.fetch ?? fetch);
+  const transportFetch = transport.fetch ?? fetch;
+  const client = createApiClient(config, apiToken, transportFetch);
   const project = config.project;
   const callOptions = { policy: 'none' as const, deps: transport };
+  const uploadDeps = {
+    fetch: transportFetch,
+    sleep: transport.sleep ?? ((milliseconds: number) => delay(milliseconds)),
+    random: transport.random ?? Math.random,
+    now: transport.now ?? Date.now,
+  };
   return {
     getContext: async (body) => {
       const result = await callApi(
@@ -123,6 +135,12 @@ function buildDeps(
       );
       return responseData(result, 'the script registration failed');
     },
+    uploadEvidence: (scriptId, captured, maxFiles) =>
+      uploadEvidence(
+        { client, projectId: project, scriptId, deps: uploadDeps },
+        captured,
+        maxFiles,
+      ),
   };
 }
 
@@ -135,6 +153,7 @@ function writeOutput(io: Io, json: boolean, result: GenerateRunResult): void {
     bound: result.bound,
     unbound: result.unbound,
     not_applicable: result.notApplicable,
+    evidence: result.evidence,
   };
   if (json) {
     io.stdout(`${JSON.stringify(summary)}\n`);
@@ -145,7 +164,14 @@ function writeOutput(io: Io, json: boolean, result: GenerateRunResult): void {
       `file=${summary.file} bound=${summary.bound} unbound=${summary.unbound} ` +
       `not_applicable=${summary.not_applicable}\n`,
   );
-  io.stdout('no page evidence is captured or uploaded; the script file is the only output\n');
+  const { stored, skipped, failed, reasons } = summary.evidence;
+  const why = Object.entries(reasons)
+    .map(([reason, files]) => `${reason}:${files}`)
+    .join(',');
+  io.stdout(
+    `evidence stored=${stored} skipped=${skipped} failed=${failed}` +
+      `${why === '' ? '' : ` reasons=${why}`}\n`,
+  );
 }
 
 async function runGenerateCommand(context: CommandContext): Promise<ExitCode> {

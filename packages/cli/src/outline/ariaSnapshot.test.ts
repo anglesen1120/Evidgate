@@ -1,10 +1,12 @@
-// The conversion of Playwright's `error-context.md` into the `a11y_snapshot` document: what is
-// read, what is refused, what is masked or dropped, and where a long page is cut.
-import { canonicalizeJson, redact, redacted } from '@evidgate/cli/shared';
+// The conversion of a page outline into the `a11y_snapshot` document: what is read, what is
+// refused, what is masked or dropped, and where a long page is cut.
 import { describe, expect, it } from 'vitest';
 
+import { canonicalizeJson } from '../canonical.js';
+import { redact, redacted } from '../redact.js';
 import { MASK_BUDGET_MS } from './ariaNameMask.js';
-import { MAX_DOCUMENT_BYTES, pageOutlineDocument, type SnapshotTools } from './ariaSnapshot.js';
+import type { OutlineBlock } from './ariaOutline.js';
+import { MAX_DOCUMENT_BYTES, outlineDocument, type SnapshotTools } from './ariaSnapshot.js';
 
 const tools: SnapshotTools = { redact, canonicalize: canonicalizeJson, mask: redacted };
 
@@ -21,18 +23,16 @@ interface Document {
   nodes: Node[];
 }
 
-const TEST_SOURCE = '\n\n# Test source\n\n```ts\n  await page.goto("/");\n```';
-
-function markdown(yaml: string, tail = TEST_SOURCE): string {
-  return `# Error details\n\n# Page snapshot\n\n\`\`\`yaml\n${yaml}\n\`\`\`${tail}`;
+function markdown(yaml: string): OutlineBlock {
+  return { yaml, scope: 'page_at_end' };
 }
 
 function convertText(
-  text: string,
-  errors: readonly string[] = [],
+  block: OutlineBlock,
   using: SnapshotTools = tools,
+  alsoDropped: readonly string[] = [],
 ): Document | undefined {
-  const document = pageOutlineDocument(text, errors, using);
+  const document = outlineDocument(block, using, alsoDropped);
   return document === undefined ? undefined : (JSON.parse(document) as Document);
 }
 
@@ -75,7 +75,7 @@ describe('page outline reading', () => {
   });
 
   it('writes_canonical_bytes', () => {
-    const document = pageOutlineDocument(markdown('- button "x"'), [], tools);
+    const document = outlineDocument(markdown('- button "x"'), tools);
 
     expect(document).toBe(
       '{"nodes":[{"depth":0,"name":"x","role":"button"}],"schema_version":1,"scope":"page_at_end","truncated":false}',
@@ -117,29 +117,6 @@ describe('page outline reading', () => {
     ]);
   });
 
-  it('reads_only_the_last_block_of_the_markdown', () => {
-    const planted = '\n\n# Page snapshot\n\n```yaml\n- button "planted"\n```\n';
-
-    const document = convertText(planted + markdown('- button "real"'));
-
-    expect(document?.nodes).toEqual([{ depth: 0, name: 'real', role: 'button' }]);
-  });
-
-  it.each([
-    ['no block at all', '# Error details\n\n```\nboom\n```'],
-    ['a title inside another line', 'see # Page snapshot\n\n```yaml\n- button\n```'],
-    ['a title without its fence', '# Page snapshot\n\n- button "x"\n'],
-    ['an unclosed fence', '# Page snapshot\n\n```yaml\n- button "x"\n'],
-    ['other text after the fence', markdown('- button "x"', '\n\nmore')],
-    ['an empty outline', markdown('')],
-  ])('sends_nothing_for_%s', (_label, text) => {
-    expect(convertText(text)).toBeUndefined();
-  });
-
-  it('accepts_a_block_that_ends_the_file', () => {
-    expect(convertText(markdown('- button "x"', ''))?.nodes).toHaveLength(1);
-  });
-
   it.each([
     ['a line that is no list item', 'button "x"'],
     ['an odd indent', '- main:\n - button'],
@@ -159,7 +136,7 @@ describe('page outline reading', () => {
 
 describe('page outline masking', () => {
   it('never_sends_a_field_value_or_anything_below_a_field', () => {
-    const document = pageOutlineDocument(
+    const document = outlineDocument(
       markdown(
         [
           '- textbox "Email": someone-typed-value',
@@ -174,7 +151,6 @@ describe('page outline masking', () => {
           '  - text: link prose',
         ].join('\n'),
       ),
-      [],
       tools,
     );
 
@@ -206,6 +182,38 @@ describe('page outline masking', () => {
       // The options sit below the combobox, so they are not sent at all.
       undefined,
       'Orders from Germany',
+    ]);
+  });
+
+  it('drops_a_chosen_option_of_two_characters_and_everything_named_inside_a_chosen_option', () => {
+    const yaml = [
+      '- listbox "Gender":',
+      '  - option "F" [selected]',
+      '  - option "Plan details" [selected]:',
+      '    - heading "Diabetes"',
+      '- heading "Records on Diabetes"',
+    ].join('\n');
+
+    expect(names(yaml)).toEqual(['Gender', undefined, undefined, undefined]);
+  });
+
+  it('drops_the_name_of_a_chosen_option_outside_a_combobox_and_every_echo_of_it', () => {
+    const yaml = [
+      '- listbox "Recipients":',
+      '  - option "Vietnam" [selected]',
+      '  - option "Germany"',
+      '  - option "Norway" [selected]',
+      '- heading "Orders from Vietnam"',
+      '- heading "Orders from Norway"',
+    ].join('\n');
+
+    expect(names(yaml)).toEqual([
+      'Recipients',
+      undefined,
+      'Germany',
+      undefined,
+      undefined,
+      undefined,
     ]);
   });
 
@@ -295,9 +303,8 @@ describe('page outline masking', () => {
       ['https://user', ':pw-synthetic@example.test/x'].join(''),
     ];
 
-    const document = pageOutlineDocument(
+    const document = outlineDocument(
       markdown(planted.map((text) => `- button ${JSON.stringify(`Key ${text}`)}`).join('\n')),
-      [],
       tools,
     );
 
@@ -328,7 +335,7 @@ describe('page outline masking', () => {
       },
     };
 
-    const document = convertText(markdown('- button "one"\n- button "two"'), [], slow);
+    const document = convertText(markdown('- button "one"\n- button "two"'), slow);
 
     expect(document?.nodes).toEqual([
       { depth: 0, name: 'one', role: 'button' },
@@ -374,8 +381,8 @@ describe('page outline caps', () => {
         .map((name) => `- button "${name}"`)
         .join('\n');
 
-    const full = pageOutlineDocument(markdown(page(last)), [], tools) ?? '';
-    const over = pageOutlineDocument(markdown(page(last + 1)), [], tools) ?? '';
+    const full = outlineDocument(markdown(page(last)), tools) ?? '';
+    const over = outlineDocument(markdown(page(last + 1)), tools) ?? '';
 
     expect(Buffer.byteLength(full)).toBe(MAX_DOCUMENT_BYTES);
     expect(full).toContain('"truncated":false');

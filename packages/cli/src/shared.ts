@@ -12,6 +12,8 @@ export {
   type AttachmentUploader,
   type AttachmentUploadInput,
 } from './attachmentUpload.js';
+export type { OutlineBlock, OutlineLine, OutlineScope } from './outline/ariaOutline.js';
+export { SNAPSHOT_ROLES, outlineDocument, type SnapshotTools } from './outline/ariaSnapshot.js';
 export { createEnvelopeValidator } from './batchEnvelope.js';
 export { maxBatchBytes, overheadBytes } from './batchLimits.js';
 export type { Bearer } from './bearer.js';

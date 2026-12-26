@@ -168,6 +168,35 @@ internal static class EvidenceErrors
         Retryable: false,
         Details: [new ErrorDetail("bytes", "too_large")]);
 
+    /// <summary>403: a generated script's file is uploaded by a signed-in member or a project API token only.</summary>
+    internal static Error MemberOrTokenRequired => Error.Denied(
+        ApiErrorCode.Forbidden,
+        "the route requires a signed-in member or an API token");
+
+    /// <summary>404: no such generated script in the route's project; unknown and foreign ids are one answer.</summary>
+    internal static Error ScriptNotFound => Error.NotFound("the generated script does not exist in this project");
+
+    /// <summary>409: a retired script takes no new file, refused as the other script writes refuse it.</summary>
+    internal static Error ScriptRetired => Error.Conflict(
+        ApiErrorCode.InvalidTransition,
+        "a retired script takes no new file",
+        [new ErrorDetail(string.Empty, "script_retired")]);
+
+    /// <summary>422: a named step number is not a step of the script.</summary>
+    internal static Error ScriptStepUnknown => Error.Invalid(
+        "a step number is not a step of this script",
+        [new ErrorDetail("step_nos", "unknown_step")]);
+
+    /// <summary>409: the script already stores a ready file of this kind with these bytes.</summary>
+    internal static Error ArtifactAlreadyStored => Error.Conflict(
+        ApiErrorCode.ArtifactAlreadyStored,
+        "the script already stores a file of this kind with these bytes");
+
+    /// <summary>409: the script holds as many live files as it may.</summary>
+    internal static Error ScriptFileLimit => Error.Conflict(
+        ApiErrorCode.ScriptFileLimit,
+        "the script already holds as many files as it may");
+
     /// <summary>
     /// 404: no such artifact in the caller's project (06.1.2-T2 AC6, §5). RLS makes another tenant's row
     /// invisible and the handler also compares the row's project with the request scope, so an unknown id, a

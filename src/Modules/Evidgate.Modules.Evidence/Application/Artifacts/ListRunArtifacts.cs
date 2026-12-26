@@ -123,8 +123,8 @@ internal sealed class ListRunArtifactsHandler(
             _ => null,
         };
 
-    // An unknown state offers no action.
-    private static string? UnavailableReason(string state, string? scanState) => state switch
+    /// <summary>Why a listed file offers no action, or null when it does. An unknown state offers none.</summary>
+    internal static string? UnavailableReason(string state, string? scanState) => state switch
     {
         ArtifactState.Ready => scanState == ArtifactScanState.Flagged ? "flagged" : null,
         ArtifactState.Rejected => "rejected",

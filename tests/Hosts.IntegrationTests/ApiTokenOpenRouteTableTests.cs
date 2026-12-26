@@ -40,6 +40,8 @@ public sealed class ApiTokenOpenRouteTableTests
     [
         "POST /v1/projects/{p}/generated-scripts",
         "POST /v1/projects/{p}/generated-scripts/context",
+        "POST /v1/projects/{p}/generated-scripts/{s}/artifacts/upload-url",
+        "POST /v1/projects/{p}/generated-scripts/{s}/artifacts/{a}/complete",
     ];
 
     private static readonly string[] PinnedDeniedMarks =
@@ -92,6 +94,7 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/projects/{p}/deploy-targets/{t}",
         "GET /v1/projects/{p}/generated-scripts",
         "GET /v1/projects/{p}/generated-scripts/{s}",
+        "GET /v1/projects/{p}/generated-scripts/{s}/artifacts",
         "GET /v1/projects/{p}/generated-scripts/{s}/revision",
         "GET /v1/projects/{p}/drafts",
         "GET /v1/projects/{p}/fixtures",
@@ -158,7 +161,7 @@ public sealed class ApiTokenOpenRouteTableTests
 
         var expected = PinnedOpenRoutes.OrderBy(value => value, StringComparer.Ordinal).ToList();
         var observed = actual.OrderBy(value => value, StringComparer.Ordinal).ToList();
-        expected.Count.ShouldBe(74);
+        expected.Count.ShouldBe(77);
 
         var added = observed.Except(expected, StringComparer.Ordinal).ToList();
         var removed = expected.Except(observed, StringComparer.Ordinal).ToList();

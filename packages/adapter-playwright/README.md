@@ -413,7 +413,7 @@ element only. The outline says which with `scope`:
 - `element`: everything else.
 
 The outline holds no field value (nothing inside a text box, combobox,
-spinbutton or slider), no address and no other page text; a name that repeats such a value (in
+spinbutton or slider, and no selected option), no address and no other page text; a name that repeats such a value (in
 another case, a value under 8 characters only as whole words) or looks like a secret, an e-mail
 address or a long number is masked or left out.
 The outline does not tell every typed text apart from page text: a field whose value equals its
