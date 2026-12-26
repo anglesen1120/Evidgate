@@ -275,6 +275,7 @@ This implements the switch half of carried row **"A-F2 healing_switch_set_system
 
 - [dead-letter](dead-letter.md) — failed queue work; its §5.4 describes durable replay audit and the remaining refused tenant-scoped ingress limitation, not a shared missing-audit gap.
 - [stuck run](stuck-run.md) — a run past its collection deadline.
+- [hosted runs](hosted-runs.md) — a different switch: it stops all work that Evidgate's own worker executes. This runbook's healing switch does not stop hosted jobs.
 - [incident process](incident-process.md) — severity ladder, on-call expectation and postmortem (10.7.1-T6).
 - [breach](breach.md) — security incidents; a kill-switch flip during one belongs in its timeline.
 - [environments](environments.md) — deployment configuration, credentials and database bootstrap. For Development-only session/cookie-jar acquisition, see `docs/dev-setup.md`, "Signing in to the web app against the real API"; deployed environments use their configured web sign-in.

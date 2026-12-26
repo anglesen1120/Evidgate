@@ -371,6 +371,26 @@
       "note": "`EVIDGATE:Hosted:AdmissionEnabled`: whether a hosted run may be requested at all. Default false, and it stays false in every environment until the hosted worker (13.11.1-T5), the egress filter (13.11.1-T6.2) and the usage limits (13.11.1-T12) are delivered; off, the request is 409 `hosted_admission_disabled` and writes nothing. No start-up refusal depends on it."
     },
     {
+      "key": "EVIDGATE__HOSTED__CONCURRENTJOBSPERORGANIZATION",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "max": 10, "min": 1 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Hosted:ConcurrentJobsPerOrganization`: how many hosted jobs one organization may have leased or running at one time; a further one waits queued. Default 2; a value outside 1..10 fails the boot naming this key."
+    },
+    {
       "key": "EVIDGATE__HOSTED__QUEUETIMEOUTSECONDS",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],

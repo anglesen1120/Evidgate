@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Shouldly;
 using Xunit;
 
@@ -18,9 +19,10 @@ public sealed class HostedClaimLoadTests(PostgresTenancyFixture fixture, Tenancy
     public async Task Claim_TwentyWorkersTogetherOverThreeOrganizations_LeaseEveryJobToOneWorker()
     {
         await using var database = await fixture.CreateDedicatedDatabaseAsync();
-        await using var first = await StartAsync(database);
-        await using var second = await StartAsync(database);
-        await using var third = await StartAsync(database);
+        // A limit above each organization's queue: this test is about one job going to one worker.
+        await using var first = await StartAsync(database, limit: 10);
+        await using var second = await StartAsync(database, limit: 10);
+        await using var third = await StartAsync(database, limit: 10);
         var queued = new List<Guid>();
         foreach (var (hosted, jobs) in new[] { (first, 4), (second, 3), (third, 3) })
         {
@@ -86,7 +88,7 @@ public sealed class HostedClaimLoadTests(PostgresTenancyFixture fixture, Tenancy
         var plan = await PlanOfTheQueueReadAsync(database, workers[0].Id);
         output?.WriteLine(plan);
         handedOut.ShouldBeGreaterThan(0);
-        plan.ShouldContain("job_hosted_next_idx");
+        plan.ShouldContain("job_hosted_queue_idx");
     }
 
     [Fact]
@@ -108,14 +110,23 @@ public sealed class HostedClaimLoadTests(PostgresTenancyFixture fixture, Tenancy
                 createdAt: "now() - interval '1 hour' + n * interval '1 second'"));
 
         var offered = await fixture.ColumnAsync<string>(
-            database, $"select job_id::text from evidgate_resolve.next_hosted_jobs('{worker.Id:D}', 'probe')");
+            database, $"select job_id::text from evidgate_resolve.next_hosted_jobs('{worker.Id:D}', 'probe', 2)");
 
         string.Join(',', offered).ShouldBe(queued.JobId.ToString("D"));
         (await HostedChain.ClaimJobAsync(hosted.Client, worker)).JobId.ShouldBe(queued.JobId);
     }
 
-    private Task<HostedRunWorld> StartAsync(string database) =>
-        HostedRunWorld.StartAsync(fixture, hosts, HostedChain.Configuration(), database);
+    private Task<HostedRunWorld> StartAsync(string database, int? limit = null)
+    {
+        var configuration = HostedChain.Configuration();
+        if (limit is { } jobs)
+        {
+            configuration["EVIDGATE:Hosted:ConcurrentJobsPerOrganization"] =
+                jobs.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return HostedRunWorld.StartAsync(fixture, hosts, configuration, database);
+    }
 
     private static async Task<List<QueuedHostedRun>> QueueAsync(HostedRunWorld hosted, int count)
     {
@@ -161,7 +172,7 @@ public sealed class HostedClaimLoadTests(PostgresTenancyFixture fixture, Tenancy
     /// Queued copies of one job, written by owner SQL with triggers and foreign keys skipped: the queue read only
     /// looks at the job and its run.
     /// </summary>
-    private static string CopyJob(
+    internal static string CopyJob(
         Guid job, int copies, int shardBase, string executor, string pool, string createdAt) =>
         $"""
          begin;
@@ -182,10 +193,11 @@ public sealed class HostedClaimLoadTests(PostgresTenancyFixture fixture, Tenancy
     {
         var body = await fixture.ScalarAsync<string>(
             database,
-            "select prosrc from pg_proc where oid = 'evidgate_resolve.next_hosted_jobs(uuid, text)'::regprocedure");
+            "select prosrc from pg_proc where oid = 'evidgate_resolve.next_hosted_jobs(uuid, text, integer)'::regprocedure");
         var statement = body
             .Replace("p_worker", $"'{worker:D}'::uuid", StringComparison.Ordinal)
-            .Replace("p_claim_key", "'plan'::text", StringComparison.Ordinal);
+            .Replace("p_claim_key", "'plan'::text", StringComparison.Ordinal)
+            .Replace("p_cap", "2", StringComparison.Ordinal);
         var lines = await fixture.ColumnAsync<string>(
             database, "explain (analyze, buffers, costs off) " + statement);
         return string.Join('\n', lines);

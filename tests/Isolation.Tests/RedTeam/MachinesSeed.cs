@@ -123,6 +123,13 @@ internal static class MachineSeeding
             cancellationToken,
             ("id", operatorId), ("subject", operatorId.ToString("D"))).ConfigureAwait(false);
 
+        // While hosted execution is stopped a hosted job's heartbeat cancels it, so the probes run with it open.
+        await RedTeamFixture.ExecuteAsync(
+            db,
+            "insert into public.hosted_execution_switch (scope, is_open, reason, set_by) values ('platform', true, 'redteam', @id)",
+            cancellationToken,
+            ("id", operatorId)).ConfigureAwait(false);
+
         // The attacker's own probes write events, so its jobs run in runs nothing else reads.
         var mine = (await NewRunAsync(red, 0).ConfigureAwait(false), await NewRunAsync(red, 1).ConfigureAwait(false));
         var theirs = (red.VictimOrg.Projects[0].RunIds[1], red.VictimOrg.Projects[1].RunIds[1]);

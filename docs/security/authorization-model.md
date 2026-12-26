@@ -27,6 +27,7 @@ The attack suite for these rules is `tests/Isolation.Tests` (folder `RedTeam`).
 - The process refuses to boot when a non-exempt table lacks enabled and forced RLS or a tenant policy that applies to `evidgate_app`. `IsolationSelfCheck` (`src/BuildingBlocks/Persistence/Isolation/`), mode `Required` by default; `Disabled` is logged at Warning. ✅
 - A tenant table declares `unique (org_id, id)`, and a foreign key between tenant tables is `(org_id, <id>)`, so a row cannot name another org's parent. `scripts/check-rls.py`, `tests/Isolation.Tests/CompositeFkTests.cs` ✅
 - Lookups made before the tenant is known (membership, share prefix, hosted job queue) are `SECURITY DEFINER` functions in `evidgate_resolve`. ✅
+- The hosted queue lookup answers ids only, only to an active and unexpired hosted worker, and only while the platform stop switch is open. Staff read and set that switch through operator functions; no tenant role can read its table (`migrations/0212_orchestration_hosted_slots.sql`). ✅
 
 ## 2. Permissions and project confinement
 
