@@ -1,0 +1,120 @@
+# Compliance bundle register (11.8.1 AC2). Read by scripts/check-compliance-manifest.sh.
+# One row per file in this folder, except README.md and this file.
+# The list of required files is in the script, so removing a row does not remove the requirement.
+#
+# status:      draft -> counsel_review -> approved
+# counsel:     who reviewed the file (role or firm; contact details stay out of the repo)
+# approved_at: YYYY-MM-DD, set by the person who records the counsel sign-off
+# review_due:  YYYY-MM-DD, next review; required on an approved row
+#
+# Keep the flat layout: one "- file:" per row, one "key: value" per line.
+artifacts:
+  - file: terms-of-service.vi.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: terms-of-service.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: pilot-agreement.vi.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: pilot-agreement.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: dpa-template.vi.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: dpa-template.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: privacy-notice.vi.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: privacy-notice.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: sub-processors.vi.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: sub-processors.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: dpa-evidence.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: data-map.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: processing-impact-dossier.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: processing-impact-dossier-template.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: transfer-dossier-process.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: consent-redaction-stance.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  # Internal working papers: listed and structure-checked, not part of the upload gate.
+  - file: legal-register.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
+  - file: counsel-pack.vi.md
+    version: 0.1.0
+    status: draft
+    counsel:
+    approved_at:
+    review_due:
