@@ -87,7 +87,7 @@ public sealed partial class ResolverTests
         ["evidgate.usage_plan_assign"] = "0178_usage_plan.sql",
         ["evidgate.usage_plan_assignment_view"] = "0178_usage_plan.sql",
         ["evidgate.tenant_admin_mail_recipients"] = "0181_support_grant_mail.sql",
-        ["evidgate.operator_organization_directory"] = "0182_identity_tenant_directory.sql",
+        ["evidgate.operator_organization_directory"] = "0215_identity_sign_up.sql",
         ["evidgate.operator_grant_usage_org"] = "0182_identity_tenant_directory.sql",
         ["evidgate.script_stability_due"] = "0191_authoring_script_stability.sql",
         ["evidgate.incident_fingerprint_due"] = "0194_healing_incident_fingerprint.sql",
@@ -103,5 +103,9 @@ public sealed partial class ResolverTests
         ["evidgate.hosted_worker_revoke_operator"] = "0209_orchestration_hosted_claim.sql",
         ["evidgate.hosted_execution_switch_read_operator"] = "0212_orchestration_hosted_slots.sql",
         ["evidgate.hosted_execution_switch_set_operator"] = "0212_orchestration_hosted_slots.sql",
+        ["evidgate.sign_up_admit"] = "0215_identity_sign_up.sql",
+        ["evidgate.usage_plan_assign_sign_up"] = "0215_identity_sign_up.sql",
+        ["evidgate.sign_up_switch_read_operator"] = "0215_identity_sign_up.sql",
+        ["evidgate.sign_up_switch_set_operator"] = "0215_identity_sign_up.sql",
     };
 }

@@ -75,7 +75,7 @@ export class TenantsPage implements OnChanges {
   readonly orgId = input<string>();
 
   protected readonly title = $localize`:@@console.tenants.title:Tenants and support`;
-  protected readonly description = $localize`:@@console.tenants.description:The directory holds only organization ids and status. Anything inside an organization needs a support grant approved by that organization’s administrator.`;
+  protected readonly description = $localize`:@@console.tenants.description:The directory holds only organization ids, status and whether a sign-up made them. Anything inside an organization needs a support grant approved by that organization’s administrator.`;
   protected readonly filedHeading = $localize`:@@console.tenants.filed-title:Request filed`;
   protected readonly badIdHeading = $localize`:@@console.tenants.bad-id-title:Not an organization id`;
 

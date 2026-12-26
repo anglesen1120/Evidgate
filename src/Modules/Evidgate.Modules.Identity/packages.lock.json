@@ -391,6 +391,12 @@
       "evidgate.modules.notifications.contracts": {
         "type": "Project"
       },
+      "evidgate.modules.tenancy.contracts": {
+        "type": "Project"
+      },
+      "evidgate.modules.usage.contracts": {
+        "type": "Project"
+      },
       "Corvus.Json.Validator": {
         "type": "CentralTransitive",
         "requested": "[5.6.1, )",

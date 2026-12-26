@@ -65,9 +65,9 @@ function endpointOf(method: string, path: string): TenantEndpoint | null {
 }
 
 export class TenantsMock {
-  orgs: { id: string; status: string }[] = [
-    { id: ORG_A, status: 'active' },
-    { id: ORG_B, status: 'suspended' },
+  orgs: { id: string; status: string; self_signed_up: boolean }[] = [
+    { id: ORG_A, status: 'active', self_signed_up: false },
+    { id: ORG_B, status: 'suspended', self_signed_up: true },
   ];
   grants: MockGrant[] = [];
   private readonly scripted = new Map<TenantEndpoint, Refusal | { readonly kind: 'hold' }>();

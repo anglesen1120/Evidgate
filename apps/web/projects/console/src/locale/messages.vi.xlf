@@ -446,6 +446,10 @@
         <source>Id</source>
         <target state="translated">Mã</target>
       </trans-unit>
+      <trans-unit id="console.tenants.self-signed-up" datatype="html">
+        <source>Self sign-up</source>
+        <target state="translated">Tự đăng ký</target>
+      </trans-unit>
       <trans-unit id="console.tenants.switched-off" datatype="html">
         <source> Staff reads of organization data are switched off on this deployment, so the directory is not available. </source>
         <target state="translated"> Việc nhân viên đọc dữ liệu tổ chức đang bị tắt trên bản triển khai này, nên không có danh bạ. </target>
@@ -743,8 +747,8 @@
         <target state="translated"> Địa chỉ không trỏ đến tổ chức nào. Hãy mở một tổ chức từ danh bạ hoặc bằng mã. </target>
       </trans-unit>
       <trans-unit id="console.tenants.description" datatype="html">
-        <source>The directory holds only organization ids and status. Anything inside an organization needs a support grant approved by that organization’s administrator.</source>
-        <target state="translated">Danh bạ chỉ gồm mã tổ chức và trạng thái. Mọi dữ liệu bên trong một tổ chức cần quyền hỗ trợ do quản trị viên của tổ chức đó duyệt.</target>
+        <source>The directory holds only organization ids, status and whether a sign-up made them. Anything inside an organization needs a support grant approved by that organization’s administrator.</source>
+        <target state="translated">Danh bạ chỉ gồm mã tổ chức, trạng thái và việc tổ chức có do tự đăng ký hay không. Mọi dữ liệu bên trong một tổ chức cần quyền hỗ trợ do quản trị viên của tổ chức đó duyệt.</target>
       </trans-unit>
       <trans-unit id="console.tenants.filed-title" datatype="html">
         <source>Request filed</source>

@@ -1,12 +1,22 @@
 // The operator's directory, usage, project and support-grant answers, checked at the boundary. Only
 // the members a screen shows are kept, so nothing else the server sends can reach the page.
 
-import { list, object, optional, type Read, text, WireShapeError } from '../api/operator-wire';
+import {
+  flag,
+  list,
+  object,
+  optional,
+  type Read,
+  text,
+  WireShapeError,
+} from '../api/operator-wire';
 import type { Page } from '../plans/read-pages';
 
 export interface DirectoryRow {
   readonly id: string;
   readonly status: string;
+  /** The workspace was made by its own owner signing up, not set up by anyone else. */
+  readonly selfSignedUp: boolean;
 }
 
 export interface UsageMetric {
@@ -57,7 +67,11 @@ function page<Row>(row: Read<Row>): Read<Page<Row>> {
 
 export const readDirectoryWire: Read<Page<DirectoryRow>> = page((value) => {
   const row = object(value);
-  return { id: text(row['id']), status: text(row['status']) };
+  return {
+    id: text(row['id']),
+    status: text(row['status']),
+    selfSignedUp: flag(row['self_signed_up']),
+  };
 });
 
 export const readProjectPageWire: Read<Page<ProjectRow>> = page((value) => {

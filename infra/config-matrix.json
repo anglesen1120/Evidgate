@@ -2184,6 +2184,26 @@
       "note": "`EVIDGATE:MagicLink:PepperVersion` (02.3.4 magic-link sign-in): version stored beside every magic-link HMAC (`magic_link_challenge.pepper_version`); bump it when the pepper rotates. Default 1."
     },
     {
+      "key": "EVIDGATE__SIGNUP__FREEPLANCODE",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:SignUp:FreePlanCode` (self-service sign-up): code of the published plan a self-made workspace takes; sign-up is refused while no plan has it. Default free."
+    },
+    {
       "key": "EVIDGATE__DEVLOGIN__ENABLED",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],

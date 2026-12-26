@@ -92,7 +92,9 @@ Every operation declares:
   (`POST /v1/auth/magic-link/request`, `POST /v1/auth/magic-link/verify`):
   anonymous with `x-auth: anonymous` and `security: []`, the first staging a
   short-lived `__Host-evidgate_magic` cookie and the second consuming the link
-  token and issuing the ordinary session cookie pair. The email provider
+  token and issuing the ordinary session cookie pair. Self-service sign-up starts
+  at `POST /v1/auth/sign-up` (`x-auth: anonymous`, `security: []`, XSRF-exempt):
+  it writes only the pending-login cookie the shared callback reads. The email provider
   bounce/complaint webhook (`POST /v1/webhooks/email-provider`) is the one
   non-browser anonymous route: no session, no tenant, `x-auth: anonymous` with
   `security: []`, signed by the provider and verified over the raw body inside
@@ -120,8 +122,9 @@ moment it is served): a cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE`
 without a validating pair answers 403 `csrf_failed`, the `/v1/auth/link/*`
 `POST` and `DELETE` routes included. `POST /v1/auth/invite-token` and the
 anonymous magic-link pair (`POST /v1/auth/magic-link/request` and
-`POST /v1/auth/magic-link/verify`) are the exemptions, because they _set_ or
-consume their own cookie rather than authenticating with a session cookie
+`POST /v1/auth/magic-link/verify`) and `POST /v1/auth/sign-up` are the
+exemptions, because they _set_ or consume their own cookie rather than
+authenticating with a session cookie
 (their mandatory `application/json` body is the defence). All
 error responses reference
 `components/schemas/ErrorEnvelope`; a 429 and a 503 always carry `Retry-After` — the route's own
@@ -338,6 +341,9 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   and the provider's authorization URL (02.3.1-T2). A repeat rewrites the
   browser's own cookie and nothing else, so there is no body to replay and no
   key that could change the answer.
+- `POST /v1/auth/sign-up` — no resource is created: the answer is a state cookie
+  and Google's authorization URL, and a repeat replaces the browser's own pending
+  state.
 - `POST /v1/webhooks/email-provider` — the provider signs and replays each event
   under its own event id (`svix-id`): the same id and body is 204 with nothing
   changed and the same id with another body is 409 `idempotency_conflict`, so no

@@ -16,7 +16,11 @@ export const projectsUrl = (org: string): string =>
 export const relinquishUrl = (id: string): string =>
   `/internal/operator/support-grants/${id}/relinquish`;
 
-export const row = (id: string, status = 'active'): object => ({ id, status });
+export const row = (id: string, status = 'active', selfSignedUp = false): object => ({
+  id,
+  status,
+  self_signed_up: selfSignedUp,
+});
 
 export const grantId = (n: number): string => `00000000-0000-7000-8000-00000000e00${n}`;
 

@@ -321,6 +321,14 @@ internal static class SchemaConventionScan
             "public.hosted_run_request",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "What a hosted run was asked for (migration 0204): append-only — the app role holds SELECT + INSERT and `hosted_run_request_immutable` refuses UPDATE for every role — so it keeps created_at only, with no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.self_signup",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only sign-up record (migration 0215): only `evidgate.sign_up_admit` writes it, the app role holds SELECT only and `self_signup_append_only` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a row keeps created_at only — no updated_at/version and no version trigger. Its tenant key and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.legal_acceptance",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only acceptance record (migration 0215): the app role holds SELECT + INSERT and `legal_acceptance_append_only` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a row keeps accepted_at only — no created_at/updated_at/version and no version trigger. Its tenant key and RLS are NOT exempt."),
     ];
 
     /// <summary>

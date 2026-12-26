@@ -74,8 +74,9 @@ export class TenantDirectoryComponent {
   protected readonly context = $localize`:@@console.tenants.directory-title:Organization directory`;
 
   protected readonly rows = computed(() =>
-    (this.store.rows() ?? []).map(({ id, status }) => ({
+    (this.store.rows() ?? []).map(({ id, status, selfSignedUp }) => ({
       id,
+      selfSignedUp,
       status: escapeFormatChars(status),
       openLabel: $localize`:@@console.tenants.open-row:Open organization ending ${shortOrgId(id)}:org:`,
     })),

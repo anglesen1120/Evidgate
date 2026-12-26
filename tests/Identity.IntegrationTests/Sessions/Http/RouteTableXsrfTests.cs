@@ -44,6 +44,7 @@ public sealed class RouteTableXsrfTests(DatabaseFixture fixture) : TenantTest(fi
         "POST /v1/auth/invite-token",
         "POST /v1/auth/magic-link/request",
         "POST /v1/auth/magic-link/verify",
+        "POST /v1/auth/sign-up",
     ];
 
     /// <summary>

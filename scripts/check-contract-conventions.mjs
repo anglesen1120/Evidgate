@@ -41,6 +41,8 @@ const EXPECTED = [
   // caller could be denied for (the linking routes act only on the caller's own session), which is
   // also why the viewer and ci_producer deny matrices derive them as unpermissioned.
   ['/auth/invite-token', 'post', 'none', 'v1'],
+  // Self-service sign-up start: anonymous pre-tenant browser route, no catalogue permission.
+  ['/auth/sign-up', 'post', 'none', 'v1'],
   // Email magic-link sign-in (02.3.4): anonymous pre-tenant browser routes, no catalogue permission.
   ['/auth/magic-link/request', 'post', 'none', 'v1'],
   ['/auth/magic-link/verify', 'post', 'none', 'v1'],
@@ -500,6 +502,7 @@ const IDEM_EXEMPT = new Set([
   'put /projects/{p}/artifact-kind-policy/{kind}',
   'put /orgs/{o}/notification-preferences',
   'post /auth/invite-token',
+  'post /auth/sign-up',
   'post /auth/magic-link/request',
   'post /auth/magic-link/verify',
   // The provider webhook is idempotent by event id: a replacement request would reuse it, so the replay is the

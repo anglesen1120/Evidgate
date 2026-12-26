@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Domain;
 using Evidgate.Modules.Identity.Login.Audit;
+using Evidgate.Modules.Identity.SignUp;
 using Microsoft.Extensions.Logging;
 
 namespace Evidgate.Modules.Identity.Login.Completion;
@@ -49,6 +50,7 @@ namespace Evidgate.Modules.Identity.Login.Completion;
 /// <param name="memberOrgs">The pre-tenant <c>evidgate_resolve.member_orgs</c> resolver (02.6.1-T3).</param>
 /// <param name="audit">The <c>auth.login</c> writer of 02.3.1-T2.2 (one tenant transaction per org).</param>
 /// <param name="sessions">The session-creation seam (02.3.2-T1's implementation, `session` row + cookie value).</param>
+/// <param name="signUp">Makes a new account's workspace when the attempt started as a sign-up.</param>
 internal sealed partial class CompleteLoginCommandHandler(
     ILoginIdentityStore identities,
     IMembershipBinder binder,
@@ -56,6 +58,7 @@ internal sealed partial class CompleteLoginCommandHandler(
     IIdentityAuditWriter audit,
     ISessions sessions,
     IEntraTenantAdmission entraTenants,
+    SignUpProvisioner signUp,
     ILogger<CompleteLoginCommandHandler> logger)
 {
     /// <summary>The org status that admits a login (02.3.1 AC3): a suspended org's membership never does.</summary>
@@ -84,6 +87,13 @@ internal sealed partial class CompleteLoginCommandHandler(
         ArgumentNullException.ThrowIfNull(command);
 
         var identity = command.Identity;
+
+        // 0. A sign-up makes the account and its workspace first, all or nothing; the sign-in below is unchanged.
+        if (command.SignUp is { } acceptance
+            && await signUp.ProvisionAsync(identity, acceptance, cancellationToken).ConfigureAwait(false) is { } refusal)
+        {
+            return Result.Failure<LoginResult>(refusal);
+        }
 
         // 1. The identity: idempotent on (provider, subject), so a replayed or repeated login lands on the
         //    same user and never merges by email (D3, AC6). A disabled account stops here: no bind, no audit

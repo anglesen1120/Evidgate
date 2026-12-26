@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.Modules.Identity.SignUp;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -21,7 +22,7 @@ namespace Evidgate.Modules.Identity.Login;
 /// <param name="ReturnUrl">Already allowlisted app path (<see cref="ReturnUrlPolicy"/>).</param>
 /// <param name="IssuedAt">When the attempt began, for the lifetime check.</param>
 /// <param name="Purpose"><see cref="PurposeLogin"/> for a sign-in, <see cref="PurposeLink"/> for an explicit
-/// link; any other value is refused with the rest of an unknown payload.</param>
+/// link, <see cref="PurposeSignUp"/> for a new account; any other value is refused with the rest of an unknown payload.</param>
 /// <param name="LinkUserId">The account a link was started for; set exactly when <paramref name="Purpose"/> is
 /// <see cref="PurposeLink"/>.</param>
 /// <param name="ClientId">The client a customer attempt started with; staff sign-in carries none.</param>
@@ -37,8 +38,11 @@ internal sealed record LoginStatePayload(
     string Purpose,
     Guid? LinkUserId,
     string? ClientId = null,
-    Guid? SecretVersion = null)
+    Guid? SecretVersion = null,
+    SignUpAcceptance? Acceptance = null)
 {
+    /// <summary>Purpose of a state cookie a sign-up start wrote; it alone carries what the person accepted.</summary>
+    public const string PurposeSignUp = "sign_up";
     /// <summary>Purpose of a state cookie <c>start</c> wrote: the browser is signing in.</summary>
     public const string PurposeLogin = "login";
 
@@ -202,15 +206,17 @@ internal sealed class LoginStateCookie
     }
 
     /// <summary>
-    /// Whether the payload's own fields agree with each other: exactly the two purposes this build knows, and
-    /// a <see cref="LoginStatePayload.LinkUserId"/> set exactly on the link one. A payload that disagrees is
-    /// refused whole, so no route can read a link as a sign-in (or the reverse) from a half-valid cookie.
+    /// Whether the payload's own fields agree with each other: exactly the purposes this build knows, a
+    /// <see cref="LoginStatePayload.LinkUserId"/> set exactly on the link one and an
+    /// <see cref="LoginStatePayload.Acceptance"/> exactly on the sign-up one. A payload that disagrees is refused
+    /// whole, so no route can read one purpose as another from a half-valid cookie.
     /// </summary>
     /// <param name="payload">The unprotected payload.</param>
     private static bool ShapeIsKnown(LoginStatePayload payload) => payload.Purpose switch
     {
-        LoginStatePayload.PurposeLogin => payload.LinkUserId is null,
-        LoginStatePayload.PurposeLink => payload.LinkUserId is not null,
+        LoginStatePayload.PurposeLogin => payload is { LinkUserId: null, Acceptance: null },
+        LoginStatePayload.PurposeLink => payload is { LinkUserId: not null, Acceptance: null },
+        LoginStatePayload.PurposeSignUp => payload is { LinkUserId: null, Acceptance: not null },
         _ => false,
     };
 

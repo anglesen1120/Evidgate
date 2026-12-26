@@ -172,6 +172,12 @@ public static partial class IsolationRouteCases
     private const string UnavailableCode = "unavailable";
 
     /// <summary>
+    /// The <c>error.code</c> of <c>POST /v1/auth/sign-up</c> while no legal document is released
+    /// (<c>ApiErrorCode.SignUpClosed</c>): this host runs the shipped empty list, so 403 comes before the switch.
+    /// </summary>
+    private const string SignUpClosedCode = "sign_up_closed";
+
+    /// <summary>
     /// The 00 §9.2 <c>error.code</c> of a callback that carries no pending-login cookie
     /// (<c>ApiErrorCode.TokenInvalid</c>, ErrorEnvelope.cs:59): 401, checked before the provider's configuration.
     /// </summary>
@@ -1007,6 +1013,20 @@ public static partial class IsolationRouteCases
                 }),
                 StatusCodes.Status204NoContent,
                 expectedCode: null)),
+        ]),
+        Case("POST", "/v1/auth/sign-up", (route, w) =>
+        [
+            new(route, "sign-up stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "sign-up stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/auth/sign-up", new JsonObject
+                {
+                    ["terms"] = new JsonObject { ["version"] = "probe", ["sha256"] = new string('a', 64), ["language"] = "vi" },
+                    ["privacy"] = new JsonObject { ["version"] = "probe", ["sha256"] = new string('a', 64), ["language"] = "vi" },
+                }),
+                StatusCodes.Status403Forbidden,
+                SignUpClosedCode)),
         ]),
         Case("POST", "/v1/auth/link/{provider}", (route, w) =>
         [

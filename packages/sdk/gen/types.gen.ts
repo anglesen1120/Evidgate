@@ -5191,6 +5191,40 @@ export type DevSessionRequest = {
 };
 
 /**
+ * One released document as the person accepted it.
+ */
+export type SignUpAcceptedDocument = {
+    version: string;
+    /**
+     * SHA-256 of the released file, lowercase hex.
+     */
+    sha256: string;
+    language: 'vi' | 'en';
+};
+
+/**
+ * Body of `POST /v1/auth/sign-up`. Both documents are required; a member this schema does not declare is ignored.
+ */
+export type SignUpStartRequest = {
+    terms: SignUpAcceptedDocument;
+    privacy: SignUpAcceptedDocument;
+    /**
+     * Where the app lands after the sign-up, allowlisted like `returnUrl` of the sign-in route; a refused value lands on `/` and is not an error.
+     */
+    return_url?: string | null;
+};
+
+/**
+ * The 200 body of `POST /v1/auth/sign-up`.
+ */
+export type SignUpStartResponse = {
+    /**
+     * Google's authorization URL; it carries no token, subject or email.
+     */
+    authorization_url: string;
+};
+
+/**
  * Body of `POST /v1/auth/link/{provider}` (02.3.1-T2 Q4), optional: an empty or absent body lands on the app root after the link. A member this schema does not declare is ignored, not refused: the route binds with a snake_case `JsonSerializerOptions` and no strict-member check, exactly like `CiTokenRequest`.
  */
 export type LinkStartRequest = {
@@ -8093,13 +8127,21 @@ export type CompleteFederatedLoginErrors = {
      */
     401: ErrorEnvelope;
     /**
-     * Purpose `login` only, both `retryable: false`, both without a `session` row or a session cookie: 403 `no_membership` — the identity is verified but the account holds no membership in an active organization (02.3.1 AC3); or 403 `account_disabled` — the account's `user.status` is `disabled` (02.3.1 §6). A refusal from the invite bind, or from the audit write that must precede the session, is not a 403: the bind's seat limit does not stop the login, and an audit that cannot commit is 503 `unavailable`.
+     * Purpose `login` or `sign_up`, all `retryable: false`, all without a `session` row or a session cookie: 403 `no_membership` — the identity is verified but the account holds no membership in an active organization (02.3.1 AC3); or 403 `account_disabled` — the account's `user.status` is `disabled` (02.3.1 §6). Purpose `sign_up` only: 403 `sign_up_closed` — new accounts are not admitted (the platform switch is shut, no document is released or no free plan exists) — or 403 `sign_up_email_unverified` — the provider did not vouch for a usable address. A refusal from the invite bind, or from the audit write that must precede the session, is not a 403: the bind's seat limit does not stop the login, and an audit that cannot commit is 503 `unavailable`.
      */
     403: ErrorEnvelope;
     /**
      * 404 not found — also for other-tenant ids (00 §9.2)
      */
     404: ErrorEnvelope;
+    /**
+     * Purpose `sign_up` only: 409 `sign_up_full` — the platform's ceiling of self-made workspaces is reached. The same answer whether or not the address is known.
+     */
+    409: ErrorEnvelope;
+    /**
+     * Purpose `sign_up` only: 422 `acceptance_required` — the staged acceptance does not cover both released documents — or 422 `acceptance_outdated` — a newer version was released during the provider round-trip.
+     */
+    422: ErrorEnvelope;
     /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
@@ -8148,6 +8190,47 @@ export type StageInviteTokenResponses = {
 };
 
 export type StageInviteTokenResponse = StageInviteTokenResponses[keyof StageInviteTokenResponses];
+
+export type StartSignUpData = {
+    body: SignUpStartRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/sign-up';
+};
+
+export type StartSignUpErrors = {
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type StartSignUpError = StartSignUpErrors[keyof StartSignUpErrors];
+
+export type StartSignUpResponses = {
+    /**
+     * The authorization URL to send the browser to next, and the pending state cookie.
+     */
+    200: SignUpStartResponse;
+};
+
+export type StartSignUpResponse = StartSignUpResponses[keyof StartSignUpResponses];
 
 export type RequestMagicLinkData = {
     body: MagicLinkRequest;

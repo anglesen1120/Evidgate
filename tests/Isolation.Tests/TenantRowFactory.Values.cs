@@ -322,11 +322,11 @@ internal sealed partial class TenantRowFactory
             ("public.support_grant", "scopes") => new[] { "case:read" },
             // An assignment copies its revision's ceilings (a composite foreign key), its seq must pass the newest
             // of the org and its request hash is a SHA-256; a revision's (code, seq) is unique.
-            ("public.usage_plan_revision", "code") =>
-                "p" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.usage_plan_revision", "code") => "p" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             ("public.usage_plan_revision" or "public.usage_plan_assignment", "results_limit") => 5L,
             ("public.usage_plan_revision" or "public.usage_plan_assignment", "ai_credit_limit_micro") => 0L,
             ("public.usage_plan_assignment", "seq") => Interlocked.Increment(ref _sequence),
+            ("public.legal_acceptance", var name) when AcceptanceValues.TryGetValue(name, out var accepted) => accepted,
             ("public.usage_plan_assignment", "request_key") => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             ("public.usage_plan_assignment", "request_hash") =>
                 (byte[])[.. Guid.NewGuid().ToByteArray(), .. Guid.NewGuid().ToByteArray()],

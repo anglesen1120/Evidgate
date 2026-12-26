@@ -32,6 +32,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="SignUp\released-documents.json" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Evidgate.Modules.Identity.Contracts\Evidgate.Modules.Identity.Contracts.csproj" />
     <!-- A sign-up makes its workspace and takes the free plan through their owners, never their tables. -->
     <ProjectReference Include="..\Evidgate.Modules.Tenancy.Contracts\Evidgate.Modules.Tenancy.Contracts.csproj" />

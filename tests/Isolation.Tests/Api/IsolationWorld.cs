@@ -640,6 +640,14 @@ public sealed class IsolationWorld
             var supportGrants = await SeedSupportGrantsAsync(org).ConfigureAwait(false);
             var (agentPool, serviceIdentities) = await SeedServiceIdentitiesAsync(org, admin.MembershipId).ConfigureAwait(false);
 
+            // Org A is the foreign side of every probe, so it is the self-made workspace (after its own seeding, so the
+            // plan changes nothing about how it was built).
+            if (orgIndex == 1)
+            {
+                await SelfMadeWorkspaceSeed.SeedAsync(ownerConnectionString, org, admin.UserId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             return new IsolationOrg
             {
                 Id = org,
