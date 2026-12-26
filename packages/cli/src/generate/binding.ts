@@ -307,7 +307,7 @@ async function bindOne(
 }
 
 /**
- * Every value the case names is withheld before the first outline is kept: a page may already
+ * The case's values are withheld before the first outline is kept: a page may already
  * show what a later step types, or what a step that is never run would have typed.
  */
 function withholdCaseValues(capture: StepCapture, steps: readonly CaseStep[]): void {

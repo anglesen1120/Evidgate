@@ -55,9 +55,18 @@ async function createProject(member) {
 
 async function createChecklistItem(member, projectId) {
   const base = `/v1/projects/${projectId}/authoring`;
-  const node = await member.create(`${base}/nodes`, { kind: 'module', title: 'Settings' });
+  // A checklist item hangs off a category, the third level of the tree.
+  let parent = null;
+  for (const kind of ['module', 'feature', 'category']) {
+    const node = await member.create(`${base}/nodes`, {
+      parent_id: parent,
+      kind,
+      title: `Settings ${kind}`,
+    });
+    parent = node.node_id;
+  }
   const item = await member.create(`${base}/checklist-items`, {
-    node_id: node.node_id,
+    node_id: parent,
     title: 'Profile settings can be saved',
     priority: 'medium',
   });

@@ -46,7 +46,8 @@ a server that sends none gets nothing. The CLI reads no project policy itself.
   the same builder and masker the Playwright adapter uses. It holds roles, a few
   states and names: no field value, selected option, address or free text. A name
   is also left out when it repeats a value a case step types or names as a secret
-  (in an action the CLI cannot read, any quoted text), a query or fragment value of
+  (in an action the CLI cannot read, the text its quote marks pair up; an
+  apostrophe or a typographic single quote can hide a value), a query or fragment value of
   an open frame, a cookie value or a field's value on that page, and secret-shaped
   text is redacted. A value shorter than three characters is not matched this way.
   On a page with frames the document says `element` scope.
