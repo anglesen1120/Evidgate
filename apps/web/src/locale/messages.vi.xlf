@@ -33089,6 +33089,59 @@
           <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="runs.detail.files" datatype="html"><source>Files</source><target>Tệp</target></trans-unit>
+      <trans-unit id="shared.run.attempts.files" datatype="html"><source>Files</source><target>Tệp</target></trans-unit>
+      <trans-unit id="shared.run-files.attempt-no" datatype="html"><source> Attempt <x id="INTERPOLATION" equiv-text="{{ file.attempt_no }}"/> </source><target> Lần thử <x id="INTERPOLATION" equiv-text="{{ file.attempt_no }}"/> </target></trans-unit>
+      <trans-unit id="shared.run-files.kind.trace" datatype="html"><source>Trace</source><target>Tệp trace</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.video" datatype="html"><source>Video</source><target>Tệp video</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.screenshot" datatype="html"><source>Screenshot</source><target>Ảnh chụp màn hình</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.report" datatype="html"><source>Report</source><target>Báo cáo</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.dom-snapshot" datatype="html"><source>DOM snapshot</source><target>Ảnh chụp DOM</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.a11y-snapshot" datatype="html"><source>Accessibility snapshot</source><target>Ảnh chụp khả năng tiếp cận</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.patch" datatype="html"><source>Patch</source><target>Bản vá</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.ui-hierarchy" datatype="html"><source>UI hierarchy</source><target>Cây giao diện</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.requirement-document" datatype="html"><source>Requirement document</source><target>Tài liệu yêu cầu</target></trans-unit>
+      <trans-unit id="shared.run-files.kind.requirement-image" datatype="html"><source>Requirement image</source><target>Ảnh yêu cầu</target></trans-unit>
+      <trans-unit id="shared.run-files.state.pending-upload" datatype="html"><source>Waiting for upload</source><target>Đang chờ tải lên</target></trans-unit>
+      <trans-unit id="shared.run-files.state.uploaded" datatype="html"><source>Being checked</source><target>Đang kiểm tra</target></trans-unit>
+      <trans-unit id="shared.run-files.state.ready" datatype="html"><source>Ready</source><target>Sẵn sàng</target></trans-unit>
+      <trans-unit id="shared.run-files.state.rejected" datatype="html"><source>Rejected</source><target>Bị từ chối</target></trans-unit>
+      <trans-unit id="shared.run-files.state.pending-delete" datatype="html"><source>Being deleted</source><target>Đang xóa</target></trans-unit>
+      <trans-unit id="shared.run-files.state.deleted" datatype="html"><source>Deleted</source><target>Đã xóa</target></trans-unit>
+      <trans-unit id="shared.run-files.reason.not-ready" datatype="html"><source>Not available until the upload is finished and checked.</source><target>Chưa dùng được cho tới khi tải lên và kiểm tra xong.</target></trans-unit>
+      <trans-unit id="shared.run-files.reason.rejected" datatype="html"><source>The upload checks rejected this file.</source><target>Bước kiểm tra tải lên đã từ chối tệp này.</target></trans-unit>
+      <trans-unit id="shared.run-files.reason.flagged" datatype="html"><source>Withheld because the secret scan flagged this file.</source><target>Bị giữ lại vì bước quét bí mật đã gắn cờ tệp này.</target></trans-unit>
+      <trans-unit id="shared.run-files.reason.deleted" datatype="html"><source>This file has been deleted.</source><target>Tệp này đã bị xóa.</target></trans-unit>
+      <trans-unit id="shared.run-files.caption" datatype="html"><source>Stored files</source><target>Các tệp đã lưu</target></trans-unit>
+      <trans-unit id="shared.run-files.loading" datatype="html"><source>Loading files</source><target>Đang tải danh sách tệp</target></trans-unit>
+      <trans-unit id="shared.run-files.empty" datatype="html"><source>No files stored</source><target>Chưa lưu tệp nào</target></trans-unit>
+      <trans-unit id="shared.run-files.empty-run" datatype="html"><source>Files that a runner or a report upload stores for this run show when you open this view again.</source><target>Tệp mà runner hoặc lần tải báo cáo lưu cho lượt chạy này sẽ hiện khi bạn mở lại mục này.</target></trans-unit>
+      <trans-unit id="shared.run-files.empty-attempt" datatype="html"><source>No file was stored for this attempt.</source><target>Không có tệp nào được lưu cho lần thử này.</target></trans-unit>
+      <trans-unit id="shared.run-files.column.file" datatype="html"><source>File</source><target>Tệp</target></trans-unit>
+      <trans-unit id="shared.run-files.column.attempt" datatype="html"><source>Attempt</source><target>Lần thử</target></trans-unit>
+      <trans-unit id="shared.run-files.column.state" datatype="html"><source>State</source><target>Trạng thái</target></trans-unit>
+      <trans-unit id="shared.run-files.column.size" datatype="html"><source>Size</source><target>Kích thước</target></trans-unit>
+      <trans-unit id="shared.run-files.column.access" datatype="html"><source>Access</source><target>Truy cập</target></trans-unit>
+      <trans-unit id="shared.run-files.file-id" datatype="html"><source>File ID</source><target>ID tệp</target></trans-unit>
+      <trans-unit id="shared.run-files.run-level" datatype="html"><source>Not tied to an attempt</source><target>Không gắn với lần thử nào</target></trans-unit>
+      <trans-unit id="shared.run-files.sensitive" datatype="html"><source>Sensitive</source><target>Nhạy cảm</target></trans-unit>
+      <trans-unit id="shared.run-files.size-withheld" datatype="html"><source>Withheld</source><target>Được giữ kín</target></trans-unit>
+      <trans-unit id="shared.run-files.size-missing" datatype="html"><source>Not provided</source><target>Không được cung cấp</target></trans-unit>
+      <trans-unit id="shared.run-files.reason.unknown" datatype="html"><source>Not available.</source><target>Không dùng được.</target></trans-unit>
+      <trans-unit id="shared.run-files.gated" datatype="html"><source>This needs the artifact:read_sensitive permission.</source><target>Bạn cần quyền artifact:read_sensitive.</target></trans-unit>
+      <trans-unit id="shared.run-files.open-report" datatype="html"><source>Open report</source><target>Mở báo cáo</target></trans-unit>
+      <trans-unit id="shared.run-files.open-trace" datatype="html"><source>Open trace</source><target>Mở trace</target></trans-unit>
+      <trans-unit id="shared.run-files.download" datatype="html"><source>Download</source><target>Tải xuống</target></trans-unit>
+      <trans-unit id="shared.run-files.preparing" datatype="html"><source>Preparing the file…</source><target>Đang chuẩn bị tệp…</target></trans-unit>
+      <trans-unit id="shared.run-files.preparing-action" datatype="html"><source>Preparing…</source><target>Đang chuẩn bị…</target></trans-unit>
+      <trans-unit id="shared.run-files.opened" datatype="html"><source>Opened in a new tab.</source><target>Đã mở trong thẻ mới.</target></trans-unit>
+      <trans-unit id="shared.run-files.downloaded" datatype="html"><source>Download started. If nothing was downloaded, allow pop-ups for this site and try again.</source><target>Đã bắt đầu tải xuống. Nếu chưa có gì được tải, hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.</target></trans-unit>
+      <trans-unit id="shared.run-files.unopenable" datatype="html"><source>This file cannot be opened in the browser.</source><target>Không mở được tệp này trong trình duyệt.</target></trans-unit>
+      <trans-unit id="shared.run-files.unopenable-hint" datatype="html"><source>You can still download it.</source><target>Bạn vẫn có thể tải xuống.</target></trans-unit>
+      <trans-unit id="shared.run-files.download-failed" datatype="html"><source>The file was not downloaded.</source><target>Tệp chưa được tải xuống.</target></trans-unit>
+      <trans-unit id="shared.run-files.blocked" datatype="html"><source>The browser blocked the new tab.</source><target>Trình duyệt đã chặn thẻ mới.</target></trans-unit>
+      <trans-unit id="shared.run-files.blocked-hint" datatype="html"><source>Allow pop-ups for this site and try again.</source><target>Hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.</target></trans-unit>
+      <trans-unit id="shared.run-files.unresolved" datatype="html"><source>The request did not complete. Try again.</source><target>Yêu cầu chưa hoàn tất. Hãy thử lại.</target></trans-unit>
     </body>
   </file>
 </xliff>

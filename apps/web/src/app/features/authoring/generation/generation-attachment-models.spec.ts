@@ -1,11 +1,5 @@
 import { apiFailure } from './generation-stages.testing';
-import {
-  canRetry,
-  classifyFile,
-  formatBytes,
-  problemFromError,
-  sha256Of,
-} from './generation-attachment-models';
+import { canRetry, classifyFile, problemFromError, sha256Of } from './generation-attachment-models';
 import { DOCX, POLICY } from './generation-attachment.testing';
 
 describe('attachment models', () => {
@@ -69,13 +63,5 @@ describe('attachment models', () => {
     expect(await sha256Of(new Blob(['abc']))).toBe(
       'sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     );
-  });
-
-  it('reads byte counts in bytes, KB and MB of the locale', () => {
-    expect(formatBytes(1023, 'en')).toContain('1,023');
-    expect(formatBytes(1, 'en')).toBe('1 byte');
-    expect(formatBytes(18, 'en')).toBe('18 bytes');
-    expect(formatBytes(1536, 'en')).toBe('1.5 kB');
-    expect(formatBytes(10_485_760, 'vi')).toBe('10 MB');
   });
 });

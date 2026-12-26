@@ -5,21 +5,49 @@ using Evidgate.Modules.Evidence.Domain;
 
 namespace Evidgate.Modules.Evidence.Application.Viewer;
 
-/// <summary>Which stored artifact may open as a page. Issuing and serving both ask here.</summary>
-internal static class ViewableReport
+/// <summary>The page a stored artifact opens in.</summary>
+internal enum ArtifactView
 {
-    private const string MediaType = "text/html";
+    /// <summary>The HTML report on the content origin.</summary>
+    Report,
 
+    /// <summary>The Playwright trace viewer on the trace origin.</summary>
+    Trace,
+}
+
+/// <summary>Which stored artifact may open in the browser. Listing, issuing and serving all ask here.</summary>
+internal static class ViewableArtifact
+{
     /// <summary>
-    /// A ready HTML raw report the secret scan has not flagged. A flagged one is refused to everybody, because the
-    /// serving side has no caller whose permission it could ask; downloading it stays as before.
+    /// A ready HTML raw report or zipped trace the secret scan has not flagged. A flagged one is refused to
+    /// everybody, because the serving side has no caller whose permission it could ask; downloading it stays as
+    /// before. Says nothing about the caller's right to the content, nor whether an origin is configured.
     /// </summary>
-    internal static bool Allows(ArtifactReadRow row) =>
-        !row.ContentGated
-        && string.Equals(row.Kind, ArtifactKind.RawReport, StringComparison.Ordinal)
-        && string.Equals(row.MediaType.Split(';')[0].Trim(), MediaType, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(row.State, ArtifactState.Ready, StringComparison.Ordinal)
-        && row.ScanState is ArtifactScanState.Clean or ArtifactScanState.Pending;
+    internal static ArtifactView? Of(string kind, string mediaType, string state, string? scanState)
+    {
+        if (!string.Equals(state, ArtifactState.Ready, StringComparison.Ordinal)
+            || scanState is not (ArtifactScanState.Clean or ArtifactScanState.Pending))
+        {
+            return null;
+        }
+
+        var type = mediaType.AsSpan();
+        var parameters = type.IndexOf(';');
+        type = (parameters < 0 ? type : type[..parameters]).Trim();
+
+        return kind switch
+        {
+            ArtifactKind.RawReport when type.Equals("text/html", StringComparison.OrdinalIgnoreCase) =>
+                ArtifactView.Report,
+            ArtifactKind.Trace when type.Equals("application/zip", StringComparison.OrdinalIgnoreCase) =>
+                ArtifactView.Trace,
+            _ => null,
+        };
+    }
+
+    /// <summary>The page this row may open in for the caller it was read for.</summary>
+    internal static ArtifactView? Of(ArtifactReadRow row) =>
+        row.ContentGated ? null : Of(row.Kind, row.MediaType, row.State, row.ScanState);
 }
 
 /// <summary>
@@ -53,7 +81,7 @@ internal sealed class ViewerContentSource(
             || row.OrgId != claims.OrgId
             || row.ProjectId != claims.ProjectId
             || !string.Equals(row.Kind, claims.Kind, StringComparison.Ordinal)
-            || !ViewableReport.Allows(row)
+            || ViewableArtifact.Of(row) is null
             || row.ObjectKey is null)
         {
             return null;

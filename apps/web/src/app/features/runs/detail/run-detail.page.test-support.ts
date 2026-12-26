@@ -16,6 +16,7 @@ import { routes } from '../runs.routes';
 import { RunDataService } from '../data/run-data.service';
 import { RunDetailPage } from './run-detail.page';
 import { deferred } from './run-detail-store.fixtures';
+import { provideNoRunFiles } from '../../../shared/testing/run-files.testing';
 
 // Both bodies are validated against the current RunStateDto by fixture-contract.spec.ts.
 export const run = ready.body as RunStateDto;
@@ -72,6 +73,7 @@ export function configureRunDetailTestBed(): void {
   getDecision.mockReset().mockResolvedValue(pendingBody());
   TestBed.configureTestingModule({
     providers: [
+      provideNoRunFiles(),
       DENY_CANCEL_SESSION,
       provideZonelessChangeDetection(),
       provideRouter([{ path: 'projects/:projectId/runs', children: routes }]),

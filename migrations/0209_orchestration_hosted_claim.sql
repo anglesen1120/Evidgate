@@ -1,4 +1,4 @@
--- 0208_orchestration_hosted_claim.sql
+-- 0209_orchestration_hosted_claim.sql
 -- Why: a hosted run waits for Evidgate's own worker, which is not any tenant's agent. It needs an identity that
 --   belongs to the platform, a lease that names it, and one way to learn which organization has the next job.
 -- What: public.hosted_worker (the platform's workers) and public.hosted_worker_token_issue (spent assertion ids),

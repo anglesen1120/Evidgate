@@ -78,6 +78,8 @@ const EXPECTED = [
   // The run's evidence revisions read: 00 §9.3 carries it in a row directly
   // after the attempts read.
   ['/runs/{run_id}/evidence-revisions', 'get', 'run:read', 'v1'],
+  // The run's stored files: the run page's file list.
+  ['/runs/{r}/artifacts', 'get', 'run:read', 'v1'],
   // The run's stored reports: 00 §9.3 carries it directly above the comparison read.
   ['/runs/{r}/reports', 'get', 'run:read', 'v1'],
   ['/runs/{r}/cancel', 'post', 'run:cancel', 'v1'],

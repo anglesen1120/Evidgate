@@ -14,7 +14,7 @@ import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedba
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
-import { formatBytes } from '../generation/generation-attachment-models';
+import { formatBytes } from '../../../shared/ui/values/format-bytes';
 import type { DownloadProblem } from './manual-run-files.model';
 import { MANUAL_RUN_STATUS_LABELS } from './manual-runs.copy';
 import {

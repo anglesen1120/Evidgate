@@ -6,6 +6,7 @@ import type { ReportComparison, RunReport, RunStateDto } from '@evidgate/sdk';
 import { HlmIcon } from '@evidgate/ui/icon';
 import { vi, type Mock } from 'vitest';
 
+import { ArtifactDataService } from '../../../core/data/artifact-data.service';
 import { ReportComparisonDataService } from '../../../core/data/report-comparison-data.service';
 import { RunsDataService } from '../../../core/data/runs-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
@@ -15,7 +16,7 @@ import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { runState } from '../onboarding.store.test-support';
 import { OnboardingReportCompareComponent } from './report-compare.component';
 import { ReportCompareStore } from './report-compare.store';
-import { OPEN_DOWNLOAD } from './report-download.component';
+import { OPEN_DOWNLOAD } from '../../../shared/browser/signed-url';
 import { comparison, fromWire, REPORT } from './report-compare.test-support';
 
 interface World {
@@ -38,7 +39,7 @@ describe('OnboardingReportCompareComponent', () => {
   let fixture: ComponentFixture<OnboardingReportCompareComponent>;
   let root: HTMLElement;
   let observed: (RunStateDto | null)[];
-  let openDownload: Mock<(url: string) => void>;
+  let openDownload: Mock<(url: string) => boolean>;
   let data: {
     listReports: Mock;
     getComparison: Mock;
@@ -81,12 +82,13 @@ describe('OnboardingReportCompareComponent', () => {
       ),
     };
     const open = world.openEntries ?? ['runs', 'catalog'];
-    openDownload = vi.fn<(url: string) => void>();
+    openDownload = vi.fn<(url: string) => boolean>(() => true);
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
         { provide: ReportComparisonDataService, useValue: data },
+        { provide: ArtifactDataService, useValue: data },
         { provide: OPEN_DOWNLOAD, useValue: openDownload },
         {
           provide: RunsDataService,

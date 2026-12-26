@@ -6,7 +6,7 @@ using Xunit;
 namespace Migrator.IntegrationTests;
 
 /// <summary>
-/// What the database itself refuses once <c>0208_orchestration_hosted_claim.sql</c> is applied: a lease that does
+/// What the database itself refuses once <c>0209_orchestration_hosted_claim.sql</c> is applied: a lease that does
 /// not fit its job, any tenant-role access to the worker tables, and the cross-organization lookup for anyone but
 /// the application role.
 /// </summary>

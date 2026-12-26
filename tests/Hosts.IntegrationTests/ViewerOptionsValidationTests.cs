@@ -111,6 +111,78 @@ public sealed class ViewerOptionsValidationTests
     public void Validate_NoContentOrigin_PassesWithNothingElseSet() =>
         Validator("Production", []).Validate(null, new ViewerOptions()).Failed.ShouldBeFalse();
 
+    [Theory]
+    // The two viewer origins may share a site.
+    [InlineData("Production", "https://traces.evidgate-usercontent.example", App)]
+    [InlineData("Production", "https://traces.other-content.example:8443", App)]
+    [InlineData("Development", "http://traces.localhost:8080", "http://localhost:4200")]
+    public void Validate_ASeparateTraceOrigin_Passes(string environment, string trace, string app) =>
+        ValidateTrace(environment, trace, app).Failed.ShouldBeFalse();
+
+    [Theory]
+    [InlineData("Production", "http://traces.usercontent.example")]
+    [InlineData("Production", "https://app.evidgate.example")]
+    [InlineData("Production", "https://traces.evidgate.example")]
+    [InlineData("Production", "https://traces.usercontent.example/view")]
+    [InlineData("Production", "https://traces.usercontent.example.")]
+    [InlineData("Production", "https://203.0.113.7")]
+    [InlineData("Production", "https://[2001:db8::7]")]
+    [InlineData("Development", "http://127.0.0.1:8080")]
+    public void Validate_ATraceOriginThatCannotIsolate_IsRefused(string environment, string trace)
+    {
+        var result = ValidateTrace(environment, trace, App);
+
+        result.Failed.ShouldBeTrue();
+        result.FailureMessage.ShouldContain("EVIDGATE:Viewer:TraceOrigin");
+    }
+
+    [Theory]
+    [InlineData("EVIDGATE:Login:PublicBaseUrl")]
+    [InlineData("EVIDGATE:Operator:Origin")]
+    public void Validate_ATraceOriginOnAnotherAppSite_IsRefused(string key)
+    {
+        var result = ValidateTrace(
+            "Production",
+            "https://traces.viewer.example",
+            App,
+            new Dictionary<string, string?> { [key] = "https://staff.viewer.example/x" });
+
+        result.Failed.ShouldBeTrue();
+        result.FailureMessage.ShouldContain(key);
+    }
+
+    [Fact]
+    public void Validate_ATraceOriginWithoutAContentOrigin_IsRefused()
+    {
+        var result = Validator("Production", [])
+            .Validate(null, new ViewerOptions { TraceOrigin = "https://traces.usercontent.example" });
+
+        result.FailureMessage!.ShouldContain("EVIDGATE:Viewer:ContentOrigin is required");
+    }
+
+    [Theory]
+    [InlineData("https://traces.example", "https://0198a000000070008000000000000a1f.traces.example")]
+    [InlineData("http://Traces.LocalHost:8080/", "http://0198a000000070008000000000000a1f.traces.localhost:8080")]
+    [InlineData("https://bücher.example", "https://0198a000000070008000000000000a1f.xn--bcher-kva.example")]
+    public void TraceOriginOf_AnArtifact_IsItsOwnNameAsABrowserWritesIt(string trace, string origin)
+    {
+        var options = new ViewerOptions { ContentOrigin = "https://reports.example", TraceOrigin = trace };
+
+        options.TraceOriginOf(Guid.Parse("0198a000-0000-7000-8000-000000000a1f")).ShouldBe(origin);
+    }
+
+    private static ValidateOptionsResult ValidateTrace(
+        string environment, string trace, string app, Dictionary<string, string?>? configuration = null) =>
+        Validator(environment, configuration ?? []).Validate(null, new ViewerOptions
+        {
+            ContentOrigin = environment == "Development"
+                ? "http://127.0.0.1:5080"
+                : "https://reports.evidgate-usercontent.example",
+            TraceOrigin = trace,
+            AppOrigin = app,
+            Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+        });
+
     private static ValidateOptionsResult Validate(
         string environment, string content, string app, Dictionary<string, string?>? configuration = null) =>
         Validator(environment, configuration ?? []).Validate(null, new ViewerOptions

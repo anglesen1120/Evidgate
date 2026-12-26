@@ -946,6 +946,56 @@ export type ReportDiscrepancyCount = {
 };
 
 /**
+ * One page of `GET /v1/runs/{r}/artifacts`.
+ */
+export type RunArtifactPage = {
+    items: Array<RunArtifact>;
+    /**
+     * The opaque cursor of the next page, or `null` on the last page.
+     */
+    next_cursor: string | null;
+};
+
+/**
+ * One stored file of a run, as the run page lists it. It carries no object key, checksum, file name or address; `GET /v1/artifacts/{a}/download-url` is the only route that issues one.
+ */
+export type RunArtifact = {
+    artifact_id: string;
+    kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
+    media_type: string;
+    /**
+     * The stored length; `null` when `content_gated` is true, as in `GET /v1/artifacts/{a}`.
+     */
+    bytes: number | null;
+    state: 'pending_upload' | 'uploaded' | 'ready' | 'rejected' | 'pending_delete' | 'deleted';
+    /**
+     * The effective classification, by the rule of `GET /v1/artifacts/{a}`.
+     */
+    sensitivity: 'normal' | 'sensitive';
+    /**
+     * True when the caller may not read the content: the file is sensitive and the caller lacks `artifact:read_sensitive`, or the file is being or already deleted.
+     */
+    content_gated: boolean;
+    /**
+     * The execution the file belongs to, 64 lowercase hex.
+     */
+    execution_key: string | null;
+    /**
+     * The attempt of that execution the file belongs to.
+     */
+    attempt_no: number | null;
+    created_at: string;
+    /**
+     * The page the file can open in on this deployment: `report` for a ready HTML raw report, `trace` for a ready zipped trace, each not flagged by the secret scan and only when the viewer origin it needs is configured; otherwise `null`. Independent of `content_gated`.
+     */
+    view: 'report' | 'trace' | null;
+    /**
+     * Why the file offers no action at all; `null` when it does. `not_ready` is `pending_upload` or `uploaded`, `rejected` is `rejected`, `deleted` is `pending_delete` or `deleted`, `flagged` is a ready file the secret scan flagged.
+     */
+    unavailable_reason: 'not_ready' | 'rejected' | 'flagged' | 'deleted' | null;
+};
+
+/**
  * One page of `GET /v1/runs/{r}/reports`.
  */
 export type RunReportPage = {
@@ -3568,14 +3618,17 @@ export type ArtifactMetadataView = {
 };
 
 /**
- * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate viewer origin.
+ * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate origins of the viewer: never on the application or API origin.
  */
 export type DownloadUrlResponse = {
     artifact_id: string;
     download_url: string;
     expires_at: string;
     /**
-     * Where an HTML report opens in the browser: a `ready` artifact of kind `raw_report` with media type `text/html` that the secret scan has not flagged, on a deployment with a viewer origin; otherwise `null`. The address is a bearer credential: it opens this one file, as often as asked, for 60 seconds, to whoever holds it, and is never logged or audited. The report's scripts run in a sandboxed opaque origin and may load or call nothing, and the page is the stored file behind a fixed script that stands in for web storage; `download_url` answers the stored bytes unchanged.
+     * Where the file opens in the browser, for a `ready` artifact that the secret scan has not flagged; `null` for every other file.
+     * An HTML report (kind `raw_report`, media type `text/html`) has the address of the report on the content origin; `null` when the deployment has no content origin. The report's scripts run in a sandboxed opaque origin and may load or call nothing, and the page is the stored file behind a fixed script that stands in for web storage.
+     * A Playwright trace (kind `trace`, media type `application/zip`) has the address of the trace viewer on a host of this one trace below the trace origin; `null` when the deployment has no content origin or no trace origin. It is opened in a tab of its own and cannot be framed. Its query carries the short-lived content address of the stored `trace.zip`, which only that viewer host may read from a script.
+     * Either address is a bearer credential: the content address in it serves this one file, as often as asked, for 60 seconds, to whoever holds it, and it is never logged or audited. `download_url` answers the stored bytes unchanged.
      */
     view_url?: string | null;
 };
@@ -7362,6 +7415,21 @@ export type RunEvidenceRevisionCursor = string;
 export type RunReportCursor = string;
 
 /**
+ * Opaque cursor from `next_cursor` of `GET /v1/runs/{r}/artifacts`; ordering `(created_at, id)` descending (00 §9.1). The query scopes it to the run named in the path. A value this endpoint did not issue is 422 `request_invalid` (`details[].path` = `cursor`).
+ */
+export type RunArtifactCursor = string;
+
+/**
+ * Only the files of this execution, 64 lowercase hex. Goes with `attempt_no`: one without the other, a blank, repeated or malformed value is 422 `request_invalid`.
+ */
+export type RunArtifactExecutionKey = string;
+
+/**
+ * Only the files of this attempt, a positive integer. Goes with `execution_key`: one without the other, a blank, repeated or malformed value is 422 `request_invalid`.
+ */
+export type RunArtifactAttemptNo = number;
+
+/**
  * Opaque cursor from `next_cursor` of `GET /v1/runs/{r}/reports/{report_id}/comparison`; the canonical decimal of the last returned event `sequence`, ascending (00 §9.1). It carries no report identity, so the query scopes it to the report named in the path: a number issued for another report or run only positions the page inside this report. A value that is not a canonical non-negative decimal is 422 `request_invalid` (`details[].path` = `cursor`).
  */
 export type ReportComparisonCursor = string;
@@ -10248,6 +10316,71 @@ export type ListPolicyRevisionsResponses = {
 };
 
 export type ListPolicyRevisionsResponse = ListPolicyRevisionsResponses[keyof ListPolicyRevisionsResponses];
+
+export type ListRunArtifactsData = {
+    body?: never;
+    path: {
+        r: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor` of `GET /v1/runs/{r}/artifacts`; ordering `(created_at, id)` descending (00 §9.1). The query scopes it to the run named in the path. A value this endpoint did not issue is 422 `request_invalid` (`details[].path` = `cursor`).
+         */
+        cursor?: string;
+        limit?: number;
+        /**
+         * Only the files of this execution, 64 lowercase hex. Goes with `attempt_no`: one without the other, a blank, repeated or malformed value is 422 `request_invalid`.
+         */
+        execution_key?: string;
+        /**
+         * Only the files of this attempt, a positive integer. Goes with `execution_key`: one without the other, a blank, repeated or malformed value is 422 `request_invalid`.
+         */
+        attempt_no?: number;
+    };
+    url: '/runs/{r}/artifacts';
+};
+
+export type ListRunArtifactsErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListRunArtifactsError = ListRunArtifactsErrors[keyof ListRunArtifactsErrors];
+
+export type ListRunArtifactsResponses = {
+    /**
+     * Page of the run's stored files, newest first
+     */
+    200: RunArtifactPage;
+};
+
+export type ListRunArtifactsResponse = ListRunArtifactsResponses[keyof ListRunArtifactsResponses];
 
 export type ListRunReportsData = {
     body?: never;

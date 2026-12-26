@@ -96,9 +96,9 @@ public sealed partial class ResolverTests
         ["evidgate.orgs_with_job_lease_work"] = "0200_orchestration_agent_ingest.sql",
         ["evidgate.service_identity_revoke_all_operator"] = "0203_identity_agent_key_rotation.sql",
         ["evidgate.gate_metric_script_org_ids"] = "0205_usage_missing_usage_sweep.sql",
-        ["evidgate.spend_hosted_worker_assertion"] = "0208_orchestration_hosted_claim.sql",
-        ["evidgate.hosted_worker_create_operator"] = "0208_orchestration_hosted_claim.sql",
-        ["evidgate.hosted_worker_list_operator"] = "0208_orchestration_hosted_claim.sql",
-        ["evidgate.hosted_worker_revoke_operator"] = "0208_orchestration_hosted_claim.sql",
+        ["evidgate.spend_hosted_worker_assertion"] = "0209_orchestration_hosted_claim.sql",
+        ["evidgate.hosted_worker_create_operator"] = "0209_orchestration_hosted_claim.sql",
+        ["evidgate.hosted_worker_list_operator"] = "0209_orchestration_hosted_claim.sql",
+        ["evidgate.hosted_worker_revoke_operator"] = "0209_orchestration_hosted_claim.sql",
     };
 }

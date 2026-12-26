@@ -26,11 +26,29 @@ import { HlmCard, HlmCardDescription, HlmCardTitle } from '@evidgate/ui/card';
     }
     <ng-template #content>
       <hlm-icon [name]="icon()" class="size-(--eg-space-7) text-(--eg-accent)" />
-      <h2
-        hlmCardTitle
-        class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-        [textContent]="title()"
-      ></h2>
+      @switch (headingLevel()) {
+        @case (3) {
+          <h3
+            hlmCardTitle
+            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+            [textContent]="title()"
+          ></h3>
+        }
+        @case (4) {
+          <h4
+            hlmCardTitle
+            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+            [textContent]="title()"
+          ></h4>
+        }
+        @default {
+          <h2
+            hlmCardTitle
+            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+            [textContent]="title()"
+          ></h2>
+        }
+      }
       @if (description(); as description) {
         <p
           hlmCardDescription
@@ -68,6 +86,8 @@ export class EmptyPatternComponent {
   readonly description = input<string | undefined>();
   /** The containing card owns its border and inset when this is true. */
   readonly bare = input(false);
+  /** One below the heading of the section that holds the panel; 2 when it stands alone. */
+  readonly headingLevel = input<2 | 3 | 4>(2);
   readonly actionLabel = input<string | undefined>();
   readonly actionHref = input<string | undefined>();
   readonly action = output<void>();
