@@ -25,7 +25,7 @@ public static class HostedWorkerTokenEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("identity");
 
-        group.MapPostRuntimeBound("/hosted-workers/token", ExchangeAsync)
+        group.MapPost("/hosted-workers/token", ExchangeAsync)
             .WithJsonBodyLimit()
             .Accepts<HostedWorkerTokenRequest>("application/json")
             .Produces<HostedWorkerTokenResponse>(StatusCodes.Status200OK)

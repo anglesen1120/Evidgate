@@ -54,15 +54,16 @@ public sealed class HostedJobTokenTests(PostgresTenancyFixture fixture, TenancyH
             own.Status.ShouldBe(HttpStatusCode.OK, own.Body.GetRawText());
         }
 
+        // The org header picks a tenant for members only: it cannot move a token out of its organization.
         var named = await client.SendAsync(
             HttpMethod.Post,
-            $"/v1/jobs/{mine.JobId:D}/heartbeat",
+            $"/v1/jobs/{theirs.JobId:D}/heartbeat",
             headers =>
             {
                 HostedChain.Bearer(mine.Token)(headers);
                 headers.Add("X-Evidgate-Org", other.Org.ToString("D"));
             },
-            new { lease_id = mine.LeaseId, epoch = mine.Epoch });
+            new { lease_id = theirs.LeaseId, epoch = theirs.Epoch });
         HostedChain.ShouldBeRefused(named, HttpStatusCode.NotFound, "not_found", "a foreign organization header");
     }
 

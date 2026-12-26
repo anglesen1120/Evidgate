@@ -13,6 +13,8 @@ internal sealed partial class TenantRowFactory
             or ("public.incident_label", "incident_label_created_by_fk")
             // An agent job (the default executor) must name its pool although the column is nullable (0204).
             or ("public.job", "job_pool_fk")
+            // An agent job's lease names its service identity although a hosted lease leaves the column null (0207).
+            or ("public.job_lease", "job_lease_identity_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)

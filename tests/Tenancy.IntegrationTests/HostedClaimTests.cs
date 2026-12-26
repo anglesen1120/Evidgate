@@ -117,7 +117,7 @@ public sealed class HostedClaimTests(PostgresTenancyFixture fixture, TenancyHost
 
     private async Task<HostedRunWorld> QueuedAsync()
     {
-        var hosted = await HostedRunWorld.StartAsync(fixture, hosts);
+        var hosted = await HostedRunWorld.StartAsync(fixture, hosts, HostedChain.Configuration());
         var created = await hosted.CreateAsync();
         created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
         return hosted;

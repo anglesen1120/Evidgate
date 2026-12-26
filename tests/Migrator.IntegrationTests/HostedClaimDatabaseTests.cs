@@ -159,7 +159,7 @@ public sealed class HostedClaimDatabaseTests(PostgresMigratorFixture fixture)
     {
         var job = Guid.CreateVersion7();
         await HostedJobSeed.ExecuteAsync(
-            owner, HostedJobSeed.InsertJob(job, seeded.Org, seeded.Run, "shard-hosted", "hosted", "null"));
+            owner, HostedJobSeed.InsertJob(job, seeded.Org, seeded.Run, "shard-2", "hosted", "null"));
         return job;
     }
 
