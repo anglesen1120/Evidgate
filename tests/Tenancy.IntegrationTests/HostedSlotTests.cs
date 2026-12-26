@@ -75,6 +75,53 @@ public sealed class HostedSlotTests(PostgresTenancyFixture fixture, TenancyHostP
     }
 
     [Fact]
+    public async Task Claim_RetriedWhileTheFirstRequestWaits_AnswersTheSameLeaseAtTheLimit()
+    {
+        await using var database = await fixture.CreateDedicatedDatabaseAsync();
+        await using var hosted = await StartAsync(database, limit: 1);
+        await QueueAsync(hosted, 2);
+        var worker = await HostedChain.AddWorkerAsync(hosted);
+        await using var holder = await fixture.OpenSuperuserAsync(database);
+        await using (var lockSlots = holder.CreateCommand())
+        {
+            lockSlots.CommandText = $"select pg_advisory_lock(7425, hashtext('{hosted.Org:D}'))";
+            await lockSlots.ExecuteNonQueryAsync(Token);
+        }
+
+        var key = Guid.CreateVersion7().ToString();
+        var first = HostedChain.ClaimAsync(hosted.Client, worker, key);
+        var retry = HostedChain.ClaimAsync(hosted.Client, worker, key);
+        await HostedSwitch.WaitForWaiterAsync(hosted, switchLock: false, Task.WhenAny(first, retry), waiters: 2);
+        await using (var unlock = holder.CreateCommand())
+        {
+            unlock.CommandText = "select pg_advisory_unlock_all()";
+            await unlock.ExecuteNonQueryAsync(Token);
+        }
+
+        var held = HostedChain.HeldOf(await first).ShouldNotBeNull();
+        HostedChain.HeldOf(await retry).ShouldNotBeNull().LeaseId.ShouldBe(held.LeaseId);
+        (await LiveLeasesAsync(hosted)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Claim_WhenOrganizationsHoldNothing_ServesTheOneServedLongestAgoBeforeTheOldestJob()
+    {
+        await using var database = await fixture.CreateDedicatedDatabaseAsync();
+        await using var served = await StartAsync(database);
+        await using var fresh = await StartAsync(database);
+        var workers = await AddWorkersAsync(served, 2);
+        await QueueAsync(served, 1);
+        var done = await HostedChain.ClaimJobAsync(served.Client, workers[0]);
+        (await HostedChain.HeartbeatAsync(served.Client, done, "finished")).Status.ShouldBe(HttpStatusCode.OK);
+
+        // The served organization's next job is the older one; the other organization was never served.
+        await QueueAsync(served, 1);
+        await QueueAsync(fresh, 1);
+
+        (await HostedChain.ClaimJobAsync(served.Client, workers[1])).ProjectId.ShouldBe(fresh.Project);
+    }
+
+    [Fact]
     public async Task Claim_AfterTenThousandJobsOfOneOrganization_ServesAnotherOrganizationNext()
     {
         await using var database = await fixture.CreateDedicatedDatabaseAsync();

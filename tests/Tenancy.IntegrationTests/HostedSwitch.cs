@@ -49,19 +49,19 @@ internal static class HostedSwitch
     }
 
     /// <summary>
-    /// Waits until a backend queues for an advisory lock of the hosted lock space: the switch (one key) or one
-    /// organization's slots (two keys). Returns early when <paramref name="racing"/> finishes without queueing.
+    /// Waits until backends queue for the switch lock or for one organization's slot lock. Returns early when
+    /// <paramref name="racing"/> finishes without queueing.
     /// </summary>
-    internal static async Task WaitForWaiterAsync(HostedRunWorld hosted, bool switchLock, Task racing)
+    internal static async Task WaitForWaiterAsync(HostedRunWorld hosted, bool switchLock, Task racing, int waiters = 1)
     {
-        var where = switchLock ? "classid = 0 and objid = 7425 and objsubid = 1" : "classid = 7425 and objsubid = 2";
+        var where = $"classid = {(switchLock ? 7426 : 7425)} and objsubid = 2";
         for (var attempt = 0; attempt < 100 && !racing.IsCompleted; attempt++)
         {
             var waiting = await hosted.Fixture.ScalarAsync<long>(
                 hosted.Database,
                 "select count(*) from pg_locks where locktype = 'advisory' and not granted and database = "
                 + $"(select oid from pg_database where datname = current_database()) and {where}");
-            if (waiting > 0)
+            if (waiting >= waiters)
             {
                 return;
             }

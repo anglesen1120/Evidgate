@@ -46,7 +46,7 @@ curl -sS -X POST "$API/v1/runs/$RUN/cancel" \
   -d '{"reason":"cancelled during an incident"}' -w '%{http_code}\n'
 ```
 
-`202` means the run is `canceled` now. A worker that holds its job reads `canceled` with the directive `cancel` at its next heartbeat (15 s). A run that was already final also answers `202` and changes nothing.
+`202` means the run is `canceled` now. A worker that holds its job gets `409 job_finished` at its next heartbeat (15 s). A run that was already final also answers `202` and changes nothing.
 
 ## 4. Stop all hosted work
 
@@ -77,7 +77,7 @@ curl -sS -X POST "$OPERATOR_URL/internal/operator/hosted-execution/switch" \
 |---|---|
 | New hosted run requests | `409 hosted_admission_disabled` |
 | Claims | answer no job |
-| Running jobs | the next heartbeat (15 s) answers `canceled`, reason `hosted_stopped`, directive `cancel`; the run is `canceled` and can never pass |
+| Running jobs | the next heartbeat (15 s) answers `canceled`, reason `hosted_stopped`; the run is `canceled` and can never pass |
 | A worker that sends no heartbeat | its lease expires (90 s) and the lease sweep (every minute, in the Worker process) cancels the job instead of queueing it again |
 | Queued jobs | stay queued; after their queue timeout they end `unschedulable` |
 | Evidence already received, and evidence a worker sends before its job ends | kept, as for any canceled run |
@@ -128,7 +128,7 @@ psql -h "$DB_HOST" -p "$DB_PORT" -U evidgate_owner -d "$DB_NAME" -v ON_ERROR_STO
        where action = 'job.cancel' and metadata->>'reason' = 'hosted_stopped' order by created_at desc limit 100"
 ```
 
-A job canceled by the lease sweep records no `job.cancel` audit row; it shows in the first read with outcome `expired` and state `canceled`.
+A job canceled by the lease sweep records the same `job.cancel` row, so this read includes it; its lease shows outcome `released`.
 
 If a worker is suspect, revoke it (`GET /internal/operator/hosted-workers` lists them; `WORKER` is its id). A revoked worker is refused on its next call and its lease ends by expiry.
 

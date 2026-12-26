@@ -67,6 +67,10 @@ internal sealed class ClaimHostedJobCommandHandler(
         var claim = new Claimant(
             scopes.Require().OrgId, workerId, command.JobId, command.ClaimKey,
             AuditActorResolver.From(principals.Current));
+
+        // Before the replay read, so a retry that overlaps the first request under its key sees that lease.
+        await db.ExecuteAsync(HostedJobSql.LockSlots, new { org_id = claim.OrgId }, cancellationToken)
+            .ConfigureAwait(false);
         if (await ReplayAsync(claim, cancellationToken).ConfigureAwait(false) is { } held)
         {
             audit.Suppress();
@@ -139,7 +143,6 @@ internal sealed class ClaimHostedJobCommandHandler(
 
     private async ValueTask<bool> AtSlotLimitAsync(Guid orgId, CancellationToken cancellationToken)
     {
-        await db.ExecuteAsync(HostedJobSql.LockSlots, new { org_id = orgId }, cancellationToken).ConfigureAwait(false);
         var held = await db.QuerySingleOrDefaultAsync<int>(
             HostedJobSql.HeldSlots, new { org_id = orgId }, cancellationToken).ConfigureAwait(false);
         return held >= hosted.Value.ConcurrentJobsPerOrganization;

@@ -102,8 +102,8 @@ internal static class HostedJobSeed
             $"""
              insert into public.platform_operator (id, issuer, subject)
                values ('{operatorId:D}', 'https://issuer.example.test', 'seed-{operatorId:N}');
-             insert into public.hosted_execution_switch (is_open, reason, set_by)
-               values (true, 'test setup', '{operatorId:D}');
+             insert into public.hosted_execution_switch (scope, is_open, reason, set_by)
+               values ('platform', true, 'test setup', '{operatorId:D}');
              """);
     }
 

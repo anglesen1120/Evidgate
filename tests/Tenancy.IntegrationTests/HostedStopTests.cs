@@ -45,7 +45,8 @@ public sealed class HostedStopTests(PostgresTenancyFixture fixture, TenancyHostP
             await HostedChain.AddWorkerAsync(hosted), await HostedChain.AddWorkerAsync(hosted),
             await HostedChain.AddWorkerAsync(hosted),
         };
-        var first = await HostedChain.ClaimJobAsync(client, workers[0]);
+        var firstKey = Guid.CreateVersion7().ToString();
+        var first = await HostedChain.ClaimJobAsync(client, workers[0], firstKey);
         var second = await HostedChain.ClaimJobAsync(client, workers[1]);
         foreach (var held in (HeldHostedJob[])[first, second])
         {
@@ -61,6 +62,8 @@ public sealed class HostedStopTests(PostgresTenancyFixture fixture, TenancyHostP
         await HostedSwitch.SetAsync(hosted, operatorSession, open: false);
 
         HostedChain.HeldOf(await HostedChain.ClaimAsync(client, workers[2])).ShouldBeNull();
+        // Nor is a lease already held under its claim key handed out again.
+        HostedChain.HeldOf(await HostedChain.ClaimAsync(client, workers[0], firstKey)).ShouldBeNull();
         var refused = await hosted.CreateAsync();
         HostedChain.ShouldBeRefused(refused, HttpStatusCode.Conflict, "hosted_admission_disabled", "new request");
 
@@ -118,6 +121,13 @@ public sealed class HostedStopTests(PostgresTenancyFixture fixture, TenancyHostP
         (await HostedChain.RunRowsAsync(hosted, queued.RunId)).ShouldContain("run=canceled");
         (await JobStatesAsync(hosted)).ShouldBe("canceled=1");
         (await LiveHostedLeasesAsync(hosted)).ShouldBe(0);
+        (await hosted.Fixture.ScalarAsync<string>(
+            database,
+            $"select outcome from public.job_lease where id = '{held.LeaseId:D}'")).ShouldBe("released");
+        (await hosted.Fixture.ScalarAsync<string>(
+            database,
+            $"select metadata->>'reason' from public.audit_log where action = 'job.cancel' and object_id = '{held.JobId:D}'"))
+            .ShouldBe("hosted_stopped");
         await HostedSwitch.SetAsync(hosted, operatorSession, open: true);
         HostedChain.HeldOf(await HostedChain.ClaimAsync(hosted.Client, worker)).ShouldBeNull();
     }

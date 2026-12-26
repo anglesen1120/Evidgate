@@ -5,7 +5,7 @@
 --   one reader), two operator functions that read and set it, and evidgate_resolve.next_hosted_jobs with the
 --   per-organization cap, the turn order and a usable hosted worker required. The two-argument function of 0209
 --   and its index are dropped.
--- Guards: no row means stopped. Every reader holds a shared advisory lock (class 7425) to the end of its
+-- Guards: no row means stopped. Every reader holds a shared advisory lock (class 7426) to the end of its
 --   transaction and the writer takes it exclusively, so a job start and a stop never pass each other. The
 --   candidate function answers ids only, and nothing to an unknown, revoked or expired worker.
 --
@@ -84,7 +84,7 @@ create or replace function evidgate_resolve.hosted_execution_open()
   set search_path = ''
   as $$
   begin
-    perform pg_catalog.pg_advisory_xact_lock_shared(7425);
+    perform pg_catalog.pg_advisory_xact_lock_shared(7426, pg_catalog.hashtext('platform'));
     return coalesce((select s.is_open from public.hosted_execution_switch s where s.scope = 'platform'), false);
   end
   $$;
@@ -226,7 +226,7 @@ begin
     return;
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(7425);
+  perform pg_catalog.pg_advisory_xact_lock(7426, pg_catalog.hashtext('platform'));
 
   select s.* into v_row from public.hosted_execution_switch s where s.scope = 'platform';
   if p_expected_version is distinct from coalesce(v_row.version, 0) then
