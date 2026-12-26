@@ -59,9 +59,11 @@ internal interface IIncidentLabelStore
 
     /// <summary>
     /// Inserts a current label row, doing nothing when the incident already has one; answers the rows inserted
-    /// (0 or 1), so a loser of the race writes nothing and never errors.
+    /// (0 or 1), so a loser of the race writes nothing and never errors. An inserted row also writes the
+    /// <c>incident.labeled</c> outbox event in the same transaction, whoever gave the label.
     /// </summary>
-    Task<int> InsertAsync(Guid incidentId, IncidentLabelWrite write, CancellationToken cancellationToken);
+    Task<int> InsertAsync(
+        Guid projectId, Guid incidentId, IncidentLabelWrite write, CancellationToken cancellationToken);
 
     /// <summary>Moves an open incident to <c>triaged</c>; answers the rows written (0 or 1).</summary>
     Task<int> MarkTriagedAsync(Guid incidentId, CancellationToken cancellationToken);
