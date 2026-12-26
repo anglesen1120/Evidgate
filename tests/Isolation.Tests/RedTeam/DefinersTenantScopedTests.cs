@@ -120,13 +120,35 @@ public sealed class DefinersTenantScopedTests(RedTeamFixture red) : RedTeamTest(
 
         (await Call(Red.VictimOrg.Id, mine).RunAsync(Red, Red.Attacker.Id)).ShouldBe(["error 23514"]);
         (await Call(Red.VictimOrg.Id, mine).RunAsync(Red, null)).ShouldBe(["error 23514"]);
-        // Under the caller's own tenant the unbound user id gives away one word and writes nothing while shut.
-        (await Call(Red.Attacker.Id, mine).RunAsync(Red, Red.Attacker.Id, commit: false))
-            .ShouldHaveSingleItem().ShouldBe("already", reason);
-        (await Call(Red.Attacker.Id, theirs).RunAsync(Red, Red.Attacker.Id, commit: false))
-            .ShouldHaveSingleItem().ShouldBe("closed", reason);
         // Its own tenant already has members, so it is nobody's new workspace.
         (await Call(Red.VictimOrg.Id, theirs).RunAsync(Red, Red.VictimOrg.Id)).ShouldBe(["error 23514"]);
+        // Under a tenant nobody belongs to, the unbound user id gives away one word and writes nothing while shut.
+        (await AdmitIntoNewOrgAsync(mine)).ShouldBe("already", reason);
+        (await AdmitIntoNewOrgAsync(theirs)).ShouldBe("closed", reason);
+    }
+
+    // The control of the refusals: a tenant with no member asks to admit the user. Rolled back.
+    private async Task<string?> AdmitIntoNewOrgAsync(Guid user)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var org = Guid.CreateVersion7();
+        await using var db = await Red.OpenSuperuserAsync();
+        await using var transaction = await db.BeginTransactionAsync(token);
+        await using var arrange = new NpgsqlCommand(
+            """
+            insert into public.organization (id, name, slug) values (@org, 'New', 'new-' || @org::text);
+            set local role evidgate_app;
+            select pg_catalog.set_config('evidgate.org_id', @org::text, true)
+            """,
+            db,
+            transaction);
+        arrange.Parameters.AddWithValue("org", org);
+        await arrange.ExecuteNonQueryAsync(token);
+
+        await using var admit = new NpgsqlCommand("select evidgate.sign_up_admit(@org, @user)", db, transaction);
+        admit.Parameters.AddWithValue("org", org);
+        admit.Parameters.AddWithValue("user", user);
+        return (string?)await admit.ExecuteScalarAsync(token);
     }
 
     [Fact, Attack(AttackClass.DefinerFunctions)]
