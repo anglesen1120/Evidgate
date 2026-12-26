@@ -1,3 +1,5 @@
+import { text } from 'node:stream/consumers';
+
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import { realPlaywrightTrace, startTraceHosts, type TraceHosts } from './trace-hosts.support';
@@ -122,6 +124,41 @@ test('RealTrace_OpenedByItsAddress_DrawsEveryViewAndLoadsNothingElse', async ({
   expect(hosts.hits).toEqual([]);
   // The viewer reads the whole file once: no range, no second read of an address that lives 60 seconds.
   expect(hosts.reads).toEqual(['GET whole']);
+});
+
+/**
+ * What the packaged worker answers a navigation by when the browser does not name the page it came from. It does so
+ * without our worker in front of it too; a viewer upgrade that stops doing it fails the proof below.
+ */
+const NO_CLIENT = 'Sub-resource without a client';
+
+test('RealTrace_AttachmentLinks_AnswerAsThePackagedViewerDoes', async ({ page, browserName }) => {
+  await page.goto(hosts.open(hosts.viewerOrigin(), trace));
+  await page
+    .getByText(/toHaveText/)
+    .first()
+    .click();
+  await page.getByRole('tab', { name: /Attachments/ }).click();
+
+  // The preview in the tab is a read of the viewer page, so the image itself arrives in every engine.
+  await expect(page.locator('.attachment-item img').first()).toHaveJSProperty('naturalWidth', 1);
+  const [image] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('link', { name: 'receipt', exact: true }).click(),
+  ]);
+  await expect(image.locator('body')).toHaveText(NO_CLIENT);
+  await image.close();
+
+  const link = page
+    .locator('.attachment-item', { hasText: 'order' })
+    .getByRole('link', { name: 'download' });
+  if (browserName === 'chromium') {
+    const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+    expect(await text(await download.createReadStream())).toBe('order 42, total 40');
+  } else {
+    await link.click();
+    await expect(page.locator('body')).toHaveText(NO_CLIENT);
+  }
 });
 
 /** Every source the policy allows beyond `default-src 'none'`, and the part of the viewer that needs it. */

@@ -47,6 +47,7 @@ test('checkout discount is applied', async ({ page }) => {
 
   await page.goto(`${SHOP}/`);
   await test.info().attach('receipt', { body: PIXEL, contentType: 'image/gif' });
+  await test.info().attach('order', { body: 'order 42, total 40', contentType: 'text/plain' });
   await expect(page.frameLocator('iframe').locator('h2')).toBeVisible();
   await expect(page.locator('h1')).toHaveText('total 36', { timeout: 500 });
 });

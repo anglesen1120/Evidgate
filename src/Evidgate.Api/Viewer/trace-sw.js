@@ -1,6 +1,7 @@
 // The Service Worker the viewer's pages register. It runs the packaged worker, kept byte for byte beside it, and
-// narrows what that worker answers: a document drawn from an uploaded trace gets a second policy, and no such
-// document keeps the content token in its address, where a navigation would send it as the Referer.
+// narrows what that worker answers: a document drawn from an uploaded trace gets a second policy, no such document
+// keeps the content token in its address, where a navigation would send it as the Referer, and no answer keeps a
+// recorded `Link`, which has the browser connect to the host it names with no policy in the way.
 /* global self, importScripts, crypto */
 'use strict';
 
@@ -19,12 +20,16 @@ const SNAPSHOT_POLICY = [
   "form-action 'none'",
 ].join('; ');
 
+// A file of the trace under a type the trace chose, or none: opened as a document it loads nothing from anywhere.
+const FILE_POLICY = "sandbox; default-src 'none'";
+const TRACE_FILES = /^(file|closest-screenshot)\//;
+
 const OWN_PAGES = ['index.html', 'snapshot.html'];
 /** The reads of the packaged worker that name a trace and are answered by it, never by the network. */
 const TRACE_READS = /^(contexts$|snapshotInfo\/|closest-screenshot\/|file\/)/;
 
 const scope = new URL(self.registration.scope);
-// Held in memory alone: a restarted worker learns them again from the next read of a viewer page.
+// Held in memory alone. A restarted worker makes new keys, and a document drawn before then reads nothing more.
 const aliases = new Map();
 const originals = new Map();
 
@@ -49,16 +54,28 @@ function conceal(address) {
   return alias;
 }
 
-/** The second policy, on every document the worker answers that is not a page of the viewer itself. */
+/** The second policy of an answer: by what it is for a file of the trace, by its type for any other document. */
+function policyFor(response, path) {
+  if (TRACE_FILES.test(path)) {
+    return FILE_POLICY;
+  }
+  return !OWN_PAGES.includes(path) &&
+    /^\s*text\/html/i.test(response.headers.get('content-type') ?? '')
+    ? SNAPSHOT_POLICY
+    : undefined;
+}
+
 function restrict(response, path) {
-  if (
-    OWN_PAGES.includes(path) ||
-    !/^\s*text\/html/i.test(response.headers.get('content-type') ?? '')
-  ) {
+  const policy = policyFor(response, path);
+  // Left as it is, an answer the worker may not read (status 0) is not rebuilt, which would throw.
+  if (!policy && !response.headers.has('link')) {
     return response;
   }
   const headers = new Headers(response.headers);
-  headers.append('Content-Security-Policy', SNAPSHOT_POLICY);
+  headers.delete('link');
+  if (policy) {
+    headers.append('Content-Security-Policy', policy);
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

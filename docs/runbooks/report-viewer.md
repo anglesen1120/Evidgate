@@ -73,6 +73,10 @@ sent).
   (`Access-Control-Allow-Origin`, no credentials). The server never unzips it; the browser does.
 - The address works for 60 seconds. Reloading the viewer later shows the viewer's own load error: open the trace
   again from the run page.
+- **Links in the Attachments tab mostly show an error.** The packaged viewer answers one only when the browser names the
+  page it came from: Chrome downloads a file by its `download` link; Firefox and WebKit, and in all three an image
+  opened in a new tab, show `Sub-resource without a client`. Images still show in the tab; download the trace itself to
+  get its files.
 - **Video and sound inside a captured page do not load.** A snapshot draws images, style sheets, fonts and child
   frames as recorded; a `video`, `audio` or `source` element stays empty unless its address is `data:`.
 
@@ -99,8 +103,8 @@ out through a connection attempt to a STUN server. The bound is the same: its ow
 
 A trace is data that the viewer draws. A hostile one can draw anything **inside its own snapshot pane**, a form that
 looks like a sign-in page included; the form cannot be sent and its scripts and handlers do not run. The snapshot loads
-nothing from elsewhere. It can offer attachments to download, with any name. It cannot reach the application, the API,
-or another trace's storage. The viewer's own panels turn web addresses from the trace (attachment names, the base URL)
+nothing from elsewhere. It can offer attachments under any name (§4). It cannot reach the application, the API, or
+another trace's storage. The viewer's own panels turn web addresses from the trace (attachment names, the base URL)
 into links that open a new tab without opener or referrer and leave the viewer when clicked.
 
 `trace-sw.js` adds a second policy to every document drawn from a trace, beside the packaged one, so both apply. It
@@ -109,10 +113,15 @@ snapshot keeps the recorded addresses and draws nothing of them otherwise; the b
 them, which answers from the trace. Frames are the viewer's own, forms are refused, and media is `data:` only:
 Firefox does not ask a Service Worker for a media file, so any other media address would reach the server it names.
 
+It also drops a recorded `Link` header from every answer, which would have the browser connect to the host it names,
+and answers each file of the trace with `sandbox; default-src 'none'`, so one opened as a document loads nothing
+whatever type the trace gave it.
+
 No content policy stops a navigation. The viewer's renderer and the packaged policy stop a recorded page from starting
 one, but a reader can (a link of a snapshot opened in a new tab from the context menu), and it goes to the server the
-trace author chose. The content token is not in what that server receives: `trace-sw.js` keeps it in memory and gives
-a snapshot an address with a random key in its place. At most the `Referer` names the viewer's host (hence the artifact
+trace author chose. The content token is in no request the viewer makes except the read of the content host, so that
+server does not receive it: `trace-sw.js` keeps it in memory and gives a
+snapshot an address with a random key in its place. At most the `Referer` names the viewer's host (hence the artifact
 id), the snapshot's path and the trace's content address without its token. The artifact id gives no access: every
 read needs a token from `download-url`.
 

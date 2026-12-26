@@ -196,6 +196,20 @@ interface Zip {
 }
 
 /**
+ * A file inside a crafted trace. With a `url` or a `mimeType` a recorded request names it, as the network log does;
+ * with an `attachment` type the action lists it as an attachment of that type, whatever its bytes are.
+ */
+export interface CraftedFile {
+  name: string;
+  body: string;
+  url?: string;
+  mimeType?: string;
+  status?: number;
+  headers?: Record<string, string>;
+  attachment?: string;
+}
+
+/**
  * A trace an uploader wrote by hand, not by Playwright's recorder: one action whose snapshot is the given body. The
  * recorder strips scripts and handlers when it records, so only a hand-written file says what the viewer itself does.
  */
@@ -203,6 +217,7 @@ export async function craftedTrace(
   body: unknown[],
   frameUrl = 'http://shop.test/',
   head: unknown[] = [],
+  files: readonly CraftedFile[] = [],
 ): Promise<Buffer> {
   const { yazl } = createRequire(__filename)('playwright-core/lib/utilsBundle') as {
     yazl: { ZipFile: new () => Zip };
@@ -244,14 +259,53 @@ export async function craftedTrace(
         isMainFrame: true,
       },
     },
-    { type: 'after', callId: 'call@1', endTime: 4 },
+    {
+      type: 'after',
+      callId: 'call@1',
+      endTime: 4,
+      attachments: files
+        .filter((file) => file.attachment !== undefined)
+        .map((file) => ({
+          name: file.name,
+          contentType: file.attachment,
+          file: `resources/${file.name}`,
+        })),
+    },
   ];
+  const requests = files
+    .filter((file) => file.url ?? file.mimeType)
+    .map((file) => ({
+      type: 'resource-snapshot',
+      snapshot: {
+        _frameref: 'frame@1',
+        _monotonicTime: 1,
+        startedDateTime: new Date(1).toISOString(),
+        time: 1,
+        request: {
+          method: 'GET',
+          url: file.url ?? `http://shop.test/${file.name}`,
+          headers: [],
+        },
+        response: {
+          status: file.status ?? 200,
+          statusText: '',
+          headers: Object.entries(file.headers ?? {}).map(([name, value]) => ({ name, value })),
+          content: {
+            size: file.body.length,
+            mimeType: file.mimeType ?? 'x-unknown',
+            _file: `resources/${file.name}`,
+          },
+        },
+      },
+    }));
+  const lines = (records: object[]) =>
+    Buffer.from(records.map((record) => JSON.stringify(record)).join('\n'));
   const zip = new yazl.ZipFile();
-  zip.addBuffer(
-    Buffer.from(events.map((event) => JSON.stringify(event)).join('\n')),
-    'trace.trace',
-  );
-  zip.addBuffer(Buffer.alloc(0), 'trace.network');
+  zip.addBuffer(lines(events), 'trace.trace');
+  zip.addBuffer(lines(requests), 'trace.network');
+  for (const file of files) {
+    zip.addBuffer(Buffer.from(file.body), `resources/${file.name}`);
+  }
   zip.end();
   const chunks: Buffer[] = [];
   for await (const chunk of zip.outputStream) {

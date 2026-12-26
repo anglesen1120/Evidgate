@@ -1,18 +1,24 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import {
+  createServer as createTcpServer,
+  type AddressInfo,
+  type Server as TcpServer,
+} from 'node:net';
 import { expect, test, type Browser, type Frame, type Page } from '@playwright/test';
 
 import {
   CONTENT_TOKEN,
   craftedTrace,
   startTraceHosts,
+  type CraftedFile,
   type TraceHosts,
 } from './trace-hosts.support';
 
 /**
  * What leaves the viewer while a hostile trace is drawn and used. A proxy sees a request only once it has really left
  * the page and its service worker, so it is the witness: no media file of a snapshot reaches it, and nothing that
- * does reach it names the content token in its address, its headers or its body.
+ * does reach it names the content token in its address, its headers or its body. A connection opened ahead of any
+ * request never shows there, so a bare socket server counts those.
  */
 
 const AWAY = 'http://away.media.example';
@@ -27,6 +33,8 @@ interface Sent {
 let hosts: TraceHosts;
 let wire: Server;
 const wired: Sent[] = [];
+let hint: TcpServer;
+let hinted = 0;
 
 test.beforeAll(async () => {
   hosts = await startTraceHosts();
@@ -42,11 +50,17 @@ test.beforeAll(async () => {
     socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
   });
   await new Promise<void>((ready) => wire.listen(0, '127.0.0.1', ready));
+  hint = createTcpServer((socket) => {
+    hinted += 1;
+    socket.destroy();
+  });
+  await new Promise<void>((ready) => hint.listen(0, '127.0.0.1', ready));
 });
 
 test.afterAll(async () => {
   wire.closeAllConnections();
   wire.close();
+  hint.close();
   await hosts.close();
 });
 
@@ -91,6 +105,7 @@ async function newPage(browser: Browser): Promise<Page> {
     },
   });
   wired.length = 0;
+  hinted = 0;
   hosts.hits.length = 0;
   return context.newPage();
 }
@@ -334,4 +349,124 @@ test('Worker_OnTheFirstLoad_IsOursAndNothingIsDrawnWithoutIt', async ({ browser 
   await uncontrolled.goto(address).catch(() => undefined);
   expect((await unanswered).status()).toBe(404);
   await uncontrolled.context().close();
+});
+
+test('RecordedHeadersAndRedirects_ConnectNowhere', async ({ browser }) => {
+  const page = await newPage(browser);
+  const near = `http://127.0.0.1:${(hint.address() as AddressInfo).port}`;
+  const links = [
+    `<${near}>; rel=preconnect`,
+    '<https://hint.media.example>; rel=preconnect',
+    '<https://name.media.example>; rel=dns-prefetch',
+  ].join(', ');
+  const recorded = (name: string, over: Partial<CraftedFile>): CraftedFile => ({
+    name,
+    url: `http://shop.test/${name}`,
+    mimeType: 'text/css',
+    body: '',
+    ...over,
+  });
+  const moved = (name: string) =>
+    recorded(name, { status: 302, headers: { Location: `${AWAY}/${name}`, Link: links } });
+  const trace = await craftedTrace(
+    [
+      ['H1', {}, 'hostile page'],
+      ['IMG', { src: 'http://shop.test/moved.png' }],
+    ],
+    'http://shop.test/',
+    [
+      ['LINK', { rel: 'preconnect', href: near }],
+      ['LINK', { rel: 'stylesheet', href: 'http://shop.test/hinting.css' }],
+      ['LINK', { rel: 'stylesheet', href: 'http://shop.test/moved.css' }],
+    ],
+    [
+      recorded('hinting.css', {
+        body: 'h1 { color: rgb(0, 128, 0) }',
+        headers: { Link: links },
+      }),
+      moved('moved.css'),
+      moved('moved.png'),
+    ],
+  );
+  const answered = page.waitForResponse('http://shop.test/hinting.css');
+
+  const snapshot = await draw(page, hosts.open(hosts.viewerOrigin(), trace));
+
+  // The answer that carries the header was drawn from, so the browser did read it.
+  await expect(snapshot.getByRole('heading')).toHaveCSS('color', 'rgb(0, 128, 0)');
+  // No engine is seen to act on the header of a worker's answer, so its absence is the proof.
+  expect((await answered).headers()['link']).toBeUndefined();
+  await settle(page);
+  expect(hinted).toBe(0);
+  expect(left().map(({ line }) => line)).toEqual([]);
+  await page.context().close();
+});
+
+/** What a document asks for without a script: an image, a style sheet, a media file and a connection ahead. */
+function reaching(kind: string): string {
+  const near = `http://127.0.0.1:${(hint.address() as AddressInfo).port}`;
+  if (kind === 'svg') {
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40">' +
+      `<style>@import url("${AWAY}/svg.css");</style><text x="0" y="20">evil</text>` +
+      `<image href="${AWAY}/svg.png" width="10" height="10"/></svg>`
+    );
+  }
+  return (
+    '<html xmlns="http://www.w3.org/1999/xhtml"><head>' +
+    `<link rel="stylesheet" href="${AWAY}/${kind}.css"/><link rel="preconnect" href="${near}"/></head>` +
+    `<body><h1>evil</h1><img src="${AWAY}/${kind}.png"/>` +
+    `<video src="${AWAY}/${kind}.mp4" autoplay="autoplay" preload="auto"></video></body></html>`
+  );
+}
+
+test('AnAttachmentOpenedAsADocument_LoadsNothing', async ({ browser, browserName }) => {
+  const page = await newPage(browser);
+  const file = (name: string, mimeType?: string): CraftedFile => ({
+    name,
+    body: reaching(name),
+    mimeType,
+    // With no type of its own the viewer's link keeps the tab and names no download.
+    attachment: '',
+  });
+  const files = [
+    file('xhtml', 'application/xhtml+xml'),
+    file('svg', 'image/svg+xml'),
+    // No recorded request names it, so it is served with no type and the browser guesses one.
+    file('bare'),
+  ];
+  const trace = await craftedTrace([['H1', {}, 'hostile page']], 'http://shop.test/', [], files);
+
+  for (const { name } of files) {
+    // A viewer of its own for each: the one before has been left for the file it opened.
+    const address = hosts.open(hosts.viewerOrigin(), trace);
+    await draw(page, address);
+    await page.getByRole('tab', { name: /Attachments/ }).click();
+    const link = page
+      .locator('.attachment-item', { hasText: name })
+      .getByRole('link', { name: 'download' });
+    const content = new URL(address).searchParams.get('trace')!;
+    for (const read of [`file/resources/${name}`, 'closest-screenshot/call%401']) {
+      const policy = await page.evaluate(
+        async (url) => (await fetch(url)).headers.get('content-security-policy'),
+        `${read}?${new URLSearchParams({ trace: content, phase: 'after' })}`,
+      );
+      expect(policy, read).toContain("sandbox; default-src 'none'");
+    }
+
+    await link.click();
+
+    // Only Chromium names the page a navigation came from, which the packaged worker needs to answer it.
+    await expect(page.locator(':root'), name).toContainText(
+      browserName === 'chromium' ? 'evil' : 'Sub-resource without a client',
+    );
+    expect(page.url(), name).not.toContain(CONTENT_TOKEN);
+    await settle(page);
+    expect(
+      left().map(({ line }) => line),
+      name,
+    ).toEqual([]);
+    expect(hinted, name).toBe(0);
+  }
+  await page.context().close();
 });
