@@ -14900,6 +14900,149 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/artifacts/upload-url:
+    post:
+      operationId: createGeneratedScriptArtifactUploadUrl
+      tags: [authoring]
+      summary: Request a presigned upload URL for a page file of a generated script
+      description: >-
+        `script:generate`: a signed-in member or a project API token (a CI credential and an agent are
+        403). The file belongs to the script and to no run; it is always stored `sensitive`, and the
+        caller is its owner. `kind` is `a11y_snapshot` (`application/json`) or `screenshot`
+        (`image/png`); any other kind is 422 `kind_unknown` and another media type 422
+        `media_type_not_allowed`. A screenshot needs the project's own capture policy row for
+        `screenshot` with capture on, else 422 `kind_disabled`. `step_nos` names the steps bound on the
+        page: 1 to 200 distinct step numbers of this script, else 422 `request_invalid`. An unknown,
+        another tenant's or another project's script is 404 `not_found`; a retired script is 409
+        `invalid_transition` (reason `script_retired`). A ready file of the script with the same kind
+        and checksum is 409 `artifact_already_stored`; a script already holding 20 files that are
+        neither rejected nor deleted is 409 `script_file_limit`. The size cap, project status, quota,
+        idempotency and 8 KiB request-body cap are those of `createAuthoringInputUploadUrl` (413
+        `payload_too_large`, 422 `checksum_invalid`, `size_out_of_range`, 429 `quota_exceeded`). The
+        client `PUT`s the bytes to `upload_url` with `required_headers` and then calls
+        `completeGeneratedScriptArtifact`.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GeneratedScriptArtifactUploadRequest'
+      responses:
+        '200':
+          description: Upload URL issued
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/artifacts/{a}/complete:
+    post:
+      operationId: completeGeneratedScriptArtifact
+      tags: [authoring]
+      summary: Verify an uploaded page file of a generated script
+      description: >-
+        `script:generate`: only the member or API token that asked for the upload URL. The verification
+        is that of `POST /artifacts/{a}/complete`: a mismatch is a 200 with `state: rejected` and a
+        `failure_code`; `ready` carries `scan_state: pending` until the secret scan answers, and the
+        file cannot be downloaded before the scan is clean. A repeated or concurrent call answers the
+        stored outcome and records no second audit row. An unknown id, another script's or another
+        caller's upload and any file that is not a script's are 404 `artifact_not_found`.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+        - $ref: '#/components/parameters/ArtifactId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: The verification outcome
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/artifacts:
+    get:
+      operationId: listGeneratedScriptArtifacts
+      tags: [authoring]
+      summary: The stored page files of one generated script
+      description: >-
+        `authoring:read`. The files that completed, ordered by first step number, then kind, then id;
+        one removed by retention stays, without content. A pending, uploaded or rejected upload is not
+        listed. The files are `sensitive`: without `artifact:read_sensitive` a row is returned with
+        `content_gated: true` and `bytes` null. Content is read through
+        `GET /v1/artifacts/{a}/download-url`, which refuses a file the secret scan has not proved
+        clean. An unknown, another tenant's or another project's script is 404 `not_found`.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+      responses:
+        '200':
+          description: The script's files
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneratedScriptArtifactList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/testability:
     get:
       operationId: getProjectTestability
@@ -16765,6 +16908,89 @@ components:
         manual_case: { $ref: '#/components/schemas/ScriptGenerationCaseDto' }
         environment: { $ref: '#/components/schemas/ScriptGenerationEnvironmentDto' }
         caps: { $ref: '#/components/schemas/ScriptGenerationCapsDto' }
+        capture: { $ref: '#/components/schemas/ScriptGenerationCaptureDto' }
+    ScriptGenerationCaptureDto:
+      type: object
+      description: >-
+        The page files a session may store with its script. A client that gets no `capture` object
+        stores none.
+      additionalProperties: false
+      required: [a11y_snapshot, screenshot, max_files, max_screenshots]
+      properties:
+        a11y_snapshot:
+          type: boolean
+          description: The project captures page outlines.
+        screenshot:
+          type: boolean
+          description: True only when the project's own capture policy switches screenshots on.
+        max_files: { type: integer, format: int32 }
+        max_screenshots: { type: integer, format: int32 }
+    GeneratedScriptArtifactUploadRequest:
+      type: object
+      description: Body of `createGeneratedScriptArtifactUploadUrl`.
+      additionalProperties: false
+      required: [kind, media_type, bytes, sha256, step_nos]
+      properties:
+        kind: { type: string, enum: [a11y_snapshot, screenshot] }
+        media_type: { type: string, minLength: 1, maxLength: 255 }
+        bytes: { type: integer, minimum: 1 }
+        sha256: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        step_nos:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 200 }
+    GeneratedScriptArtifactList:
+      type: object
+      additionalProperties: false
+      description: The answer of `listGeneratedScriptArtifacts`.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/GeneratedScriptArtifact' }
+    GeneratedScriptArtifact:
+      type: object
+      additionalProperties: false
+      description: >-
+        One stored page file of a generated script. It carries no object key, checksum or address.
+      required:
+        - artifact_id
+        - kind
+        - media_type
+        - bytes
+        - step_nos
+        - created_at
+        - state
+        - scan_state
+        - content_gated
+        - unavailable_reason
+      properties:
+        artifact_id: { type: string, format: uuid }
+        kind: { type: string, enum: [a11y_snapshot, screenshot] }
+        media_type: { type: string }
+        bytes:
+          type: [integer, 'null']
+          description: The stored length; `null` when `content_gated` is true.
+        step_nos:
+          type: array
+          description: The steps bound on the page, ascending.
+          items: { type: integer }
+        created_at: { type: string, format: date-time }
+        state: { type: string, enum: [ready, pending_delete, deleted] }
+        scan_state: { type: [string, 'null'], enum: [pending, clean, flagged, null] }
+        content_gated:
+          type: boolean
+          description: >-
+            True when the caller may not read the content: the caller lacks `artifact:read_sensitive`,
+            or the file is being or already deleted.
+        unavailable_reason:
+          type: [string, 'null']
+          enum: [flagged, deleted, null]
+          description: >-
+            Why the file offers no action at all; `null` when it does. A file still awaiting its secret
+            scan is not downloadable yet, which `scan_state` says.
     ScriptGenerationCaseDto:
       type: object
       required: [id, code, title, version_no, steps]

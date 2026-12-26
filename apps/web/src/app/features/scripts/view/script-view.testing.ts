@@ -1,11 +1,13 @@
-// Served shapes and a mounted screen for the generated-scripts specs. The data service is the only
-// seam replaced: the real list page, stores and dialog run against it.
+// Served shapes and a mounted screen for the generated-scripts specs. Only the data seams and the
+// browser's download and file read are replaced: the real list page, stores and dialog run.
 
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type {
+  DownloadUrlResponse,
+  GeneratedScriptArtifactList,
   GeneratedScriptDetailDto,
   GeneratedScriptListItemDto,
   GeneratedScriptListResponse,
@@ -14,6 +16,7 @@ import type {
 } from '@evidgate/sdk';
 import { vi, type Mock } from 'vitest';
 
+import { ArtifactDataService } from '../../../core/data/artifact-data.service';
 import {
   GeneratedScriptsDataService,
   type GeneratedScriptHead,
@@ -22,7 +25,9 @@ import {
 } from '../../../core/data/generated-scripts-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import type { Intent } from '../../../core/http/intent';
+import { PRESIGNED_READ, type PresignedRead } from '../../../core/http/presigned-read';
 import { SessionStore } from '../../../core/session/session.store';
+import { OPEN_DOWNLOAD } from '../../../shared/browser/signed-url';
 import { ScriptListPage } from '../list/script-list.page';
 
 export const PROJECT = 'p-1';
@@ -160,6 +165,11 @@ type RetireFn = (
   reason: ScriptRetireReason,
   intent: Intent,
 ) => Promise<unknown>;
+type FilesFn = (
+  projectId: string,
+  scriptId: string,
+  signal?: AbortSignal,
+) => Promise<GeneratedScriptArtifactList>;
 
 export interface ScriptsData {
   readonly list: Mock<ListFn>;
@@ -170,6 +180,10 @@ export interface ScriptsData {
   readonly checkStability: Mock<CheckFn>;
   readonly activate: Mock<ActivateFn>;
   readonly retire: Mock<RetireFn>;
+  readonly files: Mock<FilesFn>;
+  readonly downloadUrl: Mock<(artifactId: string) => Promise<DownloadUrlResponse>>;
+  readonly readFile: Mock<PresignedRead>;
+  readonly followDownload: Mock<(url: string) => boolean>;
 }
 
 export function scriptsData(): ScriptsData {
@@ -182,7 +196,21 @@ export function scriptsData(): ScriptsData {
     checkStability: vi.fn(),
     activate: vi.fn(),
     retire: vi.fn(),
+    files: vi.fn(),
+    downloadUrl: vi.fn(),
+    readFile: vi.fn(),
+    followDownload: vi.fn(),
   };
+  data.files.mockResolvedValue({ items: [] });
+  data.downloadUrl.mockImplementation((artifactId) =>
+    Promise.resolve({
+      artifact_id: artifactId,
+      download_url: `https://storage.test/${artifactId}?sig=x`,
+      expires_at: '2026-12-01T00:05:00Z',
+    }),
+  );
+  data.readFile.mockResolvedValue({ kind: 'blocked' });
+  data.followDownload.mockReturnValue(true);
   data.testability.mockResolvedValue(TESTABILITY);
   data.approve.mockResolvedValue({ state: 'draft', changed: true });
   data.checkStability.mockResolvedValue({ changed: false });
@@ -202,6 +230,9 @@ export async function mountScripts(
       provideZonelessChangeDetection(),
       provideRouter([{ path: 'projects/:projectId/scripts', component: ScriptListPage }]),
       { provide: GeneratedScriptsDataService, useValue: data },
+      { provide: ArtifactDataService, useValue: { getDownloadUrl: data.downloadUrl } },
+      { provide: PRESIGNED_READ, useValue: data.readFile },
+      { provide: OPEN_DOWNLOAD, useValue: data.followDownload },
       {
         provide: SessionStore,
         useValue: {

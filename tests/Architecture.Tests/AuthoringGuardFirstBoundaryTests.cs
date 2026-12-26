@@ -90,6 +90,8 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringTrackerLinkEndpoints.DeleteLinkAsync",
         "ManualEvidenceUploadEndpoints.CreateUploadUrlAsync",
         "ManualEvidenceUploadEndpoints.CompleteAsync",
+        "GeneratedScriptArtifactEndpoints.CreateUploadUrlAsync",
+        "GeneratedScriptArtifactEndpoints.CompleteAsync",
         "ManualRunCreateReadEndpoints.CreateAsync",
         "ManualRunResultEndpoints.AppendResultAsync",
         "ManualRunResultEndpoints.BindReleaseAsync",

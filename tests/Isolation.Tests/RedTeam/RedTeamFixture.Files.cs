@@ -1,6 +1,8 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using Isolation.Tests.Api;
+using Npgsql;
 
 namespace Isolation.Tests.RedTeam;
 
@@ -11,6 +13,7 @@ public partial class RedTeamFixture
 {
     private SeededArtifact? _victimMarked;
     private SeededArtifact? _victimStaged;
+    private SeededArtifact? _victimStagedScriptFile;
     private byte[]? _victimMarkedBytes;
     private byte[]? _victimStagedBytes;
     private SeededShare? _victimShare;
@@ -30,6 +33,12 @@ public partial class RedTeamFixture
 
     /// <summary>The bytes staged for <see cref="VictimStaged"/>.</summary>
     public byte[] VictimStagedBytes => _victimStagedBytes ?? throw NotStarted();
+
+    /// <summary>
+    /// A victim page file of a generated script still awaiting its upload, with <see cref="VictimStagedBytes"/> at its
+    /// staging key and nothing at its final key.
+    /// </summary>
+    public SeededArtifact VictimStagedScriptFile => _victimStagedScriptFile ?? throw NotStarted();
 
     /// <summary>A live share link of the victim's report, issued through the API so its token is real.</summary>
     public SeededShare VictimShare => _victimShare ?? throw NotStarted();
@@ -55,11 +64,42 @@ public partial class RedTeamFixture
             .ConfigureAwait(false);
         await Store.DeleteAsync(_victimStaged.ObjectKey).ConfigureAwait(false);
         await Store.PutAsync(StagingKeyOf(VictimOrg.Id, _victimStaged.Id), _victimStagedBytes).ConfigureAwait(false);
+        _victimStagedScriptFile = await SeedStagedScriptFileAsync(db, _victimStagedBytes, cancellationToken)
+            .ConfigureAwait(false);
 
         _victimShare = await SeedShareAsync().ConfigureAwait(false);
         (_attackerSecondReport, _, _, _) = await ReportReadSeed.SeedAsync(
             OwnerConnectionString, Attacker.Id, HomeProject.Id, HomeProject.AuthoringRequirementId, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private async Task<SeededArtifact> SeedStagedScriptFileAsync(
+        NpgsqlConnection db, byte[] bytes, CancellationToken cancellationToken)
+    {
+        var id = Guid.CreateVersion7();
+        var script = VictimProject.GeneratedScriptIds[0];
+        var objectKey = $"org/{VictimOrg.Id:D}/project/{VictimProject.Id:D}/script/{script:D}/{id:D}";
+
+        await ExecuteAsync(
+            db,
+            """
+            insert into public.artifact (id, org_id, project_id, generated_script_id, script_step_nos, kind, object_key,
+              media_type, checksum, sensitivity, scan_state, state, bytes, owner_credential_id)
+            values (@id, @org, @project, @script, '{1}'::smallint[], 'a11y_snapshot', @object_key, 'application/json',
+              @checksum, 'sensitive', 'pending', 'pending_upload', @bytes, @owner)
+            """,
+            cancellationToken,
+            ("id", id),
+            ("org", VictimOrg.Id),
+            ("project", VictimProject.Id),
+            ("script", script),
+            ("object_key", objectKey),
+            ("checksum", "sha256:" + Convert.ToHexStringLower(SHA256.HashData(bytes))),
+            ("bytes", (long)bytes.Length),
+            ("owner", $"user:{VictimOrg.Admin.UserId:D}")).ConfigureAwait(false);
+        await Store.PutAsync(StagingKeyOf(VictimOrg.Id, id), bytes).ConfigureAwait(false);
+
+        return new SeededArtifact(id, VictimOrg.Id, VictimProject.Id, objectKey);
     }
 
     private async Task<SeededShare> SeedShareAsync()

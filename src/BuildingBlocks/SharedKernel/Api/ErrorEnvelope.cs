@@ -42,7 +42,7 @@ public sealed record ErrorDetail(
     long? Actual = null);
 
 /// <summary>Stable error codes shared by the pipeline's Result mapping and endpoint filters so failures use one wire vocabulary.</summary>
-public static class ApiErrorCode
+public static partial class ApiErrorCode
 {
     /// <summary>The request itself is malformed or misses a required field.</summary>
     public const string RequestInvalid = "request_invalid";

@@ -47,6 +47,8 @@ internal sealed class ArtifactConfiguration : IEntityTypeConfiguration<Artifact>
         builder.Property(row => row.FileName).HasColumnName("file_name");
         builder.Property(row => row.ManualRunId).HasColumnName("manual_run_id");
         builder.Property(row => row.ManualRunCaseId).HasColumnName("manual_run_case_id");
+        builder.Property(row => row.GeneratedScriptId).HasColumnName("generated_script_id");
+        builder.Property(row => row.ScriptStepNos).HasColumnName("script_step_nos");
         builder.Property(row => row.Kind).HasColumnName("kind").IsRequired();
         builder.Property(row => row.ObjectKey).HasColumnName("object_key").IsRequired();
         builder.Property(row => row.MediaType).HasColumnName("media_type").IsRequired();

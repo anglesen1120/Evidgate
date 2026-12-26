@@ -26,13 +26,14 @@ internal static partial class ArtifactKeyMinter
     private const string Uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     /// <summary>
-    /// The three forms <see cref="Mint"/>, <see cref="StagingKey"/> and <see cref="Input"/> produce, ids in
-    /// lowercase <c>D</c>.
+    /// The four forms <see cref="Mint"/>, <see cref="StagingKey"/>, <see cref="Input"/> and <see cref="Script"/>
+    /// produce, ids in lowercase <c>D</c>.
     /// </summary>
     [GeneratedRegex(
         "\\A(?:pending/(?<org>" + Uuid + ")/(?<id>" + Uuid + ")"
         + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/run/" + Uuid + "/attempt/[0-9a-f]{64}/[1-9][0-9]*/(?<id>" + Uuid + ")"
-        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/input/(?<id>" + Uuid + "))\\z",
+        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/input/(?<id>" + Uuid + ")"
+        + "|org/(?<org>" + Uuid + ")/project/" + Uuid + "/script/" + Uuid + "/(?<id>" + Uuid + "))\\z",
         RegexOptions.CultureInvariant,
         matchTimeoutMilliseconds: 250)]
     private static partial Regex MintedKeyShape();
@@ -101,6 +102,21 @@ internal static partial class ArtifactKeyMinter
     /// <returns>The server-chosen object key.</returns>
     public static string Input(Guid org, Guid project, Guid artifactId) =>
         string.Create(CultureInfo.InvariantCulture, $"org/{org:D}/project/{project:D}/input/{artifactId:D}");
+
+    /// <summary>
+    /// The final object key of a generated script's page file:
+    /// <c>org/&lt;org_id&gt;/project/&lt;project_id&gt;/script/&lt;script_id&gt;/&lt;artifact_id&gt;</c>, the form
+    /// <c>artifact_object_key_shape_check</c> accepts for a script-owned row only.
+    /// </summary>
+    /// <param name="org">The owning organization (<c>evidgate.org_id</c>).</param>
+    /// <param name="project">The script's project.</param>
+    /// <param name="script">The generated script that owns the file.</param>
+    /// <param name="artifactId">The artifact's own UUIDv7 id.</param>
+    /// <returns>The server-chosen object key.</returns>
+    public static string Script(Guid org, Guid project, Guid script, Guid artifactId) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"org/{org:D}/project/{project:D}/script/{script:D}/{artifactId:D}");
 
     /// <summary>
     /// The deterministic staging key of one artifact (06.1.2 §5): <c>pending/&lt;org_id&gt;/&lt;artifact_id&gt;</c>,

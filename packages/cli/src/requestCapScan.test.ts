@@ -27,6 +27,8 @@ const sdkText = readFileSync(join(sourceRoot, '../../sdk/gen/sdk.gen.ts'), 'utf8
 const directFetchAllowList: Readonly<Record<string, string>> = {
   'uploadPut.ts#sendPutRequest':
     'presigned artifact PUT: signed Content-Length equals the fstat size and the streamed body aborts past it (BodyStream); only four kinds have a static cap',
+  'uploadPut.ts#putBytesWithRetry':
+    'presigned PUT of page evidence held in memory: signed Content-Length equals its byte length, and the mint already refused a size over the kind cap',
   'client.ts#createApiClient':
     'wraps the SDK request that the request interceptor already measured',
   'commands/gate.ts#refuseRedirects':

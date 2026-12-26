@@ -13,10 +13,12 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, makeEnvironmentProviders, type EnvironmentProviders } from '@angular/core';
 
+import { PRESIGNED_READ } from '../http/presigned-read';
 import { PRESIGNED_UPLOAD } from '../http/presigned-upload';
 import { DEFAULT_RETAINED_ROWS_CAP, RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { retainedRowsCapSeed } from './fixture-browse-cap';
 import { provideFixtureBackend } from './fixture-backend';
+import { fixturePresignedRead } from './fixture-generated-scripts-files';
 import { fixturePresignedUpload } from './fixture-presigned-upload';
 
 /**
@@ -28,6 +30,7 @@ export function provideDevBackend(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideFixtureBackend(),
     { provide: PRESIGNED_UPLOAD, useValue: fixturePresignedUpload },
+    { provide: PRESIGNED_READ, useValue: fixturePresignedRead },
     {
       provide: RETAINED_ROWS_CAP,
       useFactory: (document = inject(DOCUMENT)): number =>
