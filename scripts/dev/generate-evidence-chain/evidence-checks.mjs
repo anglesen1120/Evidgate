@@ -31,7 +31,8 @@ export async function checkRegistered(member, { projectId, caseId, environmentKe
   assert.equal(script.environment_key, environmentKey);
   assert.equal(script.content_hash, summary.content_hash);
   assert.equal(script.state, 'draft');
-  assert.equal(script.lint_state, 'passed');
+  // The server does not take the client's word for lint and has no linter of its own.
+  assert.equal(script.lint_state, 'unavailable');
 }
 
 /** The listed files once every one of them has a clean scan verdict. */
