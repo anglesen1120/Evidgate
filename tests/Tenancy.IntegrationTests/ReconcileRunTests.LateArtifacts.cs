@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Application;
+using Evidgate.Modules.Evidence.Application.Reports;
 using Evidgate.Modules.Orchestrator.Application.Runs;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -82,6 +83,36 @@ public sealed partial class ReconcileRunTests
         (await world.ScalarAsync<string>($"select state from public.artifact where id = '{late}'")).ShouldBe("ready");
         (await RevisionCountAsync(world)).ShouldBe(1);
         (await AttemptLinkedAsync(world, late)).ShouldBeFalse("no revision counts a file requested after the window");
+        await InTenantAsync(world, async services =>
+        {
+            var db = services.GetRequiredService<ITenantDb>();
+            (await UnreadReports.ReadAsync(db, world.Org, null, runId, countedOnly: false, Token))
+                .Select(unread => unread.ArtifactId).ShouldBe([report], "the report list still names the upload");
+            (await UnreadReports.ReadAsync(db, world.Org, null, runId, countedOnly: true, Token)).ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task LateTrigger_AFileRequestedBeforeAForcedCloseAfterTheWindow_StaysCounted()
+    {
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartWithQueueAsync(attemptsSkip: 1, database: database.Name);
+        await _fixture.ExecuteAsync(
+            world.Database,
+            "update public.run set late_window_minutes = 0, "
+            + $"collection_deadline_at = now() - interval '1 minute' where id = '{world.RunId}'");
+        var report = await SeedFileAsync(world, "raw_report", "uploaded");
+        await _fixture.ExecuteAsync(
+            world.Database,
+            "update public.artifact set state = 'rejected', failure_code = 'media_type_mismatch' "
+            + $"where id = '{report}'");
+        var runId = (await StartIncompleteRunAsync(world)).RunId;
+
+        await InTenantAsync(world, services => LateArtifactTrigger.EnqueueAsync(
+            services.GetRequiredService<IOutboxWriter>(), runId, report, withdrawn: false, Token));
+        await DispatchAndReconcileAsync(world, expectedReconciles: 1);
+
+        (await RevisionCountAsync(world)).ShouldBe(1, "the report the first revision named is still missing");
     }
 
     [Fact]

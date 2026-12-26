@@ -73,7 +73,7 @@ internal static class ReportReadStateSql
           and a.run_id = @run_id
           and a.kind = 'raw_report'
           and a.state in ('ready', 'rejected', 'pending_delete', 'deleted')
-          and not {RunAdmissionPolicy.RequestedAfterLateWindowSql}
+          and (not @counted_only or not {RunAdmissionPolicy.RequestedAfterLateWindowSql})
           and (p.id is not null
                or (a.state = 'rejected' and a.failure_code is distinct from 'upload_expired'
                    and (not m.html or a.failure_code = 'media_type_mismatch')))

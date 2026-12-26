@@ -18,15 +18,16 @@ public static class RunAdmissionPolicy
 
     /// <summary>
     /// True for a file (alias <c>a</c>) requested after the late window of its finished run (alias <c>ru</c>) had ended;
-    /// such a file enters no evidence revision. A file requested before the run finished is never late, even when the
-    /// finish came after the deadline plus the window. An unfinished run answers false.
+    /// such a file enters no evidence revision. The first revision dates the close, so a file requested before a late
+    /// close stays counted. <c>completed_at</c> is set on complete runs only, and not on old ones.
     /// </summary>
     public const string RequestedAfterLateWindowSql = """
-        coalesce(a.created_at > case ru.state
-            when 'incomplete' then greatest(
-                ru.collection_deadline_at + make_interval(mins => ru.late_window_minutes), ru.completed_at)
-            when 'complete' then ru.completed_at + make_interval(mins => ru.late_window_minutes)
-        end, false)
+        case when ru.state in ('complete', 'incomplete') then coalesce(a.created_at > greatest(
+            case ru.state when 'complete' then ru.completed_at else ru.collection_deadline_at end
+                + make_interval(mins => ru.late_window_minutes),
+            (select er.created_at from public.evidence_revision er
+              where er.org_id = ru.org_id and er.run_id = ru.id and er.revision_no = 1)), false)
+        else false end
         """;
 
     /// <summary>
