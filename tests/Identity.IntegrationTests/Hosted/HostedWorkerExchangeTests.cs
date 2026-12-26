@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -81,7 +80,7 @@ public sealed class HostedWorkerExchangeTests(DatabaseFixture fixture)
                 assertion = world.Assertion(worker.Key, worker.Id);
                 break;
             case "expired":
-                await ExpireAsync(world, worker.Id);
+                await world.ExpireAsync(worker.Id);
                 assertion = world.Assertion(worker.Key, worker.Id);
                 break;
             default:
@@ -106,34 +105,15 @@ public sealed class HostedWorkerExchangeTests(DatabaseFixture fixture)
     {
         await using var world = await HostedWorld.CreateAsync(fixture);
         using var worker = await world.CreateWorkerAsync();
-        var pool = await AgentTestHarness.SeedPoolAsync(fixture, world.Org, Token);
         var admin = await world.Host.SignInMemberAsync(world.TenantClient, world.Org, world.Project, "tenant_admin");
-        var body = new JsonObject
-        {
-            ["name"] = "agent",
-            ["pool_id"] = pool.ToString("D"),
-            ["expires_at"] = world.Host.Clock.GetUtcNow().AddDays(1).ToString("O", CultureInfo.InvariantCulture),
-        }.ToJsonString();
-        using var request = OperatorHttpTenantCredentials.Request(
-            HttpMethod.Post, $"/v1/orgs/{world.Org:D}/service-identities", admin, body, mutation: true);
-        using var createdResponse = await world.TenantClient.SendAsync(request, Token);
-        var text = await createdResponse.Content.ReadAsStringAsync(Token);
-        createdResponse.StatusCode.ShouldBe(HttpStatusCode.OK, text);
-        var identity = System.Text.Json.JsonSerializer.Deserialize<ServiceIdentityCreatedResponse>(
-            text, AgentTestHarness.Json)!;
-        using var agentKey = AgentTestHarness.ImportKey(identity.Bundle);
-        var agent = await AgentTestHarness.TokenAsync(
-            world.TenantClient,
-            AgentTestHarness.SignAssertion(agentKey, identity.Id, world.Host.Clock.GetUtcNow()),
-            Token);
-        using var claim = await AgentTestHarness.SendAsync(
-            world.TenantClient, HttpMethod.Post, "/v1/hosted-workers/jobs/claim", bearer: agent.Token,
-            cancellationToken: Token);
+        var (agentId, agentKey, agentToken) = await world.CreateAgentAsync(admin);
+        using var _ = agentKey;
+        using var claim = await world.ClaimAsync(agentToken);
         claim.StatusCode.ShouldBe(HttpStatusCode.Forbidden, "an agent token does not open the hosted claim");
 
         foreach (var audience in new[] { AgentTestHarness.AgentAudience, HostedWorld.Audience })
         {
-            using var agentAtHosted = await world.ExchangeAsync(world.Assertion(agentKey, identity.Id, audience));
+            using var agentAtHosted = await world.ExchangeAsync(world.Assertion(agentKey, agentId, audience));
             agentAtHosted.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, audience);
 
             using var workerAtAgent = await AgentTestHarness.ExchangeAsync(
@@ -160,16 +140,4 @@ public sealed class HostedWorkerExchangeTests(DatabaseFixture fixture)
         refusal.Status.ShouldBe(HttpStatusCode.ServiceUnavailable, refusal.Body);
         refusal.Code.ShouldBe("unavailable");
     }
-
-    // The row guard keeps a worker's lifetime fixed, so the superuser lifts it for the one update.
-    private static Task ExpireAsync(HostedWorld world, Guid workerId) =>
-        world.Host.ExecuteSuperuserSqlAsync(
-            """
-            set session_replication_role = replica;
-            update public.hosted_worker
-               set created_at = now() - interval '2 hours', expires_at = now() - interval '1 hour'
-             where id = @id;
-            set session_replication_role = origin;
-            """,
-            ("id", workerId));
 }

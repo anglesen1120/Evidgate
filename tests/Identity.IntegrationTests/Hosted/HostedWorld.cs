@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Testing;
 using Identity.IntegrationTests.Agents;
 using Identity.IntegrationTests.Operators.Http;
@@ -34,6 +36,8 @@ internal sealed class HostedWorld : IAsyncDisposable
     internal const string Audience = "urn:evidgate:hosted-workers:token";
 
     internal const string Workers = "/internal/operator/hosted-workers";
+
+    internal const string ClaimRoute = "/v1/hosted-workers/jobs/claim";
 
     private HostedWorld(
         DatabaseFixture fixture,
@@ -77,12 +81,16 @@ internal sealed class HostedWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    internal static async Task<HostedWorld> CreateAsync(DatabaseFixture fixture)
+    internal static async Task<HostedWorld> CreateAsync(DatabaseFixture fixture, bool hostedAdmission = false)
     {
         var (org, project) = await fixture.SeedProjectAsync(cancellationToken: Token);
         var now = DateTimeOffset.UtcNow;
         var host = new OperatorHttpTestHost(
             fixture,
+            extraConfiguration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["EVIDGATE:Hosted:AdmissionEnabled"] = hostedAdmission ? "true" : "false",
+            },
             tenantSurface: true,
             clockStart: now,
             assuranceCheckedOn: now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
@@ -163,6 +171,53 @@ internal sealed class HostedWorld : IAsyncDisposable
         response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
         using var body = JsonDocument.Parse(text);
         return body.RootElement.GetProperty("token").GetString()!;
+    }
+
+    /// <summary>The claim call, with the <c>Idempotency-Key</c> every claim carries.</summary>
+    internal async Task<HttpResponseMessage> ClaimAsync(string? bearer)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, ClaimRoute);
+        request.Headers.Add("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
+        if (bearer is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        }
+
+        return await TenantClient.SendAsync(request, Token);
+    }
+
+    // The row guard keeps a worker's lifetime fixed, so the superuser lifts it for the one update.
+    internal Task ExpireAsync(Guid workerId) =>
+        Host.ExecuteSuperuserSqlAsync(
+            """
+            set session_replication_role = replica;
+            update public.hosted_worker
+               set created_at = now() - interval '2 hours', expires_at = now() - interval '1 hour'
+             where id = @id;
+            set session_replication_role = origin;
+            """,
+            ("id", workerId));
+
+    /// <summary>A tenant agent created over the API by an administrator, with its key and one access token.</summary>
+    internal async Task<(Guid Id, ECDsa Key, string AccessToken)> CreateAgentAsync(TenantSession admin)
+    {
+        var pool = await AgentTestHarness.SeedPoolAsync(Fixture, Org, Token);
+        var body = new JsonObject
+        {
+            ["name"] = "agent",
+            ["pool_id"] = pool.ToString("D"),
+            ["expires_at"] = Host.Clock.GetUtcNow().AddDays(1).ToString("O", CultureInfo.InvariantCulture),
+        }.ToJsonString();
+        using var request = OperatorHttpTenantCredentials.Request(
+            HttpMethod.Post, $"/v1/orgs/{Org:D}/service-identities", admin, body, mutation: true);
+        using var response = await TenantClient.SendAsync(request, Token);
+        var text = await response.Content.ReadAsStringAsync(Token);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+        var identity = JsonSerializer.Deserialize<ServiceIdentityCreatedResponse>(text, AgentTestHarness.Json)!;
+        var key = AgentTestHarness.ImportKey(identity.Bundle);
+        var agent = await AgentTestHarness.TokenAsync(
+            TenantClient, AgentTestHarness.SignAssertion(key, identity.Id, Host.Clock.GetUtcNow()), Token);
+        return (identity.Id, key, agent.Token);
     }
 
     internal async Task<T> ScalarAsync<T>(string sql, params (string Name, object Value)[] values)

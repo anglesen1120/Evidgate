@@ -19,7 +19,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
     private static readonly CiKeyMaterial Keys = CiKeyMaterial.Create();
 
     /// <summary>The routes a caller with no credential may reach by design; an agent token changes nothing there.</summary>
-    private static readonly Dictionary<(string Method, string Template), string> AnonymousByDesign = new()
+    internal static readonly Dictionary<(string Method, string Template), string> AnonymousByDesign = new()
     {
         [("DELETE", "/v1/auth/link/pending")] = "pre-tenant link completion (no tenant, no caller)",
         [("DELETE", "/v1/auth/sessions/{s}")] = "pre-tenant session ending (no tenant, no caller)",
@@ -194,7 +194,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         return matches[0];
     }
 
-    private static string PathOf(string template, Guid org, Guid project) =>
+    internal static string PathOf(string template, Guid org, Guid project) =>
         Regex.Replace(template, @"\{[^}]+\}", match => match.Value switch
         {
             "{o}" => org.ToString("D"),

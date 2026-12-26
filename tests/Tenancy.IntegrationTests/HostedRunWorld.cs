@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -83,13 +84,15 @@ internal sealed class HostedRunWorld
         TenancyHostPool hosts,
         IReadOnlyDictionary<string, string?>? configuration = null,
         string? database = null,
-        int cases = 1)
+        int cases = 1,
+        Action<IServiceCollection>? services = null)
     {
         var world = await RunCreationTests.StartAsync(
             fixture,
             cases: cases,
             configuration: configuration ?? Admitted(),
-            database: database);
+            database: database,
+            services: services);
         var tests = new RunCreationTests(fixture, hosts);
         var origin = await AddOriginAsync(world, Origin);
         origin.Status.ShouldBe(HttpStatusCode.Created, origin.ErrorMessage);
