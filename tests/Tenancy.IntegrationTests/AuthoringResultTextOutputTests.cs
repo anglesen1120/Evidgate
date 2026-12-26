@@ -85,8 +85,37 @@ public sealed class AuthoringResultTextOutputTests
     [Theory]
     [InlineData("\u0663 tests failed.")] // Arabic-Indic three
     [InlineData("\uFF13 tests failed.")] // fullwidth three
+    [InlineData("\u00B3 tests failed.")] // superscript three
+    [InlineData("\u2468 tests failed.")] // circled nine
+    [InlineData("\u216B tests failed.")] // Roman numeral twelve
     public void Parse_DigitOfAnotherScript_IsRefused(string text) =>
         Parse(Summary, Document(Statement(text, 1))).ShouldBeNull();
+
+    [Fact]
+    public void Parse_NumberThatIsOnlyAListPosition_IsRefused()
+    {
+        AuthoringLlmInput[] facts = [new("fact:1", "type: release\nreasons[0]: a\nreasons[4]: b\nfailed: 12\n")];
+
+        ResultTextOutput.Parse(Schemas.Value, Summary, Document(Statement("4 tests failed.", 1)), facts).ShouldBeNull();
+        ResultTextOutput.Parse(Schemas.Value, Summary, Document(Statement("0 tests failed.", 1)), facts).ShouldBeNull();
+        ResultTextOutput.Parse(Schemas.Value, Summary, Document(Statement("12 tests failed.", 1)), facts)
+            .ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData("See https://evil.test/reset to fix it.")]
+    [InlineData("See www.evil.test to fix it.")]
+    [InlineData("See //evil.test/reset to fix it.")]
+    [InlineData("Failed\u202E.")]
+    [InlineData("Failed\u0000.")]
+    [InlineData("Failed\u001b[31m.")]
+    public void Parse_TextThatHoldsAUrlOrAHiddenCharacter_IsRefused(string text)
+    {
+        Parse(Summary, Document(Statement(text, 1))).ShouldBeNull();
+        Parse(Triage, Document(Observation("A test failed.", text, 1))).ShouldBeNull();
+        Parse(Triage, Document(Observation("A test failed.", "Check the //button locator.\nThen rerun.", 1)))
+            .ShouldNotBeNull();
+    }
 
     [Theory]
     [InlineData("""{"statements":[{"text":"Failed.","citations":[1],"confidence":"high"}]}""")]
