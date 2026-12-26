@@ -166,7 +166,8 @@ public sealed class AiCreditReadTests
     private Task<string> CurrentPeriodStartAsync(World world) =>
         _fixture.ScalarAsync<string>(world.Database, "select to_char(now() at time zone 'utc', 'YYYY-MM-01')");
 
-    private static readonly string[] GenerationActions = ["checklist", "test_case", "rebuild", "translate"];
+    private static readonly string[] GenerationActions =
+        ["checklist", "test_case", "rebuild", "translate", "release_summary", "failure_triage"];
 
     private static void ShouldBeNull(JsonElement body, string name) =>
         body.GetProperty(name).ValueKind.ShouldBe(JsonValueKind.Null, $"{name} must be an explicit null");

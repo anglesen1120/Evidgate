@@ -22,6 +22,7 @@ import { RoleProfilesDataService } from '../../../core/data/role-profiles-data.s
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import headDocument from '../../../../../../../fixtures/web-api/role-profile-head/input.json';
 import versionOneDocument from '../../../../../../../fixtures/web-api/role-profile-version-1/input.json';
 import listDocument from '../../../../../../../fixtures/web-api/role-profiles-list/input.json';
@@ -31,6 +32,10 @@ export const HEAD = headDocument.body as RoleProfile;
 export const VERSION_ONE = versionOneDocument.body as RoleProfile;
 export const SUMMARIES = listDocument.body.items as RoleProfileSummary[];
 export const SEEDS = templatesDocument.body.items as RolePromptTemplate[];
+/** The templates a build offers before runs and releases open. */
+export const OFFERED_SEEDS = SEEDS.filter(
+  (seed) => seed.output_kind === 'checklist' || seed.output_kind === 'test_case',
+);
 
 export function refusal(
   kind: ApiError['kind'],
@@ -65,7 +70,10 @@ export interface RoleProfilesSetup {
   ) => Promise<{ fixture: ComponentFixture<C>; harness: H }>;
 }
 
-export function setupRoleProfiles(options: { profileId?: string } = {}): RoleProfilesSetup {
+export function setupRoleProfiles(
+  options: { profileId?: string; openEntries?: readonly string[] } = {},
+): RoleProfilesSetup {
+  const openEntries = options.openEntries ?? [];
   const writable = signal(true);
   const narrow = signal(false);
   const project = signal<{ id: string } | null>({ id: 'p1' });
@@ -98,6 +106,7 @@ export function setupRoleProfiles(options: { profileId?: string } = {}): RolePro
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
+      { provide: ENTRY_ACTIVE, useValue: (id: string) => openEntries.includes(id) },
       { provide: ActivatedRoute, useValue: { paramMap } },
       { provide: RoleProfilesDataService, useValue: data },
       {

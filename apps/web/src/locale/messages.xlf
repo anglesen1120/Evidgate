@@ -4462,28 +4462,28 @@
         <source>Platform default prompt (no role profile)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.profile-source-custom" datatype="html">
         <source>Custom profile</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.profile-source-seed" datatype="html">
         <source>Platform seed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.profile-source-none" datatype="html">
         <source>No role profile (translation)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-profile.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.progress-title" datatype="html">
@@ -13807,7 +13807,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.unchanged" datatype="html">
@@ -13878,67 +13878,74 @@
           <context context-type="linenumber">102,105</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-closed" datatype="html">
+        <source>(not available yet)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
+          <context context-type="linenumber">148,155</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.role-profiles.instructions-hint" datatype="html">
         <source> How this role writes and what it puts first. Do not paste passwords, keys or tokens. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
-          <context context-type="linenumber">157,163</context>
+          <context context-type="linenumber">167,173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.draft-kept" datatype="html">
         <source> Your draft is unchanged. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
-          <context context-type="linenumber">229,234</context>
+          <context context-type="linenumber">239,244</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.create" datatype="html">
         <source>Create profile</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
-          <context context-type="linenumber">259,262</context>
+          <context context-type="linenumber">269,272</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.save" datatype="html">
         <source>Save new version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
-          <context context-type="linenumber">261,265</context>
+          <context context-type="linenumber">271,275</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.stays-retired" datatype="html">
         <source> This profile stays retired after saving. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
-          <context context-type="linenumber">266,273</context>
+          <context context-type="linenumber">276,283</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.counter" datatype="html">
         <source> <x id="INTERPOLATION" equiv-text="{{ count(value(member)) }}"/> / <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> characters </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.html</context>
-          <context context-type="linenumber">280,282</context>
+          <context context-type="linenumber">290,292</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.over-announcement" datatype="html">
         <source>Character limit exceeded. Shorten the field before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">222</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.at-announcement" datatype="html">
         <source>Character limit reached.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.ts</context>
-          <context context-type="linenumber">214</context>
+          <context context-type="linenumber">224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.within-announcement" datatype="html">
         <source>Within the character limit.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profile-form.component.ts</context>
-          <context context-type="linenumber">215</context>
+          <context context-type="linenumber">225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.history-order" datatype="html">
@@ -14045,7 +14052,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.saved-at" datatype="html">
@@ -14147,56 +14154,70 @@
         <source>Name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.field-description" datatype="html">
         <source>Description</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.field-language" datatype="html">
         <source>Language</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.field-kinds" datatype="html">
         <source>Allowed output types</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.field-instructions" datatype="html">
         <source>Style and priority instructions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.field-reason" datatype="html">
         <source>Save reason</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.kind-checklist" datatype="html">
         <source>Checklist</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.kind-test-case" datatype="html">
         <source>Test case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-release-summary" datatype="html">
+        <source>Release summary</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-failure-triage" datatype="html">
+        <source>Failure triage</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.model.ts</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.back-to-settings" datatype="html">
@@ -14270,70 +14291,70 @@
         <source>Role profiles</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.description" datatype="html">
         <source>Choose who generated items are written as: this project&apos;s custom profiles, or a copy of a platform template.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.table-caption" datatype="html">
         <source>Custom role profiles</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.empty-title" datatype="html">
         <source>No custom profiles yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.empty-help" datatype="html">
         <source>Clone a platform template below, or create a profile from scratch.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.empty-page" datatype="html">
         <source>No profiles on this page</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.column-name" datatype="html">
         <source>Name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.column-language" datatype="html">
         <source>Language</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">132</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.column-kinds" datatype="html">
         <source>Output types</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">139</context>
+          <context context-type="linenumber">147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.role-profiles.column-updated" datatype="html">
         <source>Updated (UTC)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/role-profiles/role-profiles.page.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.diff-before" datatype="html">
@@ -44462,6 +44483,20 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
           <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-release-summary" datatype="html">
+        <source>Release summary</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-failure-triage" datatype="html">
+        <source>Failure triage</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.audit.action.auth-login" datatype="html">

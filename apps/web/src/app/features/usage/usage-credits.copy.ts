@@ -46,5 +46,7 @@ export function creditActionLabels(): Record<AiCreditActionUsageView['action'], 
     test_case: $localize`:@@usage.credits.action-test-case:Test case`,
     rebuild: $localize`:@@usage.credits.action-rebuild:Rebuild`,
     translate: $localize`:@@usage.credits.action-translate:Translate`,
+    release_summary: $localize`:@@usage.credits.action-release-summary:Release summary`,
+    failure_triage: $localize`:@@usage.credits.action-failure-triage:Failure triage`,
   };
 }

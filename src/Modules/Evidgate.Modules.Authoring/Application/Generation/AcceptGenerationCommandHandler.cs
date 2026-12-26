@@ -72,14 +72,9 @@ internal sealed class AcceptGenerationCommandHandler(
             return Result.Failure<AcceptGenerationResponse>(lockError!);
         }
 
-        if (row.Version != command.ExpectedVersion)
+        if (RowRefusal(row, command.ExpectedVersion) is { } refusal)
         {
-            return Result.Failure<AcceptGenerationResponse>(AuthoringRequestScope.Stale("generation", row.Version));
-        }
-
-        if (!string.Equals(row.State, "succeeded", StringComparison.Ordinal))
-        {
-            return Result.Failure<AcceptGenerationResponse>(AcceptGenerationErrors.NotSucceeded(row.State));
+            return Result.Failure<AcceptGenerationResponse>(refusal);
         }
 
         var output = AcceptGenerationRefs.ParseOutputRefs(row.OutputRefs);
@@ -94,6 +89,24 @@ internal sealed class AcceptGenerationCommandHandler(
             ? Unchanged(request.Refs, accepted)
             : await PublishAsync(orgId, command, request, row.Version, pending, accepted, row.InputRefs, cancellationToken)
                 .ConfigureAwait(false);
+    }
+
+    // What the locked row alone decides: a text has no drafts at all, then the caller's version, then the state.
+    private static Error? RowRefusal(AuthoringGenerationAcceptSql.AcceptRow row, int expectedVersion)
+    {
+        if (GenerationActionSpec.IsResultTextKind(row.Action))
+        {
+            return AcceptGenerationErrors.ResultText();
+        }
+
+        if (row.Version != expectedVersion)
+        {
+            return AuthoringRequestScope.Stale("generation", row.Version);
+        }
+
+        return string.Equals(row.State, "succeeded", StringComparison.Ordinal)
+            ? null
+            : AcceptGenerationErrors.NotSucceeded(row.State);
     }
 
     private async ValueTask<Result<AcceptGenerationResponse>> PublishAsync(

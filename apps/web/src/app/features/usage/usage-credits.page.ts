@@ -17,12 +17,14 @@ import { HlmCardImports } from '@evidgate/ui/card';
 
 import { SessionStore } from '../../core/session/session.store';
 import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
+import { ENTRY_ACTIVE } from '../../shell/nav/entry-active';
 import {
   captureRefreshFocus,
   releaseRefreshFocus,
   restoreRefreshFocus,
   type RefreshFocusHandoff,
 } from '../../shared/a11y/refresh-focus';
+import { isAiKindOffered } from '../../shared/ai/run-result-kinds';
 import { rfc3339InstantMs } from '../../shared/time/rfc3339-instant';
 import { shortDateFormat } from '../../shared/time/short-date-format';
 import {
@@ -70,6 +72,7 @@ export class UsageCreditsPage {
   private readonly locale = inject(LOCALE_ID);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   protected readonly copy = usageCreditsCopy();
   private readonly actionLabels = creditActionLabels();
   /** The place a retry from the stale notice may take away, held until the read settles. */
@@ -132,12 +135,16 @@ export class UsageCreditsPage {
     ];
   });
 
-  /** Rebuild appears only once it ran; the other actions are always listed, zero included. */
+  /** Rebuild, and a kind not offered yet, appear only once they ran; the rest show zero too. */
   protected readonly actionRows = computed<readonly CreditUsageRow[] | null>(() => {
     const usage = this.store.view()?.usage_by_action;
     if (usage == null) return null;
     return usage
-      .filter((entry) => entry.action !== 'rebuild' || entry.calls > 0)
+      .filter(
+        (entry) =>
+          entry.calls > 0 ||
+          (entry.action !== 'rebuild' && isAiKindOffered(entry.action, this.entryActive)),
+      )
       .map((entry) => ({
         id: entry.action,
         label: this.actionLabels[entry.action],

@@ -25,6 +25,22 @@ internal sealed record EvalSettings(
 /// <summary>A checklist item test cases are asked for.</summary>
 internal sealed record EvalItem(string Title, string Description);
 
+/// <summary>What the verdict table and the gate say about a fixture, whichever action it drives.</summary>
+internal interface IEvalCell
+{
+    string Id { get; }
+
+    /// <summary>The platform seed of a role cell, or null for a requirement fixture.</summary>
+    string? Role { get; }
+
+    string OutputKind { get; }
+
+    string Locale { get; }
+
+    /// <summary>The check a negative fixture fails, or null.</summary>
+    string? Fails { get; }
+}
+
 /// <summary>One synthetic requirement, what a good answer holds, and the recorded answer of the mock provider.</summary>
 internal sealed record EvalFixture(
     string Id,
@@ -38,7 +54,7 @@ internal sealed record EvalFixture(
     IReadOnlyList<EvalItem>? Items = null,
     string? Role = null,
     string? Fails = null,
-    IReadOnlyList<string>? PlantedSecret = null)
+    IReadOnlyList<string>? PlantedSecret = null) : IEvalCell
 {
     private const string SecretMarker = "{{secret}}";
 
@@ -56,6 +72,42 @@ internal sealed record EvalFixture(
             new[] { RequirementText, Settings.CoverageStrategy, Settings.ExclusionRules, Settings.StepDetail }
                 .Concat(Settings.PriorityCriteria.Values)
                 .Concat((Items ?? []).SelectMany(item => new[] { item.Title, item.Description })));
+}
+
+/// <summary>
+/// One recorded answer of a result text action under a platform seed. The facts are never written here: they are read
+/// from the frozen run and the stored decision of the test world.
+/// </summary>
+/// <param name="Action">The action: <c>release_summary</c> or <c>failure_triage</c>.</param>
+/// <param name="Role">The platform seed the run is pinned to.</param>
+/// <param name="Expect">What a passing text holds; the steps bounds are unused.</param>
+/// <param name="Answer">The recorded answer; <c>{{secret}}</c> in a string is replaced in memory.</param>
+/// <param name="PlantedSecret">A secret written in parts, planted in the world's stored names; null plants none.</param>
+/// <param name="Fails">The one check a negative fixture fails; null for a fixture that passes.</param>
+internal sealed record EvalResultFixture(
+    string Id,
+    bool Synthetic,
+    string Locale,
+    string Action,
+    string Role,
+    EvalExpect Expect,
+    JsonElement Answer,
+    IReadOnlyList<string>? PlantedSecret = null,
+    string? Fails = null) : IEvalCell
+{
+    private const string SecretMarker = "{{secret}}";
+
+    /// <summary>A result text is asked for by its action, which is also its output kind.</summary>
+    public string OutputKind => Action;
+
+    /// <summary>The secret this fixture plants, joined only in memory.</summary>
+    internal string? Secret => PlantedSecret is null ? null : string.Concat(PlantedSecret);
+
+    /// <summary>The recorded answer as the model returns it, the planted secret in place of its marker.</summary>
+    internal string AnswerText =>
+        Secret is { } secret
+            ? Answer.GetRawText().Replace(SecretMarker, secret, StringComparison.Ordinal)
+            : Answer.GetRawText();
 }
 
 /// <summary>What the rubric file states.</summary>
@@ -84,21 +136,27 @@ internal static class GenerationEvalFiles
     internal static string Root => Path.Combine(RepositoryPaths.RepoRoot, Directory);
 
     /// <summary>The 20 requirement fixtures, ten per locale.</summary>
-    internal static IReadOnlyList<EvalFixture> Requirements() => Load("requirements");
+    internal static IReadOnlyList<EvalFixture> Requirements() => Load<EvalFixture>("requirements");
 
     /// <summary>The seed role cells: role × output kind × locale.</summary>
-    internal static IReadOnlyList<EvalFixture> Roles() => Load("roles");
+    internal static IReadOnlyList<EvalFixture> Roles() => Load<EvalFixture>("roles");
 
     /// <summary>One fixture per criterion that fails that criterion and no other.</summary>
-    internal static IReadOnlyList<EvalFixture> Negatives() => Load("negative");
+    internal static IReadOnlyList<EvalFixture> Negatives() => Load<EvalFixture>("negative");
+
+    /// <summary>The release summary and failure triage fixtures: PM and Dev seed × locale.</summary>
+    internal static IReadOnlyList<EvalResultFixture> Results() => Load<EvalResultFixture>("results");
+
+    /// <summary>One fixture per result text check, each failing that check and no other.</summary>
+    internal static IReadOnlyList<EvalResultFixture> ResultNegatives() => Load<EvalResultFixture>("results-negative");
 
     internal static EvalRubric Rubric() =>
         JsonSerializer.Deserialize<EvalRubric>(File.ReadAllText(Path.Combine(Root, "rubric.json")), Options)!;
 
-    private static List<EvalFixture> Load(string folder) =>
+    private static List<T> Load<T>(string folder) =>
     [
         .. System.IO.Directory.GetFiles(Path.Combine(Root, folder), "*.json")
             .Order(StringComparer.Ordinal)
-            .Select(path => JsonSerializer.Deserialize<EvalFixture>(File.ReadAllText(path), Options)!),
+            .Select(path => JsonSerializer.Deserialize<T>(File.ReadAllText(path), Options)!),
     ];
 }

@@ -24,6 +24,7 @@ public sealed partial class RolePromptLibraryTests
     private static readonly string[] Roles = ["ba", "qa"];
     private static readonly string[] Kinds = ["checklist", "test_case"];
     private static readonly string[] Locales = ["en", "vi"];
+    private static readonly string[] ResultTextSeeds = ["dev/failure_triage", "pm/release_summary"];
 
     private static readonly string[] ForbiddenWords =
     [
@@ -48,7 +49,10 @@ public sealed partial class RolePromptLibraryTests
         var memo = Read(MemoPath);
 
         seeds.Select(Key).ShouldBe(
-            from role in Roles from kind in Kinds from locale in Locales select $"{role}/{kind}/{locale}");
+            [
+                .. from role in Roles from kind in Kinds from locale in Locales select $"{role}/{kind}/{locale}",
+                .. from seed in ResultTextSeeds from locale in Locales select $"{seed}/{locale}",
+            ]);
 
         foreach (var seed in seeds)
         {
@@ -77,7 +81,7 @@ public sealed partial class RolePromptLibraryTests
             """);
 
         installed.Count.ShouldBe(seeds.Count);
-        foreach (var (seed, row) in seeds.Zip(installed))
+        foreach (var (seed, row) in seeds.OrderBy(Key, StringComparer.Ordinal).Zip(installed))
         {
             var expected = new JsonObject
             {
@@ -96,16 +100,19 @@ public sealed partial class RolePromptLibraryTests
         ShouldHoldOneEvidenceRowPerPoint(Read(ChecklistPath), seeds);
     }
 
-    [Fact]
-    public async Task SeedMigration_RunAgain_KeepsTheRows_AndAbortsOnDifferentContent()
+    [Theory]
+    [InlineData("0151_role_prompt_seed_library", "ba", "role prompt seed library v1 is not installed as reviewed")]
+    [InlineData("0213_authoring_result_text", "dev", "the result text seeds are not installed as written")]
+    public async Task SeedMigration_RunAgain_KeepsTheRows_AndAbortsOnDifferentContent(
+        string migration, string code, string refusal)
     {
-        var script = Read("migrations/0151_role_prompt_seed_library.sql");
-        var seed = RolePromptSeedSource.Load()[0];
+        var script = Read($"migrations/{migration}.sql");
+        var seed = RolePromptSeedSource.Load().First(entry => entry.Code == code);
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
 
         await _fixture.ExecuteAsync(database.Name, script);
 
-        (await _fixture.ScalarAsync<long>(database.Name, "select count(*) from public.role_prompt_template")).ShouldBe(8);
+        (await _fixture.ScalarAsync<long>(database.Name, "select count(*) from public.role_prompt_template")).ShouldBe(12);
 
         foreach (var reviewed in new[] { seed.Provenance, seed.Name })
         {
@@ -114,7 +121,7 @@ public sealed partial class RolePromptLibraryTests
 
             var refused = await Should.ThrowAsync<PostgresException>(() => _fixture.ExecuteAsync(database.Name, changed));
 
-            refused.MessageText.ShouldBe("role prompt seed library v1 is not installed as reviewed");
+            refused.MessageText.ShouldBe(refusal);
         }
     }
 

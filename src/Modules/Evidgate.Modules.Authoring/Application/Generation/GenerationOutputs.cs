@@ -1,15 +1,19 @@
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.Modules.Authoring.Domain;
+using Evidgate.Modules.Healing.Contracts;
 
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
-/// <summary>A validated answer: checklist items or test cases, never both.</summary>
+/// <summary>A validated answer: checklist items, test cases or cited statements, never more than one kind.</summary>
 /// <param name="Items">The checklist drafts of a checklist run, else empty.</param>
 /// <param name="Cases">The case drafts of a test-case run, else empty.</param>
 internal sealed record GenerationOutput(
     IReadOnlyList<ChecklistDraftItem> Items,
     IReadOnlyList<TestCaseDraftItem> Cases)
 {
+    /// <summary>The statements of a release summary or failure triage run, else empty; they are never drafts.</summary>
+    internal IReadOnlyList<ResultTextStatement> Statements { get; init; } = [];
+
     /// <summary>How many drafts the answer makes.</summary>
     internal int Count => Items.Count + Cases.Count;
 
@@ -22,14 +26,23 @@ internal sealed record GenerationOutput(
     /// <param name="requested">The checklist items the answer's test cases sit under.</param>
     /// <param name="targets">The rows a rebuild or translate started from, in record order.</param>
     /// <param name="criteria">The project's priority criteria.</param>
+    /// <param name="records">The records sent first; for a result text run they are its numbered facts.</param>
     internal static GenerationOutput? Parse(
         GenerationActionSpec spec,
         ContractSchemaSet schemas,
         string? content,
         IReadOnlyList<Guid> requested,
         IReadOnlyList<GenerationTarget> targets,
-        AiSettingsPriorityCriteria criteria)
+        AiSettingsPriorityCriteria criteria,
+        IReadOnlyList<AuthoringLlmInput> records)
     {
+        if (spec.IsResultText)
+        {
+            return ResultTextOutput.Parse(schemas, spec.OutputSchemaVersion, content, records) is { } statements
+                ? new GenerationOutput([], []) { Statements = statements }
+                : null;
+        }
+
         var parsed = ParseByKind(spec, schemas, content, requested, criteria);
         if (parsed is null || (spec.MaxCases is { } max && parsed.Cases.Count > max))
         {
