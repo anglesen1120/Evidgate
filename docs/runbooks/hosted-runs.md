@@ -135,7 +135,7 @@ If a worker is suspect, revoke it (`GET /internal/operator/hosted-workers` lists
 ```bash
 curl -sS -X POST "$OPERATOR_URL/internal/operator/hosted-workers/$WORKER/revoke" \
   -H "Cookie: $OPERATOR_COOKIE" -H "X-XSRF-TOKEN: $OPERATOR_XSRF" -H "Origin: $OPERATOR_ORIGIN" \
-  -w '%{http_code}\n'
+  -H 'Content-Length: 0' -w '%{http_code}\n'
 ```
 
 ### What evidence may be looked at

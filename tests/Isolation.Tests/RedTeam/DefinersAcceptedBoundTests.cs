@@ -18,18 +18,30 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
     private const int MostRows = 5;
 
     [Fact, Attack(AttackClass.DefinerFunctions)]
-    public async Task NextHostedJobs_ForAWorkerThatDoesNotExist_NamesFiveIdPairsAndNoMore()
+    public async Task NextHostedJobs_NamesFiveIdPairsToALiveWorker_AndNothingToAnUnknownOne()
     {
         var platform = Red.Definers.Platform;
-        var reason = DefinerCatalogue.AcceptedUnbound["evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text)"];
-        (await ResultOfAsync("next_hosted_jobs(uuid,text)")).ShouldBe(["TABLE(org_id uuid, job_id uuid)"]);
+        var reason = DefinerCatalogue.AcceptedUnbound[
+            "evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text, p_cap integer)"];
+        (await ResultOfAsync("next_hosted_jobs(uuid,text,integer)")).ShouldBe(["TABLE(org_id uuid, job_id uuid)"]);
 
-        var own = new DefinerCall(
-            "evidgate_resolve.next_hosted_jobs(@worker, @claim)", ("worker", platform.WorkerId), ("claim", platform.ClaimKey));
-        (await own.RunAsync(Red, null)).ShouldContain(row => row.Contains(Red.Definers.Attacker.HostedJobId.ToString()));
+        // Six jobs are queued and hosted execution is opened for the calls, so an empty answer cannot pass for a
+        // bounded one; all of it is rolled back.
+        var (live, unknown) = await AskWithSixQueuedAsync(platform);
 
-        // Six jobs are queued for the call, so an empty answer cannot pass for a bounded one.
-        (await CountForAnUnknownWorkerAsync()).ShouldBe(MostRows, reason);
+        live.ShouldContain(Red.Definers.Attacker.HostedJobId, "the worker's own lease is answered again");
+        live.Length.ShouldBe(MostRows, reason);
+        unknown.ShouldBeEmpty("a worker that does not exist is told nothing");
+    }
+
+    [Fact, Attack(AttackClass.DefinerFunctions)]
+    public async Task HostedExecutionOpen_AnswersOneBooleanAndNoRowOfAnyOrganization()
+    {
+        (await ResultOfAsync("hosted_execution_open()")).ShouldBe(["boolean"]);
+
+        // No test leaves a switch row, and no row means stopped.
+        var call = new DefinerCall("evidgate_resolve.hosted_execution_open()");
+        (await call.RunAsync(Red, Red.Attacker.Id, commit: false)).ShouldBe(["(f)"]);
     }
 
     [Theory, Attack(AttackClass.DefinerFunctions)]
@@ -88,7 +100,7 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
             .RunAsync(Red, null);
 
     // More queued jobs than the bound, all rolled back, so a lost limit shows and no other test sees them.
-    private async Task<long> CountForAnUnknownWorkerAsync()
+    private async Task<(Guid[] Live, Guid[] Unknown)> AskWithSixQueuedAsync(DefinerPlatformRows platform)
     {
         var token = TestContext.Current.CancellationToken;
         await using var db = await Red.OpenSuperuserAsync();
@@ -109,11 +121,30 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
         seed.Parameters.AddWithValue("job", Red.Definers.Attacker.HostedJobId);
         (await seed.ExecuteNonQueryAsync(token)).ShouldBe(6);
 
-        await using var count = new NpgsqlCommand(
-            "set local role evidgate_app; "
-                + "select count(*) from evidgate_resolve.next_hosted_jobs(pg_catalog.gen_random_uuid(), 'redteam')",
+        await using var open = new NpgsqlCommand(
+            """
+            insert into public.hosted_execution_switch (scope, is_open, reason, set_by)
+            select 'platform', true, 'redteam', id from public.platform_operator limit 1;
+            set local role evidgate_app;
+            """,
             db,
             transaction);
-        return (long)(await count.ExecuteScalarAsync(token))!;
+        await open.ExecuteNonQueryAsync(token);
+
+        return (
+            await CandidatesAsync(platform.WorkerId, platform.ClaimKey),
+            await CandidatesAsync(Guid.CreateVersion7(), "redteam"));
+
+        async Task<Guid[]> CandidatesAsync(Guid worker, string claimKey)
+        {
+            // The limit on live jobs per organization is set above what the seed holds: the row bound decides.
+            await using var ask = new NpgsqlCommand(
+                "select array(select job_id from evidgate_resolve.next_hosted_jobs(@worker, @claim, 10))",
+                db,
+                transaction);
+            ask.Parameters.AddWithValue("worker", worker);
+            ask.Parameters.AddWithValue("claim", claimKey);
+            return (Guid[])(await ask.ExecuteScalarAsync(token))!;
+        }
     }
 }

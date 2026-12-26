@@ -1,4 +1,4 @@
--- 0211_orchestration_hosted_slots.sql
+-- 0212_orchestration_hosted_slots.sql
 -- Why: one customer must not hold every hosted runner, customers must take fair turns, and Evidgate needs one stop
 --   that ends everything hosted without a restart.
 -- What: public.hosted_execution_switch (one platform row, no org_id), evidgate_resolve.hosted_execution_open (the
