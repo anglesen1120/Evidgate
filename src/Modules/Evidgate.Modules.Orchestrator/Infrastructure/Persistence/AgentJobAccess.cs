@@ -12,7 +12,7 @@ namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 internal sealed class AgentJobAccess(ITenantDb db, ITenantScopeAccessor scopes) : IAgentJobAccess
 {
     /// <summary>
-    /// One row per lease this identity has held on the matching jobs. A lease is live only while it is active,
+    /// One row per lease the holder has held on the matching jobs. A lease is live only while it is active,
     /// unexpired and of the job's own epoch.
     /// </summary>
     private const string Held = """
@@ -22,13 +22,23 @@ internal sealed class AgentJobAccess(ITenantDb db, ITenantScopeAccessor scopes) 
           from public.job j
           join public.run r on r.org_id = j.org_id and r.id = j.run_id
           join public.job_lease l on l.org_id = j.org_id and l.job_id = j.id
-         where j.org_id = @org_id and j.run_id = @run_id and l.service_identity_id = @identity_id
+         where j.org_id = @org_id and j.run_id = @run_id
 
         """;
 
-    private const string HeldById = Held + "and j.id = @job_id";
+    private const string HeldByAgent = Held + "and l.service_identity_id = @identity_id\n";
 
-    private const string HeldByShard = Held + "and j.shard_id = @shard_id";
+    // A hosted token is one job's and one epoch's: no other job or lease of the same worker answers it.
+    private const string HeldByWorker =
+        Held + "and l.hosted_worker_id = @worker_id and j.id = @bound_job and l.epoch = @bound_epoch\n";
+
+    private const string AgentById = HeldByAgent + "and j.id = @job_id";
+
+    private const string AgentByShard = HeldByAgent + "and j.shard_id = @shard_id";
+
+    private const string WorkerById = HeldByWorker + "and j.id = @job_id";
+
+    private const string WorkerByShard = HeldByWorker + "and j.shard_id = @shard_id";
 
     private const string ShareJob = """
         select j.id from public.job j
@@ -44,27 +54,71 @@ internal sealed class AgentJobAccess(ITenantDb db, ITenantScopeAccessor scopes) 
         """;
 
     public ValueTask<AgentJob?> FindByIdAsync(
-        Guid identityId,
+        JobHolder holder,
         Guid runId,
         Guid jobId,
-        CancellationToken cancellationToken) =>
-        ReadAsync(
-            HeldById,
-            new { org_id = scopes.Require().OrgId, run_id = runId, identity_id = identityId, job_id = jobId },
-            cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(holder);
+        var org = scopes.Require().OrgId;
+        if (holder.Hosted is not { } bound)
+        {
+            return ReadAsync(
+                AgentById,
+                new { org_id = org, run_id = runId, identity_id = holder.CredentialId, job_id = jobId },
+                cancellationToken);
+        }
+
+        return bound.RunId != runId || bound.JobId != jobId
+            ? ValueTask.FromResult<AgentJob?>(null)
+            : ReadAsync(
+                WorkerById,
+                new
+                {
+                    org_id = org,
+                    run_id = runId,
+                    worker_id = holder.CredentialId,
+                    bound_job = bound.JobId,
+                    bound_epoch = bound.Epoch,
+                    job_id = jobId,
+                },
+                cancellationToken);
+    }
 
     public ValueTask<AgentJob?> FindByShardAsync(
-        Guid identityId,
+        JobHolder holder,
         Guid runId,
         string shardId,
-        CancellationToken cancellationToken) =>
-        ReadAsync(
-            HeldByShard,
-            new { org_id = scopes.Require().OrgId, run_id = runId, identity_id = identityId, shard_id = shardId },
-            cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(holder);
+        var org = scopes.Require().OrgId;
+        if (holder.Hosted is not { } bound)
+        {
+            return ReadAsync(
+                AgentByShard,
+                new { org_id = org, run_id = runId, identity_id = holder.CredentialId, shard_id = shardId },
+                cancellationToken);
+        }
+
+        return bound.RunId != runId
+            ? ValueTask.FromResult<AgentJob?>(null)
+            : ReadAsync(
+                WorkerByShard,
+                new
+                {
+                    org_id = org,
+                    run_id = runId,
+                    worker_id = holder.CredentialId,
+                    bound_job = bound.JobId,
+                    bound_epoch = bound.Epoch,
+                    shard_id = shardId,
+                },
+                cancellationToken);
+    }
 
     public async ValueTask<AgentJob?> LockAsync(
-        Guid identityId,
+        JobHolder holder,
         Guid runId,
         Guid jobId,
         CancellationToken cancellationToken)
@@ -78,7 +132,7 @@ internal sealed class AgentJobAccess(ITenantDb db, ITenantScopeAccessor scopes) 
 
         return locked is null
             ? null
-            : await FindByIdAsync(identityId, runId, jobId, cancellationToken).ConfigureAwait(false);
+            : await FindByIdAsync(holder, runId, jobId, cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<bool> AllInShardAsync(

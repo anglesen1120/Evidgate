@@ -535,3 +535,16 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 | `evidgate_resolve.resolve_service_identity(uuid)` | `evidgate_app` | One identity id to `(org_id, pool_id)`, no status and no key, or no row. It runs before any proof, so it says only that the id exists to a caller that already holds the application role; the route answers one identical 401 for an unknown id and a wrong signature. | No audit row by design (`audit-deferred bearer-handler`): the handler that verifies the signature writes `service_identity.token_mint` on success. |
 | `evidgate.purge_expired_agent_token_issue(integer)` | `evidgate_worker_sched` | Cross-tenant delete of at most 10000 spent assertion ids more than 24 hours past expiry; returns the count. | None: a housekeeping delete of rows that can no longer be replayed. |
 
+
+## 22. Hosted worker (migration `0209`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked. A hosted worker belongs to no organization, so these run with no tenant scope; `public.hosted_worker` and `public.hosted_worker_token_issue` carry no runtime role privilege.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate_resolve.resolve_hosted_worker(uuid)` | `evidgate_app` | One worker id to `(public_key, usable)`, or no row. The public key is not a secret; `usable` is active and unexpired by the database clock. Read on every request of a worker or job token. | No audit row by design (`audit-deferred bearer-handler`). |
+| `evidgate_resolve.next_hosted_jobs(uuid, text)` | `evidgate_app` | Cross-tenant: at most 5 `(org_id, job_id)`, the job the worker's claim key already holds first, then the oldest queued hosted jobs of runs that still collect. Ids only; the claim locks and rechecks each inside its organization. | No audit row: the claim writes `job.claim` in the organization it leases from. |
+| `evidgate.spend_hosted_worker_assertion(uuid, text, timestamptz)` | `evidgate_app` | Records one assertion id of one worker and answers whether it was new; drops that worker's ids more than 24 hours past expiry. | No audit row: a proof bookkeeping write. |
+| `evidgate.hosted_worker_create_operator(bytea[], uuid, text, bytea, integer, text)` | `evidgate_operator_auth` | The operator behind the session hashes, signed in recently, creates a worker; refused inside a tenant transaction. | `platform_operator_audit` `hosted_worker.create`. |
+| `evidgate.hosted_worker_list_operator(bytea[])` | `evidgate_operator_auth` | Same sign-in rule; at most 200 workers, newest first, without keys. | Read only. |
+| `evidgate.hosted_worker_revoke_operator(bytea[], uuid, text)` | `evidgate_operator_auth` | Same sign-in rule; active to revoked, final. A repeat answers `revoked` and writes nothing. | `platform_operator_audit` `hosted_worker.revoke`. |

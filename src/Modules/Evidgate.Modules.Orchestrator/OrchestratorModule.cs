@@ -116,6 +116,9 @@ internal static class OrchestratorModule
         services.TryAddScoped<IJobSpecWriter, JobSpecWriter>();
         services.TryAddScoped<JobSpecWriter>();
         services.TryAddScoped<IJobSpecReader, JobSpecReader>();
+        services.TryAddScoped<JobSpecReader>();
+        services.TryAddSingleton<HostedClaimCandidates>();
+        services.TryAddScoped<HostedClaimDispatcher>();
         services.TryAddScoped<AgentRunJobs>();
 
         // 05.3.1-T1.1: the guarded run state transition (00 §8.1) that 04's event handler (queued -> running),

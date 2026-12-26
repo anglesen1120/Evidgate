@@ -231,10 +231,11 @@ public sealed class TenantResolutionTests : IClassFixture<TenancyHostPool>
     /// <summary>
     /// A route marked <c>TenantlessEndpointMetadata</c> skips tenant resolution, so the
     /// set is pinned to the org collection (02.6.2 §3) and to the caller's own
-    /// session-derived profile, which has no tenant a header could select.
+    /// session-derived profile, which has no tenant a header could select, and to the hosted
+    /// worker's claim, whose caller belongs to no organization.
     /// </summary>
     [Fact]
-    public async Task OnlyTheOrgCollectionAndOwnProfileRoutes_AreTenantless()
+    public async Task OnlyTheOrgCollectionOwnProfileAndHostedClaimRoutes_AreTenantless()
     {
         var database = await _fixture.SharedDatabaseAsync();
         await using var api = _hosts.RealResolver(database);
@@ -249,7 +250,10 @@ public sealed class TenantResolutionTests : IClassFixture<TenancyHostPool>
             .Order()
             .ToList();
 
-        tenantless.ShouldBe(["GET /v1/me", "GET /v1/orgs", "PATCH /v1/me", "POST /v1/orgs"]);
+        tenantless.ShouldBe(
+        [
+            "GET /v1/me", "GET /v1/orgs", "PATCH /v1/me", "POST /v1/hosted-workers/jobs/claim", "POST /v1/orgs",
+        ]);
     }
 
     private static async Task<Guid> CreateOrgAsync(HttpClient client, Guid user, string slug)

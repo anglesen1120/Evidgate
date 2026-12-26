@@ -23,6 +23,7 @@ namespace Evidgate.Modules.Identity.Authorization;
 ///   that set must be a subset of the catalogue: a claim the catalogue does not
 ///   declare denies the request instead of granting it (02 §5, FR-02-7);</item>
 ///   <item>an <b>agent</b> is bounded the same way by its own, smaller set, never the union of the two;</item>
+///   <item>a <b>hosted worker</b> and its <b>job token</b> each by their own set, the job token in its project only;</item>
 ///   <item>an <b>operator</b> holds nothing of their own: only the one read permission of the
 ///   tenant-approved support grant published for this request, in that grant's org
 ///   (02 §5, 00 §5.5 C2 stage 4).</item>
@@ -64,6 +65,8 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
                 .ConfigureAwait(false),
             PrincipalKind.ServicePrincipal => Service(permission, principal, context),
             PrincipalKind.Agent => Agent(permission, principal),
+            PrincipalKind.HostedWorker => Claimed(permission, principal, HostedWorkerPermissions),
+            PrincipalKind.HostedJob => HostedJob(permission, principal, context),
             PrincipalKind.Operator => Operator(permission, context),
             PrincipalKind.ApiToken => ApiToken(permission, principal, context),
             _ => PermissionDecision.Denied(ApiErrorCode.Forbidden),
@@ -173,15 +176,41 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
         Permissions.Job.Execute,
     };
 
-    private static bool IsAgentClaim(string code) =>
-        Permissions.IsKnown(code) && AgentTokenPermissions.Contains(code);
-
-    // An agent has no project: its bound is the pool, which the job routes compare. A claim outside the agent set
-    // makes the token malformed, so it holds nothing.
+    // An agent has no project: its bound is the pool, which the job routes compare.
     private static PermissionDecision Agent(string permission, IRequestPrincipal principal) =>
-        principal.ClaimedPermissions.All(IsAgentClaim) && principal.ClaimedPermissions.Contains(permission)
+        Claimed(permission, principal, AgentTokenPermissions);
+
+    /// <summary>What the hosted worker's own token carries: it may only ask for a job.</summary>
+    internal static readonly IReadOnlySet<string> HostedWorkerPermissions =
+        new HashSet<string>(StringComparer.Ordinal) { Permissions.Job.Claim };
+
+    /// <summary>
+    /// What a job token carries. <c>authoring:read</c> reaches one revision only: the route marker for job tokens is
+    /// on no other authoring route.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> HostedJobPermissions = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Permissions.Artifact.Write,
+        Permissions.Authoring.Read,
+        Permissions.Event.Write,
+        Permissions.Job.Execute,
+    };
+
+    // A claim outside the set of its kind makes the token malformed, so it holds nothing.
+    private static PermissionDecision Claimed(
+        string permission, IRequestPrincipal principal, IReadOnlySet<string> ceiling) =>
+        Permissions.IsKnown(permission)
+        && principal.ClaimedPermissions.All(ceiling.Contains)
+        && principal.ClaimedPermissions.Contains(permission)
             ? PermissionDecision.Granted
             : PermissionDecision.Denied(ApiErrorCode.Forbidden);
+
+    // The organization is bound by tenant resolution; the project is checked here as well.
+    private static PermissionDecision HostedJob(
+        string permission, IRequestPrincipal principal, IRequestTenantContext context) =>
+        principal.ProjectScope is { } scope && context.ProjectId == scope
+            ? Claimed(permission, principal, HostedJobPermissions)
+            : PermissionDecision.Denied(ApiErrorCode.ProjectScopeMismatch);
 
     private static bool IsServiceClaim(string code) =>
         Permissions.IsKnown(code) && ServiceRoleCeiling.Contains(code);
@@ -256,9 +285,13 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
                     : NoAccess;
 
             case PrincipalKind.Agent:
-                return principal.ClaimedPermissions.All(IsAgentClaim)
-                    ? new CallerAccess(null, principal.ClaimedPermissions.ToHashSet(StringComparer.Ordinal))
-                    : NoAccess;
+                return ClaimedAccess(principal, AgentTokenPermissions);
+
+            case PrincipalKind.HostedWorker:
+                return ClaimedAccess(principal, HostedWorkerPermissions);
+
+            case PrincipalKind.HostedJob:
+                return ClaimedAccess(principal, HostedJobPermissions);
 
             case PrincipalKind.ApiToken:
                 return new CallerAccess(
@@ -269,4 +302,9 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
                 return NoAccess;
         }
     }
+
+    private static CallerAccess ClaimedAccess(IRequestPrincipal principal, IReadOnlySet<string> ceiling) =>
+        principal.ClaimedPermissions.All(ceiling.Contains)
+            ? new CallerAccess(null, principal.ClaimedPermissions.ToHashSet(StringComparer.Ordinal))
+            : NoAccess;
 }

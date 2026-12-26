@@ -111,11 +111,11 @@ internal sealed partial class FinalizeShardCommandHandler(
 
         var request = parsed.Value;
         var orgId = scopes.Require().OrgId;
-        var identityId = AgentCaller.IdentityId(principal);
+        var holder = JobHolder.From(principal);
 
-        // An agent closes only a slot of a job of this run whose lease it holds or held; an unknown, foreign or
-        // never-held job is the one 404 before the run is read, so the answer says nothing about the run.
-        var held = await ResolveJobAsync(command.RunId, request.ProducerId, identityId, cancellationToken).ConfigureAwait(false);
+        // An agent or hosted worker closes only a slot of a job of this run whose lease it holds or held; an unknown,
+        // foreign or never-held job is the one 404 before the run is read, so the answer says nothing about the run.
+        var held = await ResolveJobAsync(command.RunId, request.ProducerId, holder, cancellationToken).ConfigureAwait(false);
         if (!held.IsSuccess)
         {
             return Result.Failure(held.Error!);
@@ -131,7 +131,7 @@ internal sealed partial class FinalizeShardCommandHandler(
 
         // A stale lease closes nothing: the job row's share lock is taken after the run row's, then its lease is
         // read again (IAgentJobAccess.LockAsync), so no claim can supersede the live epoch before this commits.
-        var lease = await LockLeaseAsync(identityId, command.RunId, held.Value, cancellationToken).ConfigureAwait(false);
+        var lease = await LockLeaseAsync(holder, command.RunId, held.Value, cancellationToken).ConfigureAwait(false);
         if (!lease.IsSuccess)
         {
             return Result.Failure(lease.Error!);
@@ -143,18 +143,18 @@ internal sealed partial class FinalizeShardCommandHandler(
     }
 
     /// <summary>
-    /// The job of the run's shard this identity holds or held, or null for a non-agent caller. A null agent job is
-    /// the one 404; the lookup runs before any run read.
+    /// The job of the run's shard this holder holds or held, or null for a caller that leases no jobs. A holder with
+    /// no such job gets the one 404; the lookup runs before any run read.
     /// </summary>
     private async ValueTask<Result<AgentJob?>> ResolveJobAsync(
-        Guid runId, string producerId, Guid? identityId, CancellationToken cancellationToken)
+        Guid runId, string producerId, JobHolder? holder, CancellationToken cancellationToken)
     {
-        if (identityId is not { } agent)
+        if (holder is null)
         {
             return Result.Success<AgentJob?>(null);
         }
 
-        var job = await jobs.FindByShardAsync(agent, runId, producerId, cancellationToken).ConfigureAwait(false);
+        var job = await jobs.FindByShardAsync(holder, runId, producerId, cancellationToken).ConfigureAwait(false);
         return job is null
             ? Result.Failure<AgentJob?>(AgentJobErrors.NotFound)
             : Result.Success<AgentJob?>(job);
@@ -203,18 +203,18 @@ internal sealed partial class FinalizeShardCommandHandler(
     }
 
     /// <summary>
-    /// The agent's job after its share lock (non-agents pass null): the job row then its lease again, and a lease
+    /// The holder's job after its share lock (other callers pass null): the job row then its lease again, and a lease
     /// that is no longer live is the 409 that closes nothing.
     /// </summary>
     private async ValueTask<Result<AgentJob?>> LockLeaseAsync(
-        Guid? identityId, Guid runId, AgentJob? held, CancellationToken cancellationToken)
+        JobHolder? holder, Guid runId, AgentJob? held, CancellationToken cancellationToken)
     {
-        if (identityId is not { } agent)
+        if (holder is null)
         {
             return Result.Success<AgentJob?>(null);
         }
 
-        var job = await jobs.LockAsync(agent, runId, held!.JobId, cancellationToken).ConfigureAwait(false);
+        var job = await jobs.LockAsync(holder, runId, held!.JobId, cancellationToken).ConfigureAwait(false);
         if (job is null)
         {
             return Result.Failure<AgentJob?>(AgentJobErrors.NotFound);

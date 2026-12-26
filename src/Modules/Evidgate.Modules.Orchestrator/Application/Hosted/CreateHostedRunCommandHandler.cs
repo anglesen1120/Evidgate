@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
@@ -102,7 +103,7 @@ internal sealed class CreateHostedRunCommandHandler(
             return Refused(approved.Error!);
         }
 
-        var origins = (await db.QueryAsync<OriginRow>(
+        var origins = (await db.QueryAsync<LiveOriginRow>(
             HostedOriginSql.ListLive,
             new { org_id = orgId, project_id = projectId },
             cancellationToken).ConfigureAwait(false)).ToList();
@@ -262,7 +263,7 @@ internal sealed class CreateHostedRunCommandHandler(
         // The hosted job owns the run's one producer slot from the start, so no customer credential can report
         // results into a run Evidgate executes itself.
         var jobId = Guid.CreateVersion7();
-        var slot = await producers.BindOrCheckAsync(run.Id, Shard, HostedRun.ProducerOwner(jobId), cancellationToken)
+        var slot = await producers.BindOrCheckAsync(run.Id, Shard, AgentJob.ProducerOwnerOf(jobId), cancellationToken)
             .ConfigureAwait(false);
         if (!slot.IsSuccess)
         {
@@ -345,16 +346,4 @@ internal sealed class CreateHostedRunCommandHandler(
         Guid? ReleaseId,
         PreparedRun Prepared,
         string AppDigest);
-
-    /// <summary>One live origin of the project.</summary>
-    private sealed class OriginRow
-    {
-        public Guid Id { get; set; }
-
-        public string Host { get; set; } = string.Empty;
-
-        public int Port { get; set; }
-
-        public string Render() => new HostedOrigin(Host, Port).Render();
-    }
 }

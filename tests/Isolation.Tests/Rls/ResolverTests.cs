@@ -38,6 +38,8 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate_resolve.resolve_ingest_token"] = ["org_id", "project_id", "binding_id", "status"],
         ["evidgate_resolve.resolve_api_token"] = ["org_id", "project_id", "token_id", "status"],
         ["evidgate_resolve.resolve_service_identity"] = ["org_id", "pool_id"],
+        ["evidgate_resolve.resolve_hosted_worker"] = ["public_key", "usable"],
+        ["evidgate_resolve.next_hosted_jobs"] = ["org_id", "job_id"],
         ["evidgate_resolve.resolve_report_share"] = ["org_id", "project_id", "share_id"],
         ["evidgate_resolve.login_upsert_identity"] = ["user_id", "status"],
         ["evidgate_resolve.session_create"] = ["session_id", "expires_at", "status"],
@@ -84,6 +86,7 @@ public sealed partial class ResolverTests : HarnessTest
     {
         "evidgate_resolve.login_upsert_identity", "evidgate_resolve.session_create",
         "evidgate_resolve.session_authenticate", "evidgate_resolve.session_rotate",
+        "evidgate_resolve.resolve_hosted_worker",
         "evidgate_resolve.session_revoke_all_for_user", "evidgate_resolve.session_require_rotation",
         "evidgate_resolve.session_list", "evidgate_resolve.session_revoke_current",
         "evidgate_resolve.session_revoke_one", "evidgate_resolve.session_revoke_others",

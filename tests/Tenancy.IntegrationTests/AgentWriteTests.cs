@@ -25,7 +25,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
     private static string ExecutionKey(char fill) => new(fill, 64);
 
     /// <summary>A zip-signature body of 1024 bytes, the trace kind's accepted media type.</summary>
-    private static byte[] TraceBody()
+    internal static byte[] TraceBody()
     {
         var body = new byte[1024];
         body[0] = 0x50;
@@ -36,7 +36,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
         return body;
     }
 
-    private static object UploadBody(
+    internal static object UploadBody(
         Guid runId, string producerId, string executionKey, int attemptNo, byte[] body) =>
         new
         {

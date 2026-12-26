@@ -56,6 +56,7 @@ public static partial class IngestionEndpoints
 
         group.MapPost("/runs/{r}/events", IngestEventBatchAsync)
             .AllowAgent()
+            .AllowHostedJob()
             .Accepts<object>("application/json")
             .WithContractBodyLimit(ContractSchemaKeys.EventEnvelope, handlerRefusesFirst: true)
             .Produces<BatchAckResult>(StatusCodes.Status200OK)
@@ -377,14 +378,15 @@ public static partial class IngestionEndpoints
 
         var budget = principal.Kind switch
         {
-            PrincipalKind.ServicePrincipal => principal.ProjectScope,
+            PrincipalKind.ServicePrincipal or PrincipalKind.HostedJob => principal.ProjectScope,
             PrincipalKind.Agent => principal.PoolId,
             _ => null,
         };
 
         if (budget is { } projectId)
         {
-            partition = (projectId, principal.CredentialId);
+            // One hosted worker serves every organization, so its own id would let one tenant spend another's budget.
+            partition = (projectId, principal.HostedJob?.JobId.ToString("D") ?? principal.CredentialId);
 
             return true;
         }

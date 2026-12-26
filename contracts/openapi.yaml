@@ -2232,7 +2232,10 @@ paths:
         attempt still counts and a later pass is never a clean pass. A second
         holder continues `attempt_no` after the last one stored (it is another
         attempt); the server still refuses to overwrite a finished attempt with
-        409. A CI, session or API token that names `job_id` is 422
+        409. A hosted job token sends events for its one job as an agent does,
+        with one difference: once its lease is superseded, expired or ended the
+        answer is 409 `stale_lease` and no event is stored.
+        A CI, session or API token that names `job_id` is 422
         `event_invalid` (`/events/{i}/job_id`, reason `not_allowed`): it cannot
         hold a lease, and its `epoch` keeps meaning the run attempt. For events
         that name a job, `(run, producer, sequence)` is unique per lease epoch,
@@ -2316,7 +2319,8 @@ paths:
         is unchanged. A shard it never leased is the one 404 `not_found`; a lease
         that ended, expired (the database clock decides) or was superseded is 409
         `stale_lease`, with nothing changed. Finalize and upload before sending
-        the heartbeat `finished`, which ends the lease. A holder that finalized and
+        the heartbeat `finished`, which ends the lease. A hosted job token finalizes
+        the shard of its one job under the same rules. A holder that finalized and
         then lost its lease leaves the slot closed with the first declaration: its
         job is `finished` when the lease ends and nobody runs the shard again.
       x-permission: event:write
@@ -2438,7 +2442,8 @@ paths:
         422 `unknown_execution_key`. The project comes from the job, never from the caller. A shard it never
         leased is the one 404 `not_found`, with no artifact row and no object-store address; an ended,
         expired or superseded lease is 409 `stale_lease`. Upload before the heartbeat `finished`. An agent
-        token cannot upload `raw_report` (403): a parsed report covers the whole run, not one shard.
+        token cannot upload `raw_report` (403): a parsed report covers the whole run, not one shard. A hosted
+        job token uploads for its one job under the same rules.
         The optional `sensitivity` member is raise-only: the single accepted value is `sensitive`, and any
         other value (`normal`, `null` as a string or anything else) is 422 `request_invalid`. Absent keeps the
         kind policy's `default_sensitivity`; `sensitive` stores the row as `sensitive` whatever the policy says.
@@ -2580,7 +2585,8 @@ paths:
         An agent token (V2) completes only an artifact of a shard whose job lease its identity holds now; the
         job is derived from the artifact row's run and shard, so the call has no body. An unknown artifact or
         one of another job or run is the same 404 an unknown job gets; an ended, expired or superseded lease
-        is 409 `stale_lease` and the object is not read.
+        is 409 `stale_lease` and the object is not read. A hosted job token completes the artifacts of its one job
+        under the same rules.
       x-permission: artifact:write
       x-version: v1
       parameters:
@@ -8573,6 +8579,93 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /hosted-workers/token:
+    post:
+      operationId: exchangeHostedWorkerToken
+      tags: [identity]
+      summary: Exchange a hosted worker's signed assertion for a 15-minute worker token
+      description: >-
+        For Evidgate's own hosted worker, which belongs to no organization; operators create and revoke workers.
+        `assertion` is signed as for `POST /agents/token`, with `aud` `urn:evidgate:hosted-workers:token` and `iss`
+        and `sub` the worker id. An unknown, revoked or expired worker, a wrong key and a malformed, expired or
+        replayed assertion are one identical 401 `unauthenticated`. The token carries exactly `job:claim` and
+        opens only the hosted job claim; the worker is checked again on every request that presents it. Throttled
+        by caller address and worker id. Every exchange mints a new token, so no `Idempotency-Key` applies. The
+        request body is capped at 4096 bytes.
+      x-permission: none
+      x-auth: agent_assertion
+      x-version: v1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HostedWorkerTokenRequest'
+      responses:
+        '200':
+          description: A token that lives 15 minutes
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostedWorkerTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /hosted-workers/jobs/claim:
+    post:
+      operationId: claimHostedJob
+      tags: [jobs]
+      summary: Lease the oldest queued hosted job of any organization (hosted worker token)
+      description: >-
+        No request body. `job` is null when nothing is queued or hosted admission is switched off; a lost race is
+        retried by the server and is never an error. A job that can no longer start becomes `unschedulable` and the
+        next one is tried. The answer carries the stored `jobspec.v2` document and its hash unchanged, the producer
+        data an agent gets, the project and script ids of the pinned revision and a job token. The job token is
+        bound to the organization, project, run, job, epoch and worker, lives to the job's execution limit plus 5
+        minutes and opens only events, artifact upload-url and complete, finalize, heartbeat and the one pinned
+        script revision. `Idempotency-Key` is required and scoped to the worker: the same key answers the same
+        live lease with a new token, so use a new key for every poll.
+      x-permission: job:claim
+      x-version: v2
+      security:
+        - bearerToken: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: The lease, or `job` null
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostedJobClaimDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /jobs/{j}/heartbeat:
     post:
       operationId: heartbeatJob
@@ -14517,7 +14610,9 @@ paths:
         `authoring:read`. Returns the text of the approved revision only, never a draft.
         `Cache-Control: no-store`. A script without an approved revision, a retired script and an
         absent, another project's or another organization's id all answer the same 404 `not_found`.
-        A project API token of this project may call this route.
+        A project API token of this project may call this route. A hosted job token may read only the script
+        and project its job pins, and only the pinned content hash: anything else is 404 `not_found`, and once
+        its lease is gone the answer is 409 `stale_lease`.
       x-permission: authoring:read
       x-version: v1
       parameters:
@@ -14542,6 +14637,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -20983,6 +21080,89 @@ components:
         pool_id:
           type: string
           format: uuid
+    HostedWorkerTokenRequest:
+      type: object
+      required: [assertion]
+      properties:
+        assertion:
+          type: string
+          maxLength: 2048
+          description: The signed ES256 assertion.
+    HostedWorkerTokenResponse:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    HostedJobClaimDto:
+      type: object
+      required: [job]
+      properties:
+        job:
+          description: The job now leased to the hosted worker, or null.
+          oneOf:
+            - $ref: '#/components/schemas/HostedClaimedJobDto'
+            - type: 'null'
+    HostedClaimedJobDto:
+      type: object
+      required:
+        [
+          job_id,
+          lease_id,
+          epoch,
+          expires_at,
+          heartbeat_interval_seconds,
+          job_spec,
+          producer_id,
+          shard,
+          manifest_hash,
+          disabled_kinds,
+          attempt_offset,
+          job_spec_hash,
+          project_id,
+          script_id,
+          job_token,
+          job_token_expires_at,
+        ]
+      properties:
+        job_id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        epoch:
+          { type: integer, minimum: 1, description: A later claim of the job has a higher epoch. }
+        expires_at: { type: string, format: date-time }
+        heartbeat_interval_seconds: { type: integer, minimum: 1 }
+        job_spec:
+          $ref: './schemas/jobspec.v2.json'
+        producer_id:
+          type: string
+          description: The shard id the worker sends its events, artifacts and finalize under.
+        shard:
+          type: integer
+          minimum: 1
+          maximum: 256
+          description: The shard index a finalize body compares against.
+        manifest_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        disabled_kinds:
+          type: array
+          items: { type: string }
+          description: The artifact kinds the run's capture document switched off, sorted; empty when none.
+        attempt_offset:
+          type: integer
+          minimum: 0
+          description: The highest attempt number already recorded for this shard.
+        job_spec_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        project_id: { type: string, format: uuid }
+        script_id:
+          type: string
+          format: uuid
+          description: The generated script whose pinned revision the job token may read.
+        job_token:
+          type: string
+          description: The bearer token for every later call about this job.
+        job_token_expires_at: { type: string, format: date-time }
     JobClaimDto:
       type: object
       required: [job]

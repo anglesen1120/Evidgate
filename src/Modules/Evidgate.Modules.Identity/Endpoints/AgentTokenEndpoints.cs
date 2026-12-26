@@ -93,7 +93,7 @@ public static class AgentTokenEndpoints
     }
 
     /// <summary>The <c>assertion</c> of a bounded JSON object, or null for any other body.</summary>
-    private static async ValueTask<string?> ReadAssertionAsync(HttpContext context, CancellationToken cancellationToken)
+    internal static async ValueTask<string?> ReadAssertionAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var (body, _) = await BoundedJsonBody
             .ReadAsync(context, MaxBodyBytes, cancellationToken)
@@ -111,7 +111,7 @@ public static class AgentTokenEndpoints
         }
     }
 
-    private static ValueTask<Error?> ThrottleAsync(
+    internal static ValueTask<Error?> ThrottleAsync(
         HttpContext context, ExchangeRateLimiter limiter, string key, CancellationToken cancellationToken) =>
         RateLimitGate.AcquireAsync(
             context, limiter, RateSurface.CiExchange, key, cost: 1, "too many token exchanges; retry later", cancellationToken);

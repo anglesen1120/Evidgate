@@ -100,7 +100,7 @@ public sealed class HostedRunCreateTests(PostgresTenancyFixture fixture, Tenancy
         (await hosted.Fixture.ScalarAsync<string>(
             hosted.Database,
             $"select producer_id || '|' || bound_token_jti from public.producer_slot where org_id = '{hosted.Org:D}'"))
-            .ShouldBe($"shard-1|hosted:{jobId:D}");
+            .ShouldBe($"shard-1|job:{jobId:D}");
         (await hosted.Fixture.ScalarAsync<long>(
             hosted.Database,
             $"select count(*) from public.script_run_pin where org_id = '{hosted.Org:D}'")).ShouldBe(1);

@@ -87,6 +87,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'heartbeat',
   'hosted-origins',
   'hosted-runs',
+  'hosted-workers',
   'import',
   'import-preview',
   'incidents',

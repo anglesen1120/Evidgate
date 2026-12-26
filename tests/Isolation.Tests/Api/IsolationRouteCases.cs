@@ -863,6 +863,18 @@ public static partial class IsolationRouteCases
                 "unauthenticated")),
         ]),
 
+        // ---- Hosted worker token exchange (0209): pre-tenant, the worker belongs to no organization -----------------
+        Case("POST", "/v1/hosted-workers/token", (route, w) =>
+        [
+            new(route, "exchange stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "exchange stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/hosted-workers/token", new JsonObject { ["assertion"] = "probe" }),
+                StatusCodes.Status401Unauthorized,
+                "unauthenticated")),
+        ]),
+
         // ---- Support grants (SupportGrantEndpoints.cs; 02.8.1 §5) ------------------------------------------------
         // {o} is the resolved tenant, so the list case is the usual two halves of OrgCase. A grant id is org-level,
         // not project-level, so the object helpers do not fit the two decisions: org B's admin naming org A's grant

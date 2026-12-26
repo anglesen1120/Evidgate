@@ -1,4 +1,18 @@
+using Evidgate.Modules.Orchestrator.Domain;
+
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
+
+/// <summary>One live origin of a project, as a job document is built from it and checked against it.</summary>
+internal sealed class LiveOriginRow
+{
+    public Guid Id { get; set; }
+
+    public string Host { get; set; } = string.Empty;
+
+    public int Port { get; set; }
+
+    public string Render() => new HostedOrigin(Host, Port).Render();
+}
 
 /// <summary>The SQL of a project's hosted origins. Every statement runs in the caller's tenant transaction.</summary>
 internal static class HostedOriginSql

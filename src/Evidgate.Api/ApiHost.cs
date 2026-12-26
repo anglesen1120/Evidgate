@@ -331,6 +331,8 @@ public static partial class ApiHost
         app.MapCiTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
         // The agent token exchange is pre-tenant, like the CI one.
         app.MapAgentTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
+        // So is the hosted worker's: it belongs to no organization at all.
+        app.MapHostedWorkerTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
         // Report share links: the anonymous shared-report read resolves its own tenant (no TenantResolutionFilter);
         // the share headers and throttle filter runs first, then the envelope filter.
         app.MapSharedReportEndpoints().AddEndpointFilter<ReportShareEndpointFilter>().AddEndpointFilter<ResultEndpointFilter>();
