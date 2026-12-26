@@ -78,6 +78,7 @@ CANONICAL_STAGES = (
     "check-codegen-drift",
     "check-permissions-drift",
     "check-rls",
+    "check-no-secret-values",
     "check-review-blockers",
     "check-review-infra",
     "check-gate-scope",

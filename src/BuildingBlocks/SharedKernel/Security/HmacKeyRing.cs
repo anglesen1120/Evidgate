@@ -81,11 +81,21 @@ public sealed class HmacKeyRing
         {
             failures.Add($"{section}:PreviousKeyVersion must be at least 1 and differ from {section}:KeyVersion");
         }
-        else if (previousVersion is not null && string.Equals(previous!.Trim(), current?.Trim(), StringComparison.Ordinal))
+        else if (previousVersion is not null && SameKey(previous, current))
         {
             failures.Add($"{section}:PreviousKey must differ from {section}:Key");
         }
     }
+
+    /// <summary>
+    /// Whether two configured values are the same key. The decoded bytes are compared because base64 text can
+    /// differ (whitespace) while the HMAC key does not.
+    /// </summary>
+    /// <param name="first">A key, base64.</param>
+    /// <param name="second">Another key, base64.</param>
+    /// <returns>False when either value is absent or not base64.</returns>
+    public static bool SameKey(string? first, string? second) =>
+        Decode(first) is { } one && Decode(second) is { } other && one.AsSpan().SequenceEqual(other);
 
     private static void CheckKey(ICollection<string> failures, string section, string name, string? value)
     {
