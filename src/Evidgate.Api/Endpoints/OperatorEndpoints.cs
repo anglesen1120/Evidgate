@@ -72,6 +72,9 @@ public static class OperatorEndpoints
         // Cutting off every agent identity of one organization.
         app.MapServiceIdentityOperatorEndpoints();
 
+        // Asking for a new evaluation of one run's frozen evidence.
+        app.MapReevaluationOperatorEndpoints();
+
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();
 

@@ -82,6 +82,11 @@ internal static class OperatorHttpRoutes
                     "/internal/operator/orgs/{o:guid}/service-identities/revoke-all",
                     OperatorAccess.PlatformCommand,
                     false),
+                new(
+                    "POST",
+                    "/internal/operator/orgs/{o:guid}/runs/{r:guid}/evaluations",
+                    OperatorAccess.PlatformCommand,
+                    false),
                 new("GET", "/internal/operator/settings/{group}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/settings/{group}/history", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/settings/{group}", OperatorAccess.PlatformCommand, false),
