@@ -30,6 +30,7 @@ import { ScriptTestabilityComponent } from '../list/script-testability.component
 import { SCRIPT_COMMANDS, SCRIPT_DIALOG_COPY } from '../view/script-copy';
 import { LINT_BADGES, RETIRE_REASONS, STATE_BADGES } from '../view/script-labels';
 import { ScriptActionsComponent } from './script-actions.component';
+import { ScriptFilesComponent } from './script-files.component';
 import { ScriptOutcomeComponent } from './script-outcome.component';
 import { ScriptSourceComponent } from './script-source.component';
 import { ScriptStabilityComponent } from './script-stability.component';
@@ -48,6 +49,7 @@ import { ScriptStepsComponent } from './script-steps.component';
     InlineFeedbackComponent,
     RequestStateComponent,
     ScriptActionsComponent,
+    ScriptFilesComponent,
     ScriptOutcomeComponent,
     ScriptSourceComponent,
     ScriptStabilityComponent,

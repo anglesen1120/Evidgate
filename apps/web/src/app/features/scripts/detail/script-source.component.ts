@@ -76,7 +76,7 @@ import { SCRIPT_DIALOG_COPY, SCRIPT_OUTCOME_COPY } from '../view/script-copy';
         />
       }
       <pre
-        class="m-0 max-h-[50dvh] min-w-0 overflow-auto rounded-md border border-border bg-muted p-(--eg-space-4) text-xs"
+        class="m-0 max-h-[50dvh] min-w-0 overflow-auto rounded-md border border-border bg-muted p-(--eg-space-4) text-xs focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
         role="region"
         tabindex="0"
         data-source-text

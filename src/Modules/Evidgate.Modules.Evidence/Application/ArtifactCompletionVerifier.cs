@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 
@@ -57,6 +58,7 @@ internal sealed record ArtifactFacts(
     Guid? RunId = null,
     Guid? ManualRunId = null,
     Guid? ManualRunCaseId = null,
+    Guid? GeneratedScriptId = null,
     string? ShardId = null);
 
 /// <summary>
@@ -83,7 +85,8 @@ internal sealed partial class ArtifactCompletionVerifier(
     IRequestTenantContextAccessor tenant,
     IPermissionEvaluator permissions,
     IObjectStorage storage,
-    IAgentJobAccess jobs)
+    IAgentJobAccess jobs,
+    IGeneratedScriptEvidenceTargets scripts)
 {
     /// <summary>The <c>project.status</c> that refuses a completion (migration 0005, 06.4.4 AC2).</summary>
     private const string ProjectDeleted = "deleted";
@@ -117,6 +120,15 @@ internal sealed partial class ArtifactCompletionVerifier(
         ?? throw new InvalidOperationException(
             "CompleteManualEvidenceUploadHandler must declare [Permission] (00 §5.7 S2)");
 
+    /// <summary>
+    /// The permission the generated script's file completion enforces, read from
+    /// <see cref="ScriptArtifacts.CompleteGeneratedScriptArtifactHandler"/>'s own <see cref="PermissionAttribute"/>.
+    /// </summary>
+    internal static readonly string ScriptPermission =
+        typeof(ScriptArtifacts.CompleteGeneratedScriptArtifactHandler).GetCustomAttribute<PermissionAttribute>()?.Permission
+        ?? throw new InvalidOperationException(
+            "CompleteGeneratedScriptArtifactHandler must declare [Permission]");
+
     /// <summary>The declared-checksum prefix of the 00 §7 content address.</summary>
     private const string ChecksumPrefix = "sha256:";
 
@@ -143,6 +155,7 @@ internal sealed partial class ArtifactCompletionVerifier(
                a.run_id,
                a.manual_run_id,
                a.manual_run_case_id,
+               a.generated_script_id,
                pe.shard_id as shard_id
           from public.artifact a
           join public.project p on p.id = a.project_id
@@ -261,6 +274,44 @@ internal sealed partial class ArtifactCompletionVerifier(
     }
 
     /// <summary>
+    /// Verifies the object of one page file of a generated script: 403 when the caller is refused, 404 for an
+    /// artifact that is not a file of <paramref name="scriptId"/> in <paramref name="projectId"/> or is not owned by
+    /// the caller (the member, or the API token that asked for the upload); 409 for a project being deleted or a
+    /// state that allows no completion; otherwise the verdict the writer commits.
+    /// </summary>
+    /// <param name="projectId">The project the route names.</param>
+    /// <param name="scriptId">The generated script the route names.</param>
+    /// <param name="artifactId">The artifact the route addressed.</param>
+    /// <param name="principal">The caller's identity.</param>
+    /// <param name="cancellationToken">Cancels the reads and the storage calls.</param>
+    /// <returns>The verdict, or the named refusal the endpoint renders as the envelope.</returns>
+    public async ValueTask<Result<ArtifactCompletionVerdict>> VerifyGeneratedScriptAsync(
+        Guid projectId,
+        Guid scriptId,
+        Guid artifactId,
+        IRequestPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+
+        var context = tenant.Require();
+        if (EvidenceProjectScope.Project(projectId, principal.ProjectScope, context.ProjectId) is { } scopeError)
+        {
+            return Result.Failure<ArtifactCompletionVerdict>(scopeError);
+        }
+
+        return await VerifyAsync(
+                artifactId,
+                projectId,
+                principal,
+                ScriptPermission,
+                ArtifactCompletionRow.GeneratedScript,
+                cancellationToken,
+                generatedScriptId: scriptId)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// The common verification: the permission gate, the row facts and the ownership and shape checks, then the
     /// storage verification of the staged object.
     /// </summary>
@@ -272,6 +323,7 @@ internal sealed partial class ArtifactCompletionVerifier(
     /// <param name="cancellationToken">Cancels the reads and the storage calls.</param>
     /// <param name="manualRunId">The manual run a manual-result row must belong to.</param>
     /// <param name="manualRunCaseId">The run case a manual-result row must belong to.</param>
+    /// <param name="generatedScriptId">The script a page file must belong to.</param>
     private async ValueTask<Result<ArtifactCompletionVerdict>> VerifyAsync(
         Guid artifactId,
         Guid? routeProjectId,
@@ -280,34 +332,16 @@ internal sealed partial class ArtifactCompletionVerifier(
         ArtifactCompletionRow shape,
         CancellationToken cancellationToken,
         Guid? manualRunId = null,
-        Guid? manualRunCaseId = null)
+        Guid? manualRunCaseId = null,
+        Guid? generatedScriptId = null)
     {
         var context = tenant.Require();
 
-        ArtifactFacts? facts;
-        PermissionDecision decision;
-
         // One read-only scope, disposed before the first storage call: nothing below runs inside a transaction
         // (00 §5.7 P5), and the writer command opens its own scope when it dispatches.
-        await using (var scope = await scopes
-            .BeginAsync(context.OrgId, routeProjectId ?? context.ProjectId, readOnlyTransaction: true, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            // The C2 authorization stage (stage 4) runs only after this method returns, so without this gate the
-            // HEAD and the COPY below would run for a caller the pipeline is about to refuse (a viewer, a
-            // non-member, a token scoped to another project). The stage's own evaluator is asked here first, in
-            // the same tenant scope — the membership rows the member path reads are RLS-protected — and a denial
-            // returns the identical 403 the stage would produce, before any read or storage call.
-            decision = await permissions
-                .EvaluateAsync(permission, principal, context, cancellationToken)
-                .ConfigureAwait(false);
-
-            facts = decision.IsGranted
-                ? await db
-                    .QuerySingleOrDefaultAsync<ArtifactFacts>(RowFactsSql, new { artifact_id = artifactId }, cancellationToken)
-                    .ConfigureAwait(false)
-                : null;
-        }
+        var (decision, facts, scriptRetired) = await ReadFactsAsync(
+                artifactId, routeProjectId ?? context.ProjectId, principal, permission, generatedScriptId, cancellationToken)
+            .ConfigureAwait(false);
 
         if (!decision.IsGranted)
         {
@@ -316,28 +350,89 @@ internal sealed partial class ArtifactCompletionVerifier(
 
         // RLS already hides another tenant's row; the project comparison hides another project's row of the same
         // org, so an unknown, a foreign and a foreign-project id are one answer and never an oracle. Each route
-        // touches one row shape only: the producer path refuses a run-less row, the input path a run-bound row.
+        // touches one row shape and one owner only. Another token or member gets the same 404 as an unknown id,
+        // before the stored outcome is replayed and before any storage call, so it can neither probe nor complete or
+        // reject the row.
         if (facts is null
-            || !ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, shape)
+            || !Addresses(facts, shape, manualRunId, manualRunCaseId, generatedScriptId)
             || !InScope(facts.ProjectId, routeProjectId, principal, context.ProjectId)
-            || (shape == ArtifactCompletionRow.ManualResult
-                && (facts.ManualRunId != manualRunId || facts.ManualRunCaseId != manualRunCaseId)))
+            || !OwnedBy(facts.OwnerCredentialId, shape, principal))
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
         }
 
-        // Another token (producer) or another member (member rows) gets the same 404 as an unknown id, before the
-        // stored outcome is replayed and before any storage call, so it can neither probe nor complete or reject it.
-        var owned = shape == ArtifactCompletionRow.RunBound
-            ? ArtifactOwnership.Permits(facts.OwnerCredentialId, principal.CredentialId)
-            : ArtifactOwnership.PermitsInput(facts.OwnerCredentialId, principal.UserId);
-        if (!owned)
+        // A file minted before the script was retired can no longer be completed; a stored outcome still replays.
+        if (scriptRetired && IsCompletable(facts.State))
         {
-            return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
+            return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ScriptRetired);
         }
 
         return await VerifyFactsAsync(artifactId, context.OrgId, facts, shape, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The permission decision, the row facts and, for a generated script's file, whether its script is retired, read
+    /// in one read-only tenant scope.
+    /// </summary>
+    private async ValueTask<(PermissionDecision Decision, ArtifactFacts? Facts, bool ScriptRetired)> ReadFactsAsync(
+        Guid artifactId,
+        Guid? scopeProjectId,
+        IRequestPrincipal principal,
+        string permission,
+        Guid? generatedScriptId,
+        CancellationToken cancellationToken)
+    {
+        var context = tenant.Require();
+        await using var scope = await scopes
+            .BeginAsync(context.OrgId, scopeProjectId, readOnlyTransaction: true, cancellationToken)
+            .ConfigureAwait(false);
+
+        // The C2 authorization stage (stage 4) runs only after the verification returns, so without this gate the
+        // HEAD and the COPY below would run for a caller the pipeline is about to refuse (a viewer, a
+        // non-member, a token scoped to another project). The stage's own evaluator is asked here first, in
+        // the same tenant scope — the membership rows the member path reads are RLS-protected — and a denial
+        // returns the identical 403 the stage would produce, before any read or storage call.
+        var decision = await permissions
+            .EvaluateAsync(permission, principal, context, cancellationToken)
+            .ConfigureAwait(false);
+        if (!decision.IsGranted)
+        {
+            return (decision, null, false);
+        }
+
+        var facts = await db
+            .QuerySingleOrDefaultAsync<ArtifactFacts>(RowFactsSql, new { artifact_id = artifactId }, cancellationToken)
+            .ConfigureAwait(false);
+        var retired = false;
+        if (generatedScriptId is { } scriptId && facts?.GeneratedScriptId == scriptId)
+        {
+            var script = await scripts.FindAsync(context.OrgId, scriptId, cancellationToken).ConfigureAwait(false);
+            retired = script is { Retired: true };
+        }
+
+        return (decision, facts, retired);
+    }
+
+    /// <summary>True when the row has the route's shape and belongs to the owner the route names.</summary>
+    private static bool Addresses(
+        ArtifactFacts facts,
+        ArtifactCompletionRow shape,
+        Guid? manualRunId,
+        Guid? manualRunCaseId,
+        Guid? generatedScriptId) =>
+        ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, facts.GeneratedScriptId, shape)
+        && (shape != ArtifactCompletionRow.ManualResult
+            || (facts.ManualRunId == manualRunId && facts.ManualRunCaseId == manualRunCaseId))
+        && (shape != ArtifactCompletionRow.GeneratedScript || facts.GeneratedScriptId == generatedScriptId);
+
+    /// <summary>True when this caller may complete a row of <paramref name="shape"/> recorded under <paramref name="owner"/>.</summary>
+    private static bool OwnedBy(string? owner, ArtifactCompletionRow shape, IRequestPrincipal principal) => shape switch
+    {
+        ArtifactCompletionRow.RunBound => ArtifactOwnership.Permits(owner, principal.CredentialId),
+        ArtifactCompletionRow.GeneratedScript => ArtifactRow.Owned(
+            shape, owner, ArtifactOwnership.ScriptOwner(principal.UserId, principal.CredentialId)),
+        _ => ArtifactOwnership.PermitsInput(owner, principal.UserId),
+    };
 
     /// <summary>
     /// True when a row of <paramref name="projectId"/> is inside every scope the caller carries: the route's own

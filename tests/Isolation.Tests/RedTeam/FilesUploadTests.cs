@@ -77,15 +77,55 @@ public sealed class FilesUploadTests(RedTeamFixture red) : RedTeamTest(red)
         var unknown = await CompleteRefusalAsync(producer, random);
         unknown.Status.ShouldBe(HttpStatusCode.NotFound);
 
-        foreach (var id in (Guid[])[Red.VictimStaged.Id, Red.VictimFiles.Trace.Id])
+        Guid[] theirs =
+        [
+            Red.VictimStaged.Id, Red.VictimFiles.Trace.Id, Red.VictimStagedScriptFile.Id,
+            Red.VictimProject.ScriptFileArtifactId,
+        ];
+        foreach (var id in theirs)
         {
             (await CompleteRefusalAsync(producer, id)).ShouldBe(unknown, $"artifact {id}");
         }
 
+        await AssertScriptFileRouteRefusesAsync(Red.VictimStagedScriptFile.Id, Red.VictimProject.ScriptFileArtifactId);
+
         (await FilesProbes.StoredKeysAsync(Red, Red.VictimOrg.Id)).ShouldBe(stored);
-        (await Red.Store.ReadAsync(RedTeamFixture.StagingKeyOf(Red.VictimOrg.Id, Red.VictimStaged.Id)))
-            .ShouldBe(Red.VictimStagedBytes);
-        (await Red.Store.ExistsAsync(Red.VictimStaged.ObjectKey)).ShouldBeFalse("the victim's upload was promoted");
+        foreach (var (staged, bytes) in new[]
+                 {
+                     (Red.VictimStaged, Red.VictimStagedBytes),
+                     (Red.VictimStagedScriptFile, Red.VictimStagedBytes),
+                 })
+        {
+            (await Red.Store.ReadAsync(RedTeamFixture.StagingKeyOf(Red.VictimOrg.Id, staged.Id))).ShouldBe(bytes);
+            (await Red.Store.ExistsAsync(staged.ObjectKey)).ShouldBeFalse("the victim's upload was promoted");
+        }
+    }
+
+    // The script file route takes members: the victim's files under the attacker's script and under the victim's.
+    private async Task AssertScriptFileRouteRefusesAsync(params Guid[] theirs)
+    {
+        using var attacker = Red.AttackerClient();
+        var ownScript = Red.HomeProject.GeneratedScriptIds[0];
+        string Url(Guid script, Guid artifact) =>
+            $"/v1/projects/{Red.HomeProject.Id}/generated-scripts/{script}/artifacts/{artifact}/complete";
+
+        // The control: the route answers the attacker's own stored file.
+        await RedTeamFixture.SendJsonAsync(
+            attacker, HttpMethod.Post, Url(ownScript, Red.HomeProject.ScriptFileArtifactId), null, HttpStatusCode.OK);
+        var random = Guid.CreateVersion7();
+        var unknown = await FilesProbes.RefusalAsync(
+            Red.Victim, attacker, HttpMethod.Post, Url(ownScript, random), sent: random);
+        unknown.Status.ShouldBe(HttpStatusCode.NotFound);
+
+        foreach (var script in (Guid[])[ownScript, Red.VictimProject.GeneratedScriptIds[0]])
+        {
+            foreach (var id in theirs)
+            {
+                var answer = await FilesProbes.RefusalAsync(
+                    Red.Victim, attacker, HttpMethod.Post, Url(script, id), sent: [script, id]);
+                answer.ShouldBe(unknown, $"script {script}, artifact {id}");
+            }
+        }
     }
 
     [Fact]

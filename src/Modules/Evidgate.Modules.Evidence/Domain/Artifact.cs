@@ -86,21 +86,20 @@ internal sealed partial class Artifact
         string? ownerCredentialId = null,
         string? fileName = null,
         Guid? manualRunId = null,
-        Guid? manualRunCaseId = null)
+        Guid? manualRunCaseId = null,
+        Guid? generatedScriptId = null,
+        short[]? scriptStepNos = null)
     {
         var ensuredKind = ArtifactKind.Ensure(kind);
-
-        // A run-less row is a requirement input, a healing patch or a manual result file; a run-bound row is not the last.
-        var ownerOk = runId is null
-            ? executionKey is null && attemptNo is null && attemptId is null
-                && (manualRunCaseId is null
-                    ? ArtifactKind.IsRequirement(ensuredKind) || ensuredKind == ArtifactKind.Patch
-                    : ArtifactKind.IsManualEvidence(ensuredKind))
-            : manualRunCaseId is null;
+        var runless = executionKey is null && attemptNo is null && attemptId is null;
+        var ownerOk = generatedScriptId is null
+            ? scriptStepNos is null && OwnerFits(ensuredKind, runId, runless, manualRunCaseId)
+            : runId is null && runless && manualRunCaseId is null
+                && ScriptOwnerFits(ensuredKind, sensitivity, scriptStepNos);
         if (!ownerOk || (manualRunId is null) != (manualRunCaseId is null))
         {
             throw new ArgumentException(
-                "a run-less artifact is a requirement input, a patch or a manual result file with no execution key, attempt number or attempt",
+                "a run-less artifact is a requirement input, a patch, a manual result file or a generated script's file with no execution key, attempt number or attempt",
                 nameof(runId));
         }
 
@@ -128,6 +127,8 @@ internal sealed partial class Artifact
         FileName = fileName;
         ManualRunId = manualRunId;
         ManualRunCaseId = manualRunCaseId;
+        GeneratedScriptId = generatedScriptId;
+        ScriptStepNos = scriptStepNos;
     }
 
     /// <summary>
@@ -387,7 +388,9 @@ internal sealed partial class Artifact
         ownerCredentialId: OwnerCredentialId,
         fileName: FileName,
         manualRunId: ManualRunId,
-        manualRunCaseId: ManualRunCaseId);
+        manualRunCaseId: ManualRunCaseId,
+        generatedScriptId: GeneratedScriptId,
+        scriptStepNos: ScriptStepNos);
 
     /// <summary>UUIDv7 id (00 §7).</summary>
     public Guid Id { get; }
@@ -399,8 +402,8 @@ internal sealed partial class Artifact
     public Guid ProjectId { get; }
 
     /// <summary>
-    /// The run the artifact was captured in, or null for a requirement input, a patch or a manual result file, which
-    /// belong to their project and to no run.
+    /// The run the artifact was captured in, or null for a requirement input, a patch, a manual result file or a
+    /// generated script's file, which belong to their project and to no run.
     /// </summary>
     public Guid? RunId { get; }
 
@@ -459,6 +462,12 @@ internal sealed partial class Artifact
 
     /// <summary>The pinned case of that manual run that owns the file; null on every other row.</summary>
     public Guid? ManualRunCaseId { get; }
+
+    /// <summary>The generated script that owns a page file; null on every other row.</summary>
+    public Guid? GeneratedScriptId { get; }
+
+    /// <summary>The numbers of the script's steps that were bound on the file's page; null on every other row.</summary>
+    public short[]? ScriptStepNos { get; }
 
     /// <summary>Optimistic-concurrency token (00 §7); the trigger owns the increment.</summary>
     public int Version { get; }

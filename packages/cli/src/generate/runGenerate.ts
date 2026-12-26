@@ -9,9 +9,13 @@ import type { RegisterGeneratedScriptRequest, ScriptStepBindingDto } from '@evid
 
 import { CliError } from '../errors.js';
 
+import { fileLimit, openCapture, type StepCapture } from './capture.js';
+import type { CaptureAllowance, CaptureOutcome } from './captureTypes.js';
+
 import { emitScriptBody } from './emitter.js';
 import { deriveScriptIdentity } from './scriptId.js';
 import { maskTitle } from './secretText.js';
+import type { EvidenceSummary } from './uploadEvidence.js';
 import { writeGeneratedScript } from './writeScript.js';
 
 import type { BoundStep, CaseStep, ExplorationCaps, ExplorationSession } from './types.js';
@@ -37,6 +41,8 @@ export interface GenerationContext {
   readonly revisionHash: string;
   readonly allowedOrigins: readonly string[];
   readonly caps: ExplorationCaps;
+  /** What the server lets this run keep of the pages; absent from a server that keeps nothing. */
+  readonly capture?: CaptureAllowance;
 }
 
 /** Structural seams for the session guard and binding engine, so this module stays pure-injectable. */
@@ -57,12 +63,19 @@ export interface GenerateRunDeps<Playwright> {
     session: ExplorationSession,
     steps: readonly CaseStep[],
     caps: ExplorationCaps,
+    capture?: StepCapture,
   ) => Promise<readonly BoundStep[]>;
   readonly toStepBinding: (step: BoundStep) => ScriptStepBindingDto;
   readonly register: (
     request: RegisterGeneratedScriptRequest,
     fingerprint: string,
   ) => Promise<unknown>;
+  /** Stores the captured files under the registered script. Never throws. */
+  readonly uploadEvidence: (
+    scriptId: string,
+    captured: CaptureOutcome,
+    maxFiles: number,
+  ) => Promise<EvidenceSummary>;
 }
 
 export interface GenerateRunInput {
@@ -83,6 +96,7 @@ export interface GenerateRunResult {
   readonly bound: number;
   readonly unbound: number;
   readonly notApplicable: number;
+  readonly evidence: EvidenceSummary;
 }
 
 function invalid(member: string): CliError {
@@ -178,6 +192,27 @@ function readCaps(value: unknown): ExplorationCaps {
   };
 }
 
+function flag(body: Record<string, unknown>, key: string): boolean {
+  const value = body[key];
+  if (typeof value !== 'boolean') {
+    throw invalid(`/capture/${key}`);
+  }
+  return value;
+}
+
+/** The caps may be lower than this client's own; a higher one is bounded where it is used. */
+function readCapture(value: unknown): CaptureAllowance {
+  const body = record(value, '/capture');
+  const cap = (key: string): number =>
+    integer(body[key], `/capture/${key}`, Number.MAX_SAFE_INTEGER);
+  return {
+    a11y_snapshot: flag(body, 'a11y_snapshot'),
+    screenshot: flag(body, 'screenshot'),
+    max_files: cap('max_files'),
+    max_screenshots: cap('max_screenshots'),
+  };
+}
+
 /**
  * The linked case's annotation id, or `undefined` for an unlinked case. The two link members are
  * null together: a link with no annotation id would emit a script nothing can ever match.
@@ -233,6 +268,7 @@ export function readGenerationContext(
     revisionHash,
     allowedOrigins: origins,
     caps: readCaps(root['caps']),
+    ...(root['capture'] === undefined ? {} : { capture: readCapture(root['capture']) }),
   };
 }
 
@@ -288,6 +324,7 @@ async function explore<Playwright>(
   input: GenerateRunInput,
   context: GenerationContext,
   deps: GenerateRunDeps<Playwright>,
+  capture: StepCapture | undefined,
 ): Promise<readonly BoundStep[]> {
   const playwright = await deps.loadPlaywright(input.cwd);
   const session = await deps.openExplorationSession({
@@ -299,7 +336,7 @@ async function explore<Playwright>(
   });
   let boundSteps: readonly BoundStep[];
   try {
-    boundSteps = await deps.bindSteps(session, context.steps, context.caps);
+    boundSteps = await deps.bindSteps(session, context.steps, context.caps, capture);
   } finally {
     await session.close().catch(() => undefined);
   }
@@ -362,7 +399,8 @@ export async function runGenerate<Playwright>(
   deps: GenerateRunDeps<Playwright>,
 ): Promise<GenerateRunResult> {
   const context = await loadContext(input, deps);
-  const boundSteps = await explore(input, context, deps);
+  const capture = openCapture(context.capture);
+  const boundSteps = await explore(input, context, deps, capture);
   const body = emitScriptBody({
     title: maskTitle(context.caseTitle),
     ...(context.annotationId === undefined ? {} : { annotationId: context.annotationId }),
@@ -385,7 +423,19 @@ export async function runGenerate<Playwright>(
     identity.fingerprint,
   );
   const registered = readRegistered(answer, identity);
+  // Only now: the files are stored under the script, so it has to exist.
+  const evidence =
+    capture === undefined || context.capture === undefined
+      ? { stored: 0, skipped: 0, failed: 0, reasons: {} }
+      : await deps.uploadEvidence(
+          identity.scriptId,
+          capture.outcome(
+            new Set(boundSteps.filter((step) => step.state === 'bound').map((step) => step.no)),
+          ),
+          fileLimit(context.capture),
+        );
   return {
+    evidence,
     scriptId: identity.scriptId,
     state: registered.state,
     contentHash: identity.contentHash,

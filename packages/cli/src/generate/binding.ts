@@ -4,6 +4,7 @@
 import type { Locator as PlaywrightLocator } from '@playwright/test';
 
 import { CliError } from '../errors.js';
+import type { StepCapture } from './capture.js';
 import { isDestructive } from './destructive.js';
 import { absenceTargets, candidateGroups, countMatches, rolesForAction } from './locators.js';
 import { QUOTED_SPAN, maskTitle } from './secretText.js';
@@ -66,6 +67,8 @@ interface BindState {
   blocked: boolean;
   /** Page URL at which a refused request happened, or null. */
   refusalUrl: string | null;
+  /** Keeps what the bound steps saw; absent when this run keeps nothing. */
+  readonly capture: StepCapture | undefined;
 }
 
 const TRIAL_TIMEOUT_MS = 1500;
@@ -228,7 +231,9 @@ async function bindGoto(
   if (assertion === null) return classify(step.no, title, ops, null);
   const extra = await bindAssertion(session, assertion, true);
   if (!extra.ok) return unbound(step.no, title, extra.reason);
-  return classify(step.no, title, [...ops, ...extra.ops], assertion);
+  const bound = classify(step.no, title, [...ops, ...extra.ops], assertion);
+  if (bound.state === 'bound') await state.capture?.step(session, step.no);
+  return bound;
 }
 
 async function bindElementAction(
@@ -260,6 +265,7 @@ async function bindElementAction(
   if (action.kind === 'click' && isDestructive(action.target.name, stripQuotes(step.action))) {
     state.blocked = true;
     if (step.expected.trim().length > 0) return unbound(step.no, title, 'element_not_reached');
+    await state.capture?.step(session, step.no);
     return {
       no: step.no,
       title,
@@ -267,6 +273,7 @@ async function bindElementAction(
       operations: [operationFor(action, resolution.locator)],
     };
   }
+  await state.capture?.step(session, step.no);
   const acted = await performAction(session, handle, action);
   // A failed action may still have started a navigation: its origin and caps are checked too.
   await session.checkpoint();
@@ -299,11 +306,32 @@ async function bindOne(
   return bindElementAction(session, step, action, assertion, state, title);
 }
 
+/**
+ * The case's values are withheld before the first outline is kept: a page may already
+ * show what a later step types, or what a step that is never run would have typed.
+ */
+function withholdCaseValues(capture: StepCapture, steps: readonly CaseStep[]): void {
+  for (const step of steps) {
+    const whole = readStep(step);
+    // A free-text expected result must not hide the value its action types.
+    const reading = whole.kind === 'readable' ? whole : readStep({ ...step, expected: '' });
+    if (reading.kind === 'unreadable') {
+      // Which quoted text is a value cannot be told, so none of the action's may be stored.
+      for (const [span] of step.action.matchAll(QUOTED_SPAN)) capture.withhold(span.slice(1, -1));
+      continue;
+    }
+    const { action, assertion } = reading;
+    if (action.kind === 'fill' || action.kind === 'select') capture.withhold(action.value);
+    for (const value of stepSecrets(action, assertion).mask) capture.withhold(value);
+  }
+}
+
 /** Binds every case step in order against the session, starting from the environment's base URL. */
 export async function bindSteps(
   session: ExplorationSession,
   steps: readonly CaseStep[],
   caps: ExplorationCaps,
+  capture?: StepCapture,
 ): Promise<BoundStep[]> {
   if (steps.length > caps.steps) {
     throw new CliError(
@@ -314,6 +342,7 @@ export async function bindSteps(
     );
   }
   try {
+    if (capture !== undefined) withholdCaseValues(capture, steps);
     await session.withinDeadline(async () => {
       await session.goto('');
       await session.checkpoint();
@@ -321,6 +350,7 @@ export async function bindSteps(
     const state: BindState = {
       blocked: false,
       refusalUrl: session.takeRefusal() ? session.page.url() : null,
+      capture,
     };
     const bound: BoundStep[] = [];
     for (const step of steps) {

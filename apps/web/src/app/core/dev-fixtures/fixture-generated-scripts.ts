@@ -1,5 +1,5 @@
 // The generated-scripts fixture scenario: one synthetic project behind the list, detail, content,
-// approve, stability-check, activate, retire and testability routes. Each screen state is reached
+// file list, file download, approve, stability-check, activate, retire and testability routes. Each screen state is reached
 // by a script id (state, lint, runs, revision) or by the operation's `fixture.variant.<operation>`
 // toggle; writes mutate this scenario's state so a re-read shows their result, and only ids the
 // corpus holds are answered — anything else falls through to the rest of the backend.
@@ -13,6 +13,7 @@ import { answer } from './fixture-requirement-seed';
 import { queryParameter } from './fixture-routes';
 import { DEFAULT_FIXTURE_VARIANT } from './fixture-toggles';
 import { refusalFor, unprocessable } from './fixture-generated-scripts-answers';
+import { scriptFileDownload, scriptFileList } from './fixture-generated-scripts-files';
 import {
   NAMED_SPECS,
   TESTABILITY_VARIANTS,
@@ -138,6 +139,12 @@ export class GeneratedScriptsFixtureScenario {
     relativePath: string,
     variantFor: (operation: string) => string,
   ): FixtureEntry | undefined {
+    const artifactId = /^\/artifacts\/([^/]+)\/download-url$/.exec(relativePath)?.[1];
+    if (artifactId !== undefined) {
+      return request.method === 'GET'
+        ? scriptFileDownload(request, artifactId, variantFor)
+        : undefined;
+    }
     const rest = /^\/projects\/[^/]+\/(.+)$/.exec(relativePath)?.[1];
     if (rest === undefined) return undefined;
     if (rest === 'generated-scripts') {
@@ -151,7 +158,7 @@ export class GeneratedScriptsFixtureScenario {
         : undefined;
     }
     const match =
-      /^generated-scripts\/([^/]+)(?:\/(content|approve|stability-check|activate|retire))?$/.exec(
+      /^generated-scripts\/([^/]+)(?:\/(content|artifacts|approve|stability-check|activate|retire))?$/.exec(
         rest,
       );
     const scriptId = match?.[1];
@@ -164,6 +171,11 @@ export class GeneratedScriptsFixtureScenario {
     }
     if (request.method === 'GET' && tail === 'content') {
       return this.content(request, scriptId, variantFor('getGeneratedScriptContent'));
+    }
+    if (request.method === 'GET' && tail === 'artifacts') {
+      return this.state.mutableOf(scriptId) === undefined
+        ? undefined
+        : scriptFileList(request, scriptId, variantFor('listGeneratedScriptArtifacts'));
     }
     if (request.method !== 'POST') return undefined;
     if (tail === 'approve') {

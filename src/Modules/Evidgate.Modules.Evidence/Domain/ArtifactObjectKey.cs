@@ -13,8 +13,9 @@ internal static class ArtifactObjectKey
 
     /// <summary>
     /// True when the row's stored <c>object_key</c> is exactly the final key the row's own coordinates mint: the run
-    /// key of <see cref="ArtifactKeyMinter.Mint"/> for a run-bound row, the input key of
-    /// <see cref="ArtifactKeyMinter.Input"/> for a requirement-input row. The shape CHECK enforces this in the
+    /// key of <see cref="ArtifactKeyMinter.Mint"/> for a run-bound row, the script key of
+    /// <see cref="ArtifactKeyMinter.Script"/> for a generated script's file, the input key of
+    /// <see cref="ArtifactKeyMinter.Input"/> for every other run-less row. The shape CHECK enforces this in the
     /// database; this is the same statement in code, so the read never names an object the row does not own.
     /// </summary>
     /// <param name="artifact">The row about to be read.</param>
@@ -23,10 +24,10 @@ internal static class ArtifactObjectKey
     {
         if (artifact.RunId is null)
         {
-            return string.Equals(
-                artifact.ObjectKey,
-                ArtifactKeyMinter.Input(artifact.OrgId, artifact.ProjectId, artifact.Id),
-                StringComparison.Ordinal);
+            var runless = artifact.GeneratedScriptId is { } scriptId
+                ? ArtifactKeyMinter.Script(artifact.OrgId, artifact.ProjectId, scriptId, artifact.Id)
+                : ArtifactKeyMinter.Input(artifact.OrgId, artifact.ProjectId, artifact.Id);
+            return string.Equals(artifact.ObjectKey, runless, StringComparison.Ordinal);
         }
 
         string minted;

@@ -347,7 +347,9 @@ public sealed class HostileFixtureTests(GeneratedHostileFixtures generated) : IC
             .ReadPrefixAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>(), Arg.Any<string?>())
             .Returns(call => Task.FromResult<byte[]?>(bytes[..Math.Min(bytes.Length, call.ArgAt<int>(1))]));
 
-        var verifier = new ArtifactCompletionVerifier(scopes, db, tenant, permissions, storage, Substitute.For<IAgentJobAccess>());
+        var verifier = new ArtifactCompletionVerifier(
+            scopes, db, tenant, permissions, storage, Substitute.For<IAgentJobAccess>(),
+            Substitute.For<IGeneratedScriptEvidenceTargets>());
         var principal = RequestPrincipal.Service(
             projectId, [Permissions.Artifact.Write], credentialId: IngestTestWorld.OwnerId);
 

@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Endpoints;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
@@ -21,7 +22,8 @@ namespace Evidgate.Modules.Evidence.Application;
 /// What one completion asks the writer to commit: the artifact, the verdict the verifier derived, the caller's
 /// identity and which row shape the route may touch. A producer completion addresses run-bound rows; an
 /// authoring-input completion addresses run-less requirement rows; a manual-result completion addresses the
-/// run-less file of one run case. Only the owning member may complete a member-owned row.
+/// run-less file of one run case; a script-file completion addresses the page file of one generated script. Only the
+/// owning member (or, for a script file, the owning API token) may complete such a row.
 /// </summary>
 /// <param name="ArtifactId">The artifact the route addressed.</param>
 /// <param name="Verdict">The server-derived storage verdict.</param>
@@ -31,6 +33,7 @@ namespace Evidgate.Modules.Evidence.Application;
 /// <param name="ManualRunId">The manual run the route names; a manual-result row must belong to it.</param>
 /// <param name="ManualRunCaseId">The run case of that run the file must belong to.</param>
 /// <param name="Holder">The job-lease holder, when the caller is an agent or a hosted worker; null otherwise.</param>
+/// <param name="GeneratedScriptId">The script the route names; a page file must belong to it.</param>
 internal sealed record ArtifactCompletionWrite(
     Guid ArtifactId,
     ArtifactCompletionVerdict Verdict,
@@ -39,7 +42,8 @@ internal sealed record ArtifactCompletionWrite(
     Guid? RouteProjectId = null,
     Guid? ManualRunId = null,
     Guid? ManualRunCaseId = null,
-    JobHolder? Holder = null);
+    JobHolder? Holder = null,
+    Guid? GeneratedScriptId = null);
 
 /// <summary>
 /// The outcome of one completion commit: the answer to render and whether the row already held a stored outcome
@@ -74,7 +78,8 @@ internal sealed class ArtifactCompletionWriter(
     IOptions<ParseRunnerOptions> parseOptions,
     IRawReportProducerKindReader producerKinds,
     ITenantScopeAccessor scopes,
-    IAgentJobAccess jobs)
+    IAgentJobAccess jobs,
+    IGeneratedScriptEvidenceTargets scripts)
 {
     /// <summary>The outbox aggregate the rows belong to (00 §5.3).</summary>
     private const string AggregateType = "artifact";
@@ -155,9 +160,10 @@ internal sealed class ArtifactCompletionWriter(
         // re-checked here because the verdict was derived before this transaction and a command can reach the
         // handler without passing the endpoint.
         if (row is null
-            || !ArtifactRow.Matches(row.RunId, row.ManualRunCaseId, write.Row)
+            || !ArtifactRow.Matches(row.RunId, row.ManualRunCaseId, row.GeneratedScriptId, write.Row)
             || (write.Row == ArtifactCompletionRow.ManualResult
                 && (row.ManualRunId != write.ManualRunId || row.ManualRunCaseId != write.ManualRunCaseId))
+            || (write.Row == ArtifactCompletionRow.GeneratedScript && row.GeneratedScriptId != write.GeneratedScriptId)
             || !ArtifactRow.Owned(write.Row, row.OwnerCredentialId, write.CallerIdentity))
         {
             return Result.Failure<Artifact>(EvidenceErrors.ArtifactNotFound);
@@ -177,7 +183,8 @@ internal sealed class ArtifactCompletionWriter(
         CancellationToken cancellationToken)
     {
         if (row is null
-            || !ArtifactRow.Matches(row.RunId, row.ManualRunCaseId, ArtifactCompletionRow.RunBound)
+            || !ArtifactRow.Matches(
+                row.RunId, row.ManualRunCaseId, row.GeneratedScriptId, ArtifactCompletionRow.RunBound)
             || row.RunId is not { } runId
             || string.IsNullOrEmpty(row.ExecutionKey)
             || !string.Equals(row.OwnerCredentialId, holder.CredentialId.ToString("D"), StringComparison.Ordinal))
@@ -221,31 +228,16 @@ internal sealed class ArtifactCompletionWriter(
             : Result.Failure<Artifact>(AgentJobErrors.NotFound);
     }
 
-    /// <summary>The project guard, the state guard, the outcome update and the outbox rows of one completion.</summary>
+    /// <summary>The commit-time guards, the outcome update and the outbox rows of one completion.</summary>
     private async ValueTask<ArtifactCompletionCommit> CommitAsync(
         EvidenceDbContext context,
         ArtifactCompletionWrite write,
         Artifact row,
         CancellationToken cancellationToken)
     {
-        // The project guard the verifier applied before its storage calls, re-applied here at commit time: a
-        // project that flipped to `deleted` between the verifier and this transaction must not commit `ready`
-        // bytes and outbox rows. A stored outcome returned above is never re-guarded, so
-        // only a still-pending artifact is refused — the same 409 the verifier answers (review S-F3).
-        var projectStatus = await db
-            .ScalarAsync<string>(ProjectStatusSql, new { project_id = row.ProjectId }, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (projectStatus is null || string.Equals(projectStatus, ProjectDeleted, StringComparison.Ordinal))
+        if (await RefusalAsync(row, cancellationToken).ConfigureAwait(false) is { } refusal)
         {
-            return new ArtifactCompletionCommit(
-                Result.Failure<CompleteResponse>(EvidenceErrors.ProjectDeleting), Replay: false);
-        }
-
-        if (!IsCompletable(row.State))
-        {
-            return new ArtifactCompletionCommit(
-                Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactStateConflict), Replay: false);
+            return new ArtifactCompletionCommit(Result.Failure<CompleteResponse>(refusal), Replay: false);
         }
 
         // A completable row is only ever rejected with a reason: the verifier derives the code from the object it
@@ -286,6 +278,35 @@ internal sealed class ArtifactCompletionWriter(
         }
 
         return new ArtifactCompletionCommit(Result.Success(Respond(next)), Replay: false);
+    }
+
+    /// <summary>
+    /// The guards the verifier applied before its storage calls, re-applied here at commit time: a project that
+    /// flipped to <c>deleted</c>, or a script retired, between the verifier and this transaction must not commit
+    /// <c>ready</c> bytes and outbox rows. A stored outcome is never re-guarded, so only a still-pending artifact is
+    /// refused, with the same 409 the verifier answers.
+    /// </summary>
+    private async ValueTask<Error?> RefusalAsync(Artifact row, CancellationToken cancellationToken)
+    {
+        var projectStatus = await db
+            .ScalarAsync<string>(ProjectStatusSql, new { project_id = row.ProjectId }, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (projectStatus is null || string.Equals(projectStatus, ProjectDeleted, StringComparison.Ordinal))
+        {
+            return EvidenceErrors.ProjectDeleting;
+        }
+
+        if (!IsCompletable(row.State))
+        {
+            return EvidenceErrors.ArtifactStateConflict;
+        }
+
+        return row.GeneratedScriptId is { } scriptId
+            && await scripts.FindAsync(scopes.Require().OrgId, scriptId, cancellationToken).ConfigureAwait(false)
+                is { Retired: true }
+                ? EvidenceErrors.ScriptRetired
+                : null;
     }
 
     /// <summary>Saves the outcome update; the concurrency loser or an illegal-transition refusal becomes a commit.</summary>

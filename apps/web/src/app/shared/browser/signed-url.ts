@@ -4,7 +4,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, InjectionToken } from '@angular/core';
 
-function isWebAddress(url: string | null | undefined): url is string {
+export function isWebAddress(url: string | null | undefined): url is string {
   return !!url && /^https?:\/\//i.test(url);
 }
 
