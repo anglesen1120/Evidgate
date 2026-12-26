@@ -243,6 +243,12 @@ public sealed class IsolationProject
     /// <summary>Two registered generated scripts with an unbound step (<c>{s}</c>).</summary>
     public required IReadOnlyList<Guid> GeneratedScriptIds { get; init; }
 
+    /// <summary>
+    /// One ready page file of the first generated script, inserted by the owner connection, owned by the org admin —
+    /// <c>{a}</c> of <c>…/generated-scripts/{s}/artifacts/{a}/complete</c>, whose own control answers the stored outcome.
+    /// </summary>
+    public required Guid ScriptFileArtifactId { get; init; }
+
     /// <summary>A third generated script whose one step is bound, so approval succeeds (<c>{s}</c> of the approve probe).</summary>
     public required Guid ApprovableScriptId { get; init; }
 
@@ -1202,6 +1208,8 @@ public sealed class IsolationWorld
             var authoringInputArtifact = await SeedInputArtifactAsync(org, project, admin.UserId).ConfigureAwait(false);
             var manualEvidenceArtifact = await SeedManualEvidenceArtifactAsync(
                 org, project, admin.UserId, manualRuns[0], manualRunCases[0]).ConfigureAwait(false);
+            var scriptFileArtifact = await SeedScriptFileArtifactAsync(
+                org, project, admin.UserId, generatedScripts[0]).ConfigureAwait(false);
 
             // One queued generation per project, inserted by the owner connection: the generation detail, cancel and
             // accept probes name a real row of the victim tenant, and the list walk pages it.
@@ -1301,6 +1309,7 @@ public sealed class IsolationWorld
                 ManualEvidenceArtifactId = manualEvidenceArtifact,
                 ScriptRegistration = scriptRegistration,
                 GeneratedScriptIds = generatedScripts,
+                ScriptFileArtifactId = scriptFileArtifact,
                 ApprovableScriptId = approvableScript,
                 ApprovableContentHash = approvableHash,
                 ApprovedScriptId = approvedScript,
@@ -1735,6 +1744,33 @@ public sealed class IsolationWorld
             command.Parameters.AddWithValue("project", project);
             command.Parameters.AddWithValue("run", run);
             command.Parameters.AddWithValue("run_case", runCase);
+            command.Parameters.AddWithValue("owner", ownerUserId);
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return id;
+        }
+
+        /// <summary>
+        /// One ready page file of a generated script, the completed upload's stored outcome: <c>ready</c> with a clean
+        /// scan, owner the org admin so the isolation probes' own complete answers the stored outcome.
+        /// </summary>
+        private async Task<Guid> SeedScriptFileArtifactAsync(Guid org, Guid project, Guid ownerUserId, Guid script)
+        {
+            var id = Guid.CreateVersion7();
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            const string sql = """
+                insert into public.artifact
+                    (id, org_id, project_id, generated_script_id, script_step_nos, kind, object_key, media_type,
+                     checksum, sensitivity, scan_state, state, bytes, owner_credential_id)
+                values (@id, @org, @project, @script, '{1}'::smallint[], 'a11y_snapshot',
+                    'org/' || @org::text || '/project/' || @project::text || '/script/' || @script::text || '/' || @id::text,
+                    'application/json', 'sha256:' || repeat('f', 64), 'sensitive', 'clean', 'ready', 128,
+                    'user:' || @owner::text)
+                """;
+            await using var command = new NpgsqlCommand(sql, connection);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("org", org);
+            command.Parameters.AddWithValue("project", project);
+            command.Parameters.AddWithValue("script", script);
             command.Parameters.AddWithValue("owner", ownerUserId);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             return id;

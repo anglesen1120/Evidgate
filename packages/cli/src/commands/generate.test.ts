@@ -267,6 +267,7 @@ describe('generate command', () => {
       'bound',
       'unbound',
       'not_applicable',
+      'evidence',
     ]);
     expect(summary['state']).toBe('draft');
     expect(summary['content_hash']).toBe(request.content_hash);
@@ -342,7 +343,7 @@ describe('generate command', () => {
     expect(content).toContain(`// evidgate.script: ${files[0]?.replace('.spec.ts', '')}`);
   }, 60_000);
 
-  it('prints the no-evidence line exactly once in human mode', async () => {
+  it('reports zero evidence counts for a context that carries no capture object', async () => {
     const steps = [{ no: 1, action: 'Click Save', expected: 'Saved' }];
     const stub = stubFetch((call) => {
       if (call.url.endsWith('/generated-scripts/context')) {
@@ -355,6 +356,33 @@ describe('generate command', () => {
     const code = await main(argv(), baseEnv(app.origin), out.io, { fetch: stub.fetchImpl });
     expect(code, out.stderr.join('')).toBe(0);
     const stdout = out.stdout.join('');
-    expect(stdout.match(/no page evidence/gi)).toHaveLength(1);
+    expect(stdout).toContain('\nevidence stored=0 skipped=0 failed=0\n');
+    expect(stub.calls).toHaveLength(2);
+  }, 60_000);
+
+  it('keeps the registered script and exit 0 when the evidence is refused', async () => {
+    const steps = [{ no: 1, action: 'Click the Save button', expected: '' }];
+    const stub = stubFetch((call) => {
+      if (call.url.endsWith('/generated-scripts/context')) {
+        return jsonResponse(200, {
+          ...contextBody(app.origin, steps),
+          capture: { a11y_snapshot: true, screenshot: false, max_files: 20, max_screenshots: 10 },
+        });
+      }
+      if (call.url.endsWith('/artifacts/upload-url')) {
+        const error = { code: 'quota_exceeded', message: 'SERVER-canary', request_id: 'r1' };
+        return jsonResponse(429, { error: { ...error, retryable: false } });
+      }
+      const body = call.json as { content: string; content_hash: string };
+      return registered(body.content, body.content_hash);
+    });
+    const out = capture();
+    const code = await main(argv(), baseEnv(app.origin), out.io, { fetch: stub.fetchImpl });
+    expect(code, out.stderr.join('')).toBe(0);
+    const stdout = out.stdout.join('');
+    expect(stdout).toContain('\nevidence stored=0 skipped=1 failed=0 reasons=quota_exceeded:1\n');
+    expect(stdout).not.toContain('canary');
+    expect(await readdir(outDir)).toHaveLength(1);
+    expect(stub.calls).toHaveLength(3);
   }, 60_000);
 });

@@ -1,5 +1,5 @@
 // The generated-scripts screen's one data path: the list, one script with its ETag, the stored
-// source, the project's testability and the four writes. Every call goes through the generated SDK
+// source, its page files, the project's testability and the four writes. Every call goes through the generated SDK
 // and `ApiGateway`, so a refusal reaches the stores as the same typed `ApiRequestError`.
 //
 // The ETag of a read is the script `version`; approve and activate quote it in `If-Match`, so a
@@ -12,9 +12,11 @@ import {
   getGeneratedScript,
   getGeneratedScriptContent,
   getProjectTestability,
+  listGeneratedScriptArtifacts,
   listGeneratedScripts,
   retireGeneratedScript,
   type ApproveGeneratedScriptResponse,
+  type GeneratedScriptArtifactList,
   type GeneratedScriptContentDto,
   type GeneratedScriptDetailDto,
   type GeneratedScriptListResponse,
@@ -90,6 +92,21 @@ export class GeneratedScriptsDataService {
       }),
     );
     return { content: response.data, etag: response.headers.get('ETag') ?? '' };
+  }
+
+  /** The page files stored for one script; their content is read only through the download gate. */
+  files(
+    projectId: string,
+    scriptId: string,
+    signal?: AbortSignal,
+  ): Promise<GeneratedScriptArtifactList> {
+    return this.gateway.call((client) =>
+      listGeneratedScriptArtifacts({
+        client,
+        path: { p: projectId, s: scriptId },
+        ...(signal === undefined ? {} : { signal }),
+      }),
+    );
   }
 
   testability(projectId: string, signal?: AbortSignal): Promise<ProjectTestabilityDto> {

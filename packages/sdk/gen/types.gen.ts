@@ -20,6 +20,69 @@ export type ScriptGenerationContextResponse = {
     manual_case: ScriptGenerationCaseDto;
     environment: ScriptGenerationEnvironmentDto;
     caps: ScriptGenerationCapsDto;
+    capture?: ScriptGenerationCaptureDto;
+};
+
+/**
+ * The page files a session may store with its script. A client that gets no `capture` object stores none.
+ */
+export type ScriptGenerationCaptureDto = {
+    /**
+     * The project captures page outlines.
+     */
+    a11y_snapshot: boolean;
+    /**
+     * True only when the project's own capture policy switches screenshots on.
+     */
+    screenshot: boolean;
+    max_files: number;
+    max_screenshots: number;
+};
+
+/**
+ * Body of `createGeneratedScriptArtifactUploadUrl`.
+ */
+export type GeneratedScriptArtifactUploadRequest = {
+    kind: 'a11y_snapshot' | 'screenshot';
+    media_type: string;
+    bytes: number;
+    sha256: string;
+    step_nos: Array<number>;
+};
+
+/**
+ * The answer of `listGeneratedScriptArtifacts`.
+ */
+export type GeneratedScriptArtifactList = {
+    items: Array<GeneratedScriptArtifact>;
+};
+
+/**
+ * One stored page file of a generated script. It carries no object key, checksum or address.
+ */
+export type GeneratedScriptArtifact = {
+    artifact_id: string;
+    kind: 'a11y_snapshot' | 'screenshot';
+    media_type: string;
+    /**
+     * The stored length; `null` when `content_gated` is true.
+     */
+    bytes: number | null;
+    /**
+     * The steps bound on the page, ascending.
+     */
+    step_nos: Array<number>;
+    created_at: string;
+    state: 'ready' | 'pending_delete' | 'deleted';
+    scan_state: 'pending' | 'clean' | 'flagged' | null;
+    /**
+     * True when the caller may not read the content: the caller lacks `artifact:read_sensitive`, or the file is being or already deleted.
+     */
+    content_gated: boolean;
+    /**
+     * Why the file offers no action at all; `null` when it does. A file still awaiting its secret scan is not downloadable yet, which `scan_state` says.
+     */
+    unavailable_reason: 'flagged' | 'deleted' | null;
 };
 
 export type ScriptGenerationCaseDto = {
@@ -24910,6 +24973,183 @@ export type RetireGeneratedScriptResponses = {
 };
 
 export type RetireGeneratedScriptResponse = RetireGeneratedScriptResponses[keyof RetireGeneratedScriptResponses];
+
+export type CreateGeneratedScriptArtifactUploadUrlData = {
+    body: GeneratedScriptArtifactUploadRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/artifacts/upload-url';
+};
+
+export type CreateGeneratedScriptArtifactUploadUrlErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateGeneratedScriptArtifactUploadUrlError = CreateGeneratedScriptArtifactUploadUrlErrors[keyof CreateGeneratedScriptArtifactUploadUrlErrors];
+
+export type CreateGeneratedScriptArtifactUploadUrlResponses = {
+    /**
+     * Upload URL issued
+     */
+    200: UploadUrlResponse;
+};
+
+export type CreateGeneratedScriptArtifactUploadUrlResponse = CreateGeneratedScriptArtifactUploadUrlResponses[keyof CreateGeneratedScriptArtifactUploadUrlResponses];
+
+export type CompleteGeneratedScriptArtifactData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        s: string;
+        a: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/artifacts/{a}/complete';
+};
+
+export type CompleteGeneratedScriptArtifactErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CompleteGeneratedScriptArtifactError = CompleteGeneratedScriptArtifactErrors[keyof CompleteGeneratedScriptArtifactErrors];
+
+export type CompleteGeneratedScriptArtifactResponses = {
+    /**
+     * The verification outcome
+     */
+    200: CompleteResponse;
+};
+
+export type CompleteGeneratedScriptArtifactResponse = CompleteGeneratedScriptArtifactResponses[keyof CompleteGeneratedScriptArtifactResponses];
+
+export type ListGeneratedScriptArtifactsData = {
+    body?: never;
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/artifacts';
+};
+
+export type ListGeneratedScriptArtifactsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListGeneratedScriptArtifactsError = ListGeneratedScriptArtifactsErrors[keyof ListGeneratedScriptArtifactsErrors];
+
+export type ListGeneratedScriptArtifactsResponses = {
+    /**
+     * The script's files
+     */
+    200: GeneratedScriptArtifactList;
+};
+
+export type ListGeneratedScriptArtifactsResponse = ListGeneratedScriptArtifactsResponses[keyof ListGeneratedScriptArtifactsResponses];
 
 export type GetProjectTestabilityData = {
     body?: never;

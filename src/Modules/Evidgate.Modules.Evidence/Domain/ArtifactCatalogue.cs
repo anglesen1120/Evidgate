@@ -60,6 +60,13 @@ internal static class ArtifactKind
     public static bool IsManualEvidence(string? kind) =>
         kind is not null && ManualEvidenceKinds.Contains(kind, StringComparer.Ordinal);
 
+    /// <summary>The two kinds <c>evidgate generate</c> stores for a generated script's pages.</summary>
+    public static readonly IReadOnlyList<string> ScriptFileKinds = [A11ySnapshot, Screenshot];
+
+    /// <summary>True when <paramref name="kind"/> is one a generated script may own.</summary>
+    public static bool IsScriptFile(string? kind) =>
+        kind is not null && ScriptFileKinds.Contains(kind, StringComparer.Ordinal);
+
     /// <summary>The kind, or an <see cref="ArgumentOutOfRangeException"/> when it is outside the closed list (C6).</summary>
     public static string Ensure(string kind) =>
         IsKnown(kind)

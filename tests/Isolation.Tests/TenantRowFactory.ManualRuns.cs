@@ -68,13 +68,13 @@ internal sealed partial class TenantRowFactory
     /// A manual result file (0179) has no run or attempt and an input-form key; the run-bound shape a generated
     /// artifact has would be refused by artifact_run_scope_check before the run case key is asked.
     /// </summary>
-    private static void ApplyManualArtifactShape(
+    private static void ApplyRunlessArtifactShape(
         string table,
         string? corruptedForeignKey,
         Dictionary<string, object> values)
     {
         if (!string.Equals(table, "public.artifact", StringComparison.Ordinal)
-            || !string.Equals(corruptedForeignKey, "artifact_manual_run_case_fk", StringComparison.Ordinal))
+            || corruptedForeignKey is not ("artifact_manual_run_case_fk" or "artifact_generated_script_fk"))
         {
             return;
         }
@@ -83,8 +83,18 @@ internal sealed partial class TenantRowFactory
         values.Remove("execution_key");
         values.Remove("attempt_no");
         values["kind"] = "screenshot";
-        values["object_key"] = $"org/{values[TenantFkScan.TenantColumn]}/project/{values["project_id"]}"
-            + $"/input/{values[TenantFkScan.TenantKeyColumn]}";
+        var prefix = $"org/{values[TenantFkScan.TenantColumn]}/project/{values["project_id"]}";
+        if (string.Equals(corruptedForeignKey, "artifact_manual_run_case_fk", StringComparison.Ordinal))
+        {
+            values["object_key"] = $"{prefix}/input/{values[TenantFkScan.TenantKeyColumn]}";
+            return;
+        }
+
+        // A script file is sensitive, names its steps and embeds its script in the key (artifact_script_owner_check).
+        values["sensitivity"] = "sensitive";
+        values["script_step_nos"] = new short[] { 1 };
+        values["object_key"] =
+            $"{prefix}/script/{values["generated_script_id"]}/{values[TenantFkScan.TenantKeyColumn]}";
     }
 
     private async Task GiveManualRunCaseItsVersionAsync(

@@ -13,6 +13,7 @@ using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Catalog.Contracts;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Mediator;
 
@@ -35,6 +36,7 @@ internal sealed record ResolveScriptGenerationContextCommand(Guid ProjectId, Jso
 /// <param name="catalog">Answers which linked catalog cases are archived.</param>
 /// <param name="environments">Reads the environment's current revision.</param>
 /// <param name="caps">The exploration caps in force.</param>
+/// <param name="captureOptions">The project's capture switches.</param>
 /// <param name="schemas">The contract schema set.</param>
 /// <param name="audit">The audit trail.</param>
 [AuditedAction("authoring.script.context_read")]
@@ -47,6 +49,7 @@ internal sealed class ResolveScriptGenerationContextCommandHandler(
     ICatalogContracts catalog,
     IScriptEnvironmentReader environments,
     ScriptGenerationCapsResolver caps,
+    ICaptureOptionsReader captureOptions,
     Lazy<ContractSchemaSet> schemas,
     IAuditTrail audit) : ICommandHandler<ResolveScriptGenerationContextCommand, Result<ScriptGenerationContextResponse>>
 {
@@ -120,6 +123,7 @@ internal sealed class ResolveScriptGenerationContextCommandHandler(
 
         DescribeAudit(caseRow, resolution, steps.Count, projectId);
 
+        var capture = await CaptureAsync(orgId, projectId, cancellationToken).ConfigureAwait(false);
         var limits = caps.Current;
         return Result.Success(new ScriptGenerationContextResponse(
             orgId,
@@ -129,7 +133,23 @@ internal sealed class ResolveScriptGenerationContextCommandHandler(
                 resolution.BaseUrl,
                 resolution.RevisionHash,
                 resolution.AllowedOrigins),
-            new ScriptGenerationCapsDto(limits.Pages, limits.Steps, limits.Seconds, limits.DomBytes)));
+            new ScriptGenerationCapsDto(limits.Pages, limits.Steps, limits.Seconds, limits.DomBytes),
+            capture));
+    }
+
+    private async ValueTask<ScriptGenerationCaptureDto> CaptureAsync(
+        Guid orgId,
+        Guid projectId,
+        CancellationToken cancellationToken)
+    {
+        var kinds = await captureOptions.GetAsync(orgId, projectId, cancellationToken).ConfigureAwait(false);
+
+        // An outline follows the effective switch; a screenshot needs the project's own row, as its upload does.
+        return new ScriptGenerationCaptureDto(
+            kinds.Any(kind => kind.Kind == ArtifactKinds.A11ySnapshot && kind.CaptureEnabled),
+            kinds.Any(kind => kind.Kind == ArtifactKinds.Screenshot && kind is { CaptureEnabled: true, HasProjectPolicy: true }),
+            GeneratedScriptFileLimits.MaxFiles,
+            GeneratedScriptFileLimits.MaxScreenshots);
     }
 
     private Error? ValidateBody(JsonElement body)

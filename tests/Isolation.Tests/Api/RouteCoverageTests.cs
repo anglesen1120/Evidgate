@@ -263,6 +263,10 @@ public sealed class RouteCoverageTests
         ("POST", "/v1/manual-runs/{r}/cases/{c}/files/upload-url", "manual_run:write"),
         ("POST", "/v1/manual-runs/{r}/cases/{c}/files/{a}/complete", "manual_run:write"),
         ("GET", "/v1/manual-runs/{r}/summary", "authoring:read"),
+        // The page files of a generated script: storing one is the generation gate, the list the authoring read.
+        ("POST", "/v1/projects/{p}/generated-scripts/{s}/artifacts/upload-url", "script:generate"),
+        ("POST", "/v1/projects/{p}/generated-scripts/{s}/artifacts/{a}/complete", "script:generate"),
+        ("GET", "/v1/projects/{p}/generated-scripts/{s}/artifacts", "authoring:read"),
         // Filing a bug: the write consent is the connection admin's, filing its own code.
         ("POST", "/v1/projects/{p}/tracker-connections/{c}/write-consent", "project:write"),
         ("DELETE", "/v1/projects/{p}/tracker-connections/{c}/write-consent", "project:write"),

@@ -37,6 +37,7 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringIntakeEndpoints.GetAsync",
         "AuthoringInputEndpoints.GetInputAsync",
         "AuthoringInputEndpoints.GetUploadPolicyAsync",
+        "GeneratedScriptArtifactEndpoints.ListAsync",
         "AuthoringManualCaseEndpoints.GetAsync",
         "AuthoringManualCaseEndpoints.ListAsync",
         "AuthoringNodeEndpoints.GetTreeAsync",

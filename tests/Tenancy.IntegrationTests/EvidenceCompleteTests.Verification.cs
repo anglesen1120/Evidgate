@@ -10,6 +10,7 @@ using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Application;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Endpoints;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
@@ -182,7 +183,8 @@ public sealed partial class EvidenceCompleteTests
             services.GetRequiredService<IOptions<ParseRunnerOptions>>(),
             services.GetRequiredService<IRawReportProducerKindReader>(),
             scopes,
-            Substitute.For<IAgentJobAccess>());
+            Substitute.For<IAgentJobAccess>(),
+            Substitute.For<IGeneratedScriptEvidenceTargets>());
         var handler = new CompleteArtifactUploadHandler(writer, audit, Substitute.For<IRequestPrincipalAccessor>());
 
         var factory = services.GetRequiredService<ITenantScopeFactory>();

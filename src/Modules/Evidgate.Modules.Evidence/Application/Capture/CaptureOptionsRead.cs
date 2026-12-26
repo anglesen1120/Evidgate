@@ -78,7 +78,8 @@ internal static class CaptureOptionsRead
             kind,
             effective?.CaptureEnabled ?? false,
             rulesByKind.TryGetValue(kind, out var declared) ? declared : [],
-            effective?.MaxBytes);
+            effective?.MaxBytes,
+            byKind.ContainsKey(kind));
     }
 
     /// <summary>

@@ -128,6 +128,9 @@ internal static class AuthoringModule
         // run lock the close also takes, so an upload and a close serialize.
         services.TryAddScoped<IManualRunUploadSlots, ManualRunUploadSlots>();
 
+        // The page files of a generated script: an upload asks this module whose the script is and which steps it has.
+        services.TryAddScoped<IGeneratedScriptEvidenceTargets, Application.GeneratedScripts.GeneratedScriptEvidenceTargets>();
+
         // The gate metrics' authoring reads and the AI credit's per-action usage: scoped reads over the callers' open
         // tenant scope, answered on demand by the operator snapshot job and the credit read.
         services.TryAddScoped<IAuthoringGateFactsReader, AuthoringGateFactsReader>();

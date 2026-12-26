@@ -22,7 +22,7 @@ import {
   type UploadTimers,
 } from './uploadOptions.js';
 import { reopenUploadFile, type UploadFile } from './uploadPaths.js';
-import { deadlineExceeded, retryAttempts } from './uploadRetry.js';
+import { deadlineExceeded, retryAttempts, type UploadRetryDeps } from './uploadRetry.js';
 
 import type { MintedUpload } from './uploadResponse.js';
 
@@ -281,19 +281,55 @@ export async function putWithRetry(
     readonly deadlineAt: number;
   },
 ): Promise<void> {
+  await retryPut(
+    () =>
+      putOnce({
+        presigned: o.presigned,
+        file: o.file,
+        sha256: o.sha256,
+        fetch: o.deps.fetch,
+        deadlineAt: o.deadlineAt,
+        stallMs: o.deps.putStallTimeoutMs ?? putStallTimeoutMs,
+        timers: o.deps.timers ?? systemTimers,
+        now: o.deps.now,
+      }),
+    o,
+  );
+}
+
+/**
+ * The same PUT for bytes held in memory: the same signed headers, refusals and retries. The
+ * bytes are small, so the deadline alone bounds the request and no idle timer is needed.
+ */
+export async function putBytesWithRetry(o: {
+  readonly presigned: MintedUpload;
+  readonly bytes: Uint8Array;
+  readonly sha256: string;
+  readonly deadlineAt: number;
+  readonly deps: UploadRetryDeps & { readonly fetch: typeof fetch };
+}): Promise<void> {
+  await retryPut(async () => {
+    const remaining = o.deadlineAt - o.deps.now();
+    if (remaining <= 0) throw deadlineExceeded('upload_put_failed');
+    const response = await o.deps.fetch(presignedUrl(o.presigned.upload_url), {
+      method: 'PUT',
+      headers: signedHeaders(o.presigned.required_headers, o.bytes.length, o.sha256),
+      body: o.bytes as Uint8Array<ArrayBuffer>,
+      redirect: 'error',
+      signal: AbortSignal.timeout(remaining),
+    });
+    if (!response.ok) throw refusalFor(response, o.deps.now);
+  }, o);
+}
+
+async function retryPut(
+  put: () => Promise<void>,
+  o: { readonly deadlineAt: number; readonly deps: UploadRetryDeps },
+): Promise<void> {
   await retryAttempts(
     async () => {
       try {
-        await putOnce({
-          presigned: o.presigned,
-          file: o.file,
-          sha256: o.sha256,
-          fetch: o.deps.fetch,
-          deadlineAt: o.deadlineAt,
-          stallMs: o.deps.putStallTimeoutMs ?? putStallTimeoutMs,
-          timers: o.deps.timers ?? systemTimers,
-          now: o.deps.now,
-        });
+        await put();
         return { ok: true as const, value: undefined };
       } catch (error) {
         if (

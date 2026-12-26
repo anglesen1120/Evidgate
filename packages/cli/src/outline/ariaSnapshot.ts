@@ -5,7 +5,7 @@
 import { createNameMasker, type MaskTools } from './ariaNameMask.js';
 import {
   parseOutline,
-  pageSnapshotBlock,
+  type OutlineBlock,
   type OutlineLine,
   type OutlineScope,
 } from './ariaOutline.js';
@@ -51,6 +51,8 @@ const NAMED_BY_CONTENT: ReadonlySet<string> = new Set(
 );
 
 interface Frame {
+  /** A selected option. */
+  readonly chosen: boolean;
   readonly inInput: boolean;
   readonly inCombobox: boolean;
   /** Set when a field sits anywhere below. */
@@ -91,12 +93,19 @@ function sortOut(lines: readonly OutlineLine[]): { kept: Kept[]; dropped: Set<st
       continue;
     }
     const isInput = INPUT_ROLES.has(line.role);
+    // A chosen option is a field's value wherever its list stands (listbox, multi-select).
+    const chosen = line.role === 'option' && line.attributes.includes('selected');
     const frame: Frame = {
-      inInput: below || isInput,
+      chosen,
+      inInput: below || isInput || chosen,
       inCombobox: parent?.inCombobox === true || line.role === 'combobox',
       holdsInput: false,
     };
     open.push(frame);
+    if (chosen) {
+      drop(line.name);
+      drop(line.value);
+    }
     if (isInput) {
       drop(line.value);
       // An ancestor that is already marked has marked its own ancestors.
@@ -153,7 +162,9 @@ function toNode(
     role: SNAPSHOT_ROLES.has(line.role) ? line.role : 'other',
   };
   for (const attribute of line.attributes) addState(node, attribute);
-  if (line.name !== undefined && !(frame.holdsInput && NAMED_BY_CONTENT.has(line.role))) {
+  // A chosen option is named by the value itself, however short it is.
+  const isValue = frame.chosen || (frame.holdsInput && NAMED_BY_CONTENT.has(line.role));
+  if (line.name !== undefined && !isValue) {
     const name = maskName(line.name);
     if (name !== undefined) node.name = name;
   }
@@ -184,18 +195,20 @@ function withinCaps(
 }
 
 /**
- * The canonical document for one `error-context.md`, or `undefined` when it holds no outline
- * this reads: then nothing is sent.
+ * The canonical document for one outline block, or `undefined` when it holds no outline this
+ * reads: then nothing is sent. `alsoDropped` are values the caller knows the page must not
+ * repeat (typed text, address query values, cookie values): a name that contains one is dropped
+ * like a name that repeats a field's value.
  */
-export function pageOutlineDocument(
-  markdown: string,
-  errorTexts: readonly string[],
+export function outlineDocument(
+  block: OutlineBlock,
   tools: SnapshotTools,
+  alsoDropped: Iterable<string> = [],
 ): string | undefined {
-  const block = pageSnapshotBlock(markdown, errorTexts);
-  const lines = block === undefined ? undefined : parseOutline(block.yaml);
-  if (block === undefined || lines === undefined) return undefined;
+  const lines = parseOutline(block.yaml);
+  if (lines === undefined) return undefined;
   const { kept, dropped } = sortOut(lines);
+  for (const value of alsoDropped) dropped.add(value);
   const { nodes, truncated } = withinCaps(
     kept,
     createNameMasker(dropped, tools),
