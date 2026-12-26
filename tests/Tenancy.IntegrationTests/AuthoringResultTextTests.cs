@@ -286,11 +286,9 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
             world.Web,
             TimedOutCase,
             $"\u001b[31mAuthorization: Bearer {bearer}\n password={password}\u001b[0m postgres" + $"://svc:{password}@db/x <b>{email}</b>"
-            // A URL glued to the label of a secret, a lone carriage return, and URLs without a plain scheme.
+            // A URL glued to the label of a secret, and a lone carriage return.
             + " POST https://app.glued.example/login,password: " + glued
-            + " https://app.glued.example/token\rpassword: " + returned
-            + """ {"url":"https:\/\/escaped.example\/reset"} //relative.example/x"""
-            + """ {"src":"\/\/slashed.example\/x","log":"https:\\/\\/twice.example\\/y"}""");
+            + " https://app.glued.example/token\rpassword: " + returned);
         await ReleaseReportSeed.AddRevisionAsync(world.Run, world.Web.RunId);
 
         var created = await PostAsync(world, TriageBody(world.Web.RunId));
@@ -306,8 +304,8 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
         world.Sent.ShouldContain("click //button", Case.Sensitive);
         foreach (var banned in new[]
         {
-            bearer, password, email, glued, returned, "evil.example", "glued.example", "escaped.example",
-            "relative.example", "slashed.example", "twice.example", "postgres://", "\u202E", "\u001b",
+            bearer, password, email, glued, returned, "evil.example", "glued.example", "postgres://", "\u202E",
+            "\u001b",
         })
         {
             world.Sent.Contains(banned, StringComparison.Ordinal).ShouldBeFalse(banned);
@@ -316,6 +314,33 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
 
         world.Sent.Split('\n').Where(line => line.StartsWith("status: ", StringComparison.Ordinal))
             .ShouldBe(["status: failed", "status: timed_out"], ignoreOrder: true);
+    }
+
+    // No secret label here: an assignment or header rule would mask the rest of the line and hide what the URL rule did.
+    [Fact]
+    public async Task FailureTriage_UrlsInAnError_AreReplacedAndLocatorsKept()
+    {
+        await using var world = await SeedResultWorldAsync();
+        world.Spy.Content = TriageAnswer;
+        await ResultRunSeed.ErrorAsync(
+            world.Run,
+            world.Web,
+            TimedOutCase,
+            """see https://plain.example/a {"u":"https:\/\/once.example\/b","v":"\/\/slashed.example\/c"} """
+            + """{"w":"https:\\/\\/twice.example\\/d","x":"https:\\\/\\\/thrice.example\\\/e"} //relative.example/f """
+            + """expected /\/login.html/ at //button end""");
+        await ReleaseReportSeed.AddRevisionAsync(world.Run, world.Web.RunId);
+
+        var id = await GenerateAsync(world, "failure_triage");
+
+        var detail = await GetAsync(world, id);
+        detail.Text("state").ShouldBe("succeeded", detail.Body.GetRawText());
+        detail.Body.GetProperty("result_text").GetProperty("facts").EnumerateArray()
+            .Single(fact => fact.TryGetProperty("status", out var status) && status.GetString() == "timed_out")
+            .GetProperty("error_text").GetString()
+            .ShouldBe(
+                """see [url] {"u":"[url]","v":"[url]"} {"w":"[url]","x":"[url]"} [url] """
+                + """expected /\/login.html/ at //button end""");
     }
 
     [Fact]

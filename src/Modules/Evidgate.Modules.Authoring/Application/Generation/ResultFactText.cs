@@ -40,11 +40,12 @@ internal static partial class ResultFactText
     [GeneratedRegex(@"[\t\n]+", RegexOptions.CultureInvariant, RegexTimeoutMilliseconds)]
     private static partial Regex LineBreaks();
 
-    // Any scheme, so a connection string goes too, with plain or JSON-escaped (once or twice) slashes; the
-    // protocol-relative form only before a dotted host, so a locator such as //button stays; and the bare www form.
-    // An apostrophe belongs to the URL only when more of it follows, so a quoted URL keeps its closing quote.
+    // Any scheme, so a connection string goes too, with plain or JSON-escaped slashes (up to two encodings); the
+    // protocol-relative form only with both slashes escaped alike and before a dotted host, so a locator such as
+    // //button or a printed pattern such as /\/a.b/ stays; and the bare www form. An apostrophe belongs to the URL
+    // only when more of it follows, so a quoted URL keeps its closing quote.
     [GeneratedRegex(
-        """(?:\b[a-z][a-z0-9+.-]{1,31}:(?:\\{0,2}/){2}|(?<![a-z0-9:/\\])(?:\\{0,2}/){2}(?=[a-z0-9-]+\.[a-z0-9-])|\bwww\.)(?:[^\s"'<>]|'(?=[^\s"'<>),;]))+""",
+        """(?:\b[a-z][a-z0-9+.-]{1,31}:(?:\\{0,3}/){2}|(?<![a-z0-9:/\\])(?<e>\\{0,3})/\k<e>/(?=[a-z0-9-]+\.[a-z0-9-])|\bwww\.)(?:[^\s"'<>]|'(?=[^\s"'<>),;]))+""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         RegexTimeoutMilliseconds)]
     private static partial Regex Url();
