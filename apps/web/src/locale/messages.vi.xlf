@@ -5553,8 +5553,8 @@
         <target state="translated">Lý do cho phiên bản này</target>
       </trans-unit>
       <trans-unit id="authoring.editor.write-reason" datatype="html">
-        <source>Read-only: authoring:write permission is required to save or restore a case.</source>
-        <target state="translated">Chỉ đọc: cần quyền authoring:write để lưu hoặc khôi phục ca kiểm thử.</target>
+        <source>Read-only: saving or restoring a case needs permission to edit test content.</source>
+        <target state="translated">Chỉ đọc: cần quyền soạn nội dung kiểm thử để lưu hoặc khôi phục ca kiểm thử.</target>
       </trans-unit>
       <trans-unit id="authoring.editor.lifecycle" datatype="html">
         <source>Status</source>
@@ -30205,8 +30205,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.input-description" datatype="html">
-        <source> Paste the requirement text or attach a file. Your input stays here while you move between steps. </source>
-        <target> Dán văn bản yêu cầu hoặc đính kèm tệp. Đầu vào của bạn được giữ tại đây khi chuyển giữa các bước. </target>
+        <source> Paste the requirement text, attach a file or choose saved requirements. Your input stays here while you move between steps. </source>
+        <target> Dán văn bản yêu cầu, đính kèm tệp hoặc chọn yêu cầu đã lưu. Đầu vào của bạn được giữ tại đây khi chuyển giữa các bước. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
           <context context-type="linenumber">15,18</context>
@@ -30869,8 +30869,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreviewed-description" datatype="html">
-        <source> Every AI action shows the estimate, balance, organization opt-in and authoring:generate before it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts until a person accepts them. </source>
-        <target> Mọi hành động AI đều hiển thị ước tính, số dư, chấp thuận của tổ chức và quyền authoring:generate trước khi chạy. Đề xuất danh sách kiểm tra đi qua thay đổi chờ áp dụng, còn ca kiểm thử đã tạo vẫn là bản nháp cho đến khi có người chấp nhận. </target>
+        <source> Every AI action shows the estimate, balance, organization opt-in and your permission to generate test cases before it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts until a person accepts them. </source>
+        <target> Mọi hành động AI đều hiển thị ước tính, số dư, chấp thuận của tổ chức và quyền tạo ca kiểm thử của bạn trước khi chạy. Đề xuất danh sách kiểm tra đi qua thay đổi chờ áp dụng, còn ca kiểm thử đã tạo vẫn là bản nháp cho đến khi có người chấp nhận. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
           <context context-type="linenumber">49,58</context>
@@ -30937,7 +30937,7 @@
       <trans-unit id="authoring.generation.profile-loading" datatype="html"><source>Loading role profiles</source><target>Đang tải hồ sơ vai trò</target></trans-unit>
       <trans-unit id="authoring.generation.profile-locked-narrow" datatype="html"><source>Choosing a role profile needs a larger screen.</source><target>Cần màn hình lớn hơn để chọn hồ sơ vai trò.</target></trans-unit>
       <trans-unit id="authoring.generation.profile-locked-opt-in" datatype="html"><source>AI is not enabled for this organization, so the role profile cannot be changed.</source><target>Tổ chức chưa bật AI nên không thể đổi hồ sơ vai trò.</target></trans-unit>
-      <trans-unit id="authoring.generation.profile-locked-permission" datatype="html"><source>You do not have permission to generate (authoring:generate), so the role profile cannot be chosen.</source><target>Bạn không có quyền tạo nội dung (authoring:generate) nên không thể chọn hồ sơ vai trò.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-permission" datatype="html"><source>You do not have permission to generate test cases, so the role profile cannot be chosen.</source><target>Bạn không có quyền tạo ca kiểm thử nên không thể chọn hồ sơ vai trò.</target></trans-unit>
       <trans-unit id="authoring.generation.profile-manage" datatype="html"><source> Manage role profiles </source><target>Quản lý hồ sơ vai trò</target></trans-unit>
       <trans-unit id="authoring.generation.profile-newer" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ version }}"/> is now the latest. This run keeps the version you chose until you choose again. </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ version }}"/> hiện là bản mới nhất. Lượt chạy này giữ phiên bản bạn đã chọn cho đến khi bạn chọn lại.</target></trans-unit>
       <trans-unit id="authoring.generation.profile-retired-mark" datatype="html"><source> — retired, not usable for new runs </source><target>— đã ngừng dùng, không dùng được cho lượt chạy mới</target></trans-unit>
@@ -30945,7 +30945,7 @@
       <trans-unit id="authoring.generation.profile-source-none" datatype="html"><source>No role profile (translation)</source><target>Không dùng hồ sơ vai trò (bản dịch)</target></trans-unit>
       <trans-unit id="authoring.generation.profile-source-seed" datatype="html"><source>Platform seed</source><target>Mẫu sẵn của nền tảng</target></trans-unit>
       <trans-unit id="authoring.generation.profile-title" datatype="html"><source> How the generator writes </source><target>Cách trình tạo viết nội dung</target></trans-unit>
-      <trans-unit id="authoring.generation.profile-unreadable" datatype="html"><source> Listing role profiles needs authoring:read. The platform default prompt is used. </source><target>Cần quyền authoring:read để xem danh sách hồ sơ vai trò. Prompt mặc định của nền tảng được dùng.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-unreadable" datatype="html"><source> You do not have permission to view test content, so role profiles cannot be listed. The platform default prompt is used. </source><target>Bạn không có quyền xem nội dung kiểm thử nên không thể liệt kê hồ sơ vai trò. Prompt mặc định của nền tảng được dùng.</target></trans-unit>
       <trans-unit id="authoring.generation.ref-pinned-version" datatype="html"><source>Pinned version</source><target>Phiên bản đã ghim</target></trans-unit>
       <trans-unit id="authoring.generation.ref-profile-id" datatype="html"><source>Profile ID</source><target>Mã hồ sơ</target></trans-unit>
       <trans-unit id="authoring.generation.run-note-characters" datatype="html"><source>characters</source><target>ký tự</target></trans-unit>
@@ -33460,6 +33460,35 @@
       <trans-unit id="scripts.files.steps" datatype="html"><source>Steps <x id="steps" equiv-text="steps"/></source><target>Các bước <x id="steps" equiv-text="steps"/></target></trans-unit>
       <trans-unit id="scripts.files.outline-label" datatype="html"><source>Page outline, <x id="steps" equiv-text="steps"/></source><target>Cấu trúc trang, <x id="steps" equiv-text="steps"/></target></trans-unit>
       <trans-unit id="scripts.files.screenshot-alt" datatype="html"><source>Screenshot of the page, <x id="steps" equiv-text="steps"/></source><target>Ảnh chụp màn hình của trang, <x id="steps" equiv-text="steps"/></target></trans-unit>
+      <trans-unit id="authoring.generation.fact-permission-badge" datatype="html"><source>Allowed</source><target>Được phép</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-legend" datatype="html"><source> Saved requirements </source><target>Yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-help" datatype="html"><source> Choose up to <x id="INTERPOLATION" equiv-text="{{ max }}"/>. Each one is sent at its current version. </source><target>Chọn tối đa <x id="INTERPOLATION" equiv-text="{{ max }}"/> yêu cầu. Mỗi yêu cầu được gửi ở phiên bản hiện hành.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-link-loading" datatype="html"><source> Reading the linked requirement… </source><target>Đang đọc yêu cầu được liên kết…</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-link-missing" datatype="html"><source> The linked requirement was not found. Nothing was chosen. </source><target>Không tìm thấy yêu cầu được liên kết. Chưa chọn yêu cầu nào.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-chosen-label" datatype="html"><source>Chosen requirements</source><target>Yêu cầu đã chọn</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-version" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ pick.versionNo }}"/> </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ pick.versionNo }}"/></target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-remove" datatype="html"><source> Remove </source><target>Bỏ chọn</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-remove-label" datatype="html"><source>Remove <x id="title" equiv-text="title"/></source><target>Bỏ chọn <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-count" datatype="html"><source> Chosen: <x id="INTERPOLATION" equiv-text="{{ flow.requirements().length }}"/> of at most <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> requirements </source><target>Đã chọn: <x id="INTERPOLATION" equiv-text="{{ flow.requirements().length }}"/> trên tối đa <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-hide" datatype="html"><source>Hide saved requirements</source><target>Ẩn yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-choose" datatype="html"><source>Choose saved requirements</source><target>Chọn yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-search" datatype="html"><source> Search saved requirements by title </source><target>Tìm yêu cầu đã lưu theo tiêu đề</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-empty-title" datatype="html"><source>No saved requirements</source><target>Chưa có yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-empty-description" datatype="html"><source>Create a requirement first, or paste its text above.</source><target>Hãy tạo yêu cầu trước, hoặc dán nội dung của yêu cầu ở trên.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-loading" datatype="html"><source>Loading saved requirements</source><target>Đang tải yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-list-label" datatype="html"><source>Saved requirements</source><target>Yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-no-match" datatype="html"><source> No loaded requirement matches the search. </source><target>Không có yêu cầu nào đã tải khớp với nội dung tìm.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-full" datatype="html"><source> The limit is reached. Remove one to choose another. </source><target>Đã đạt giới hạn. Bỏ một yêu cầu để chọn yêu cầu khác.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-partial" datatype="html"><source> Not every requirement is loaded yet; the search covers only the <x id="INTERPOLATION" equiv-text="{{ total() }}"/> loaded. </source><target>Chưa tải hết yêu cầu; việc tìm chỉ áp dụng cho <x id="INTERPOLATION" equiv-text="{{ total() }}"/> yêu cầu đã tải.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-more" datatype="html"><source> Load more requirements </source><target>Tải thêm yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-capped" datatype="html"><source> The list stops at <x id="INTERPOLATION" equiv-text="{{ cap }}"/> requirements. Older ones cannot be chosen here. </source><target>Danh sách dừng ở <x id="INTERPOLATION" equiv-text="{{ cap }}"/> yêu cầu. Không thể chọn các yêu cầu cũ hơn tại đây.</target></trans-unit>
+      <trans-unit id="authoring.generation.moved-title" datatype="html"><source> Nothing was sent: the chosen requirements changed since you picked them. </source><target>Chưa gửi gì: các yêu cầu đã chọn đã thay đổi kể từ khi bạn chọn.</target></trans-unit>
+      <trans-unit id="authoring.generation.moved-gone" datatype="html"><source> version <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> is no longer available. Remove it to continue. </source><target>phiên bản <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> không còn dùng được. Hãy bỏ chọn để tiếp tục.</target></trans-unit>
+      <trans-unit id="authoring.generation.moved-versions" datatype="html"><source> version <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> is now version <x id="INTERPOLATION_1" equiv-text="{{ row.to }}"/>. </source><target>phiên bản <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> nay là phiên bản <x id="INTERPOLATION_1" equiv-text="{{ row.to }}"/>.</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-title" datatype="html"><source> Made from these requirements </source><target>Được tạo từ các yêu cầu này</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-loading" datatype="html"><source>Loading the title…</source><target>Đang tải tiêu đề…</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-missing" datatype="html"><source> This requirement is no longer available </source><target>Yêu cầu này không còn dùng được</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-unread" datatype="html"><source>Title not available</source><target>Không xem được tiêu đề</target></trans-unit>
     </body>
   </file>
 </xliff>

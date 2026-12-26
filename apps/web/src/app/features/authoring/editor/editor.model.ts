@@ -68,7 +68,7 @@ export const PRIORITIES: readonly { value: CasePriority; label: string }[] = [
   { value: 'medium', label: $localize`:@@authoring.editor.medium:Medium` },
   { value: 'low', label: $localize`:@@authoring.editor.low:Low` },
 ];
-export const WRITE_REASON = $localize`:@@authoring.editor.write-reason:Read-only: authoring:write permission is required to save or restore a case.`;
+export const WRITE_REASON = $localize`:@@authoring.editor.write-reason:Read-only: saving or restoring a case needs permission to edit test content.`;
 export const priorityLabel = (value: string): string =>
   PRIORITIES.find((priority) => priority.value === value)?.label ?? value;
 export function sourceLabel(source: string): string {

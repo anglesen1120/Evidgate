@@ -18,6 +18,9 @@ export type OutputKind = 'checklist' | 'test_case';
 export const MIN_TEST_CASE_ITEMS = 1;
 export const MAX_TEST_CASE_ITEMS = 10;
 
+/** Most saved requirements one checklist run may name. */
+export const MAX_REQUIREMENTS = 20;
+
 /**
  * Every distinct reason the flow blocks, one member per state the UI renders. A create refusal is
  * its own member, so the exact reason the server named is never folded into a generic failure.
@@ -81,6 +84,11 @@ export type BlockingKind =
   | 'language_not_enabled'
   | 'manual_case_not_found'
   | 'masked_value'
+  | 'requirement_not_found'
+  | 'requirements_required'
+  | 'requirements_too_many'
+  | 'requirements_duplicate'
+  | 'mixed_sources'
   | 'unknown_refusal';
 
 /** A blocking state plus the machine code the server sent, kept as text for the code field. */
@@ -92,6 +100,8 @@ export interface Blocking {
   readonly retryAfterSeconds: number | null;
   /** The role-text control the refusal belongs to, when it names one. */
   readonly field?: SelectionField;
+  /** Which picked requirement the answer named, in the order they were sent. */
+  readonly requirementIndex?: number;
 }
 
 export type SelectionField = 'role_profile' | 'run_note';
@@ -229,6 +239,8 @@ export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_re
     return { kind: 'missing_generate_permission', code: error.code, retryAfterSeconds };
   }
   if (error.kind === 'validation') {
+    const source = sourceBlocking(error);
+    if (source !== null) return source;
     const selection = selectionBlocking(error);
     if (selection !== null) return selection;
     const reason = refusalReason(error);
@@ -253,6 +265,33 @@ export function blockingOf(error: ApiError, fallback: BlockingKind = 'unknown_re
     return { kind: 'gateway_unavailable', code: error.code, retryAfterSeconds };
   }
   return { kind: fallback, code: error.code, retryAfterSeconds };
+}
+
+const REQUIREMENT_REFUSALS: Readonly<Record<string, BlockingKind>> = {
+  requirement_not_found: 'requirement_not_found',
+  required: 'requirements_required',
+  too_many_items: 'requirements_too_many',
+  duplicate: 'requirements_duplicate',
+  not_supported: 'not_supported',
+};
+
+/** Refusals of the sources: the same words mean something else on the checklist items. */
+function sourceBlocking(error: ApiError): Blocking | null {
+  const retryAfterSeconds = error.retryAfterSeconds;
+  for (const { path, reason } of error.details) {
+    const named = /^\/requirement_ids(?:\/(\d+))?$/.exec(path ?? '');
+    if (named !== null) {
+      const kind = REQUIREMENT_REFUSALS[reason] ?? 'unknown_refusal';
+      const index = named[1] === undefined ? {} : { requirementIndex: Number(named[1]) };
+      return { kind, code: reason, retryAfterSeconds, ...index };
+    }
+    if (reason === 'mixed_sources')
+      return { kind: 'mixed_sources', code: reason, retryAfterSeconds };
+    if (path === '/feature_node_id' && reason === 'required') {
+      return { kind: 'missing_feature_node', code: reason, retryAfterSeconds };
+    }
+  }
+  return null;
 }
 
 function refusalReason(error: ApiError): string | null {
@@ -286,6 +325,10 @@ export interface GenerationInput {
   readonly featureNodeId: string | null;
   readonly outputKind: OutputKind;
   readonly selectedItemIds: readonly string[];
+  /** Saved requirements a checklist reads; the server pins each one's current version. */
+  readonly requirementIds: readonly string[];
+  /** Position of a picked requirement a re-read found gone, or null. */
+  readonly goneRequirementIndex: number | null;
   /** `null` runs the platform default prompt. */
   readonly roleProfile: GenerationRoleProfileRef | null;
   /** The normalized one-run note; empty when none or without a role profile. */
@@ -293,14 +336,19 @@ export interface GenerationInput {
 }
 
 /**
- * Whether the input itself is complete. A checklist needs a settled attachment, requirement text
- * or a document, and a feature node; test cases need 1 to 10 selected active items and no text.
+ * Whether the input itself is complete. A checklist needs a settled attachment, at least one of
+ * requirement text, document or saved requirement, and a feature node; test cases need 1 to 10
+ * selected active items and no text.
  */
 export function inputBlocking(input: GenerationInput): Blocking | null {
   if (input.outputKind === 'checklist') {
     if (input.attachmentPending) return blocked('attachment_pending', null);
-    if (input.document === null && input.requirement.trim() === '') {
+    if (!hasIntakeSource(input) && input.requirementIds.length === 0) {
       return blocked('empty_requirement', null);
+    }
+    if (input.goneRequirementIndex !== null) {
+      const gone = blocked('requirement_not_found', null);
+      return { ...gone, requirementIndex: input.goneRequirementIndex };
     }
     if (input.featureNodeId === null || input.featureNodeId === '') {
       return blocked('missing_feature_node', null);
@@ -312,6 +360,11 @@ export function inputBlocking(input: GenerationInput): Blocking | null {
   if (count > MAX_TEST_CASE_ITEMS) return blocked('items_too_many', null);
   if (new Set(input.selectedItemIds).size !== count) return blocked('items_duplicate', null);
   return null;
+}
+
+/** Typed text or a document travels as an intake; saved requirements travel by id. */
+export function hasIntakeSource(input: GenerationInput): boolean {
+  return input.document !== null || input.requirement.trim() !== '';
 }
 
 /** The identity of the source an intake holds: the role choice does not change it. */
@@ -331,7 +384,8 @@ export function contentSignature(input: GenerationInput): string {
  * role profile or the note changes it, so a stale estimate or confirmation never matches.
  */
 export function inputSignature(input: GenerationInput): string {
-  return JSON.stringify([contentSignature(input), input.roleProfile, input.runNote]);
+  const picked = input.outputKind === 'checklist' ? input.requirementIds : [];
+  return JSON.stringify([contentSignature(input), picked, input.roleProfile, input.runNote]);
 }
 
 /** The body estimate and create send; the default prompt names no profile and takes no note. */
@@ -347,9 +401,11 @@ export function generationRequest(
           ...(input.runNote === '' ? {} : { run_note: input.runNote }),
         };
   if (input.outputKind === 'checklist') {
+    const picked = input.requirementIds;
     return {
       action: 'checklist',
-      intake_id: intakeId ?? '',
+      ...(intakeId === undefined ? {} : { intake_id: intakeId }),
+      ...(picked.length === 0 ? {} : { requirement_ids: [...picked] }),
       ...(input.featureNodeId === null ? {} : { feature_node_id: input.featureNodeId }),
       ...role,
     };

@@ -33,8 +33,10 @@ import {
   displayCostMicro,
   estimateBlocking,
   generationRequest,
+  hasIntakeSource,
   inputBlocking,
   inputSignature,
+  MAX_REQUIREMENTS,
   MAX_TEST_CASE_ITEMS,
   type Blocking,
   type DocumentSource,
@@ -47,12 +49,18 @@ import {
   type ProfileCatalogue,
   type ProfileChoice,
 } from './generation-profile';
+import {
+  withRequirementPicks,
+  type PickedRequirement,
+  type RequirementPicksState,
+} from './generation-requirements.feature';
 
 export const INTAKE_POLL_MS = 2_000;
 export const INTAKE_POLL_MAX = 30;
 
 export const GenerationFlowStore = signalStore(
   withState(EMPTY_STATE),
+  withRequirementPicks(),
   withProps(() => ({
     data: inject(AuthoringGenerationDataService),
     io: {
@@ -65,6 +73,11 @@ export const GenerationFlowStore = signalStore(
     },
   })),
   withComputed((store) => {
+    const goneIndex = computed(() => {
+      const gone = new Set(store.moved().flatMap((row) => (row.to === null ? [row.id] : [])));
+      const index = store.requirements().findIndex((pick) => gone.has(pick.id));
+      return index === -1 ? null : index;
+    });
     const input = computed<GenerationInput>(() => ({
       requirement: store.requirement(),
       document: store.document(),
@@ -72,6 +85,8 @@ export const GenerationFlowStore = signalStore(
       featureNodeId: store.featureNodeId(),
       outputKind: store.outputKind(),
       selectedItemIds: store.selectedItemIds(),
+      requirementIds: store.requirements().map((pick) => pick.id),
+      goneRequirementIndex: goneIndex(),
       roleProfile: store.profile()?.ref ?? null,
       runNote: store.profile() === null ? '' : normalized(store.runNote()),
     }));
@@ -156,7 +171,7 @@ export const GenerationFlowStore = signalStore(
       });
     }
 
-    function edit(changes: Partial<FlowState>): void {
+    function edit(changes: Partial<FlowState & RequirementPicksState>): void {
       if (store.submitting()) return;
       abortInFlight();
       patchState(store, { ...CLEARED_PREP, ...changes });
@@ -201,7 +216,7 @@ export const GenerationFlowStore = signalStore(
       epoch: number,
       signal: AbortSignal,
     ): Promise<string | null | undefined> {
-      if (input.outputKind !== 'checklist') return null;
+      if (input.outputKind !== 'checklist' || !hasIntakeSource(input)) return null;
       const source = contentSignature(input);
       const cachedId = store.intakeId();
       if (cachedId !== null && store.intakeSignature() === source) return cachedId;
@@ -290,6 +305,29 @@ export const GenerationFlowStore = signalStore(
       if (epoch === store.io.epoch) patchState(store, { preparing: false });
     }
 
+    /** Re-reads the picked requirements; false, with the reason on screen, stops the send. */
+    async function picksUnchanged(
+      projectId: string,
+      epoch: number,
+      signal: AbortSignal,
+    ): Promise<boolean> {
+      try {
+        const moved = await store.rereadPicks(projectId, signal);
+        if (stale(epoch, signal)) return false;
+        if (moved.length === 0) return true;
+        patchState(store, { submitting: false, confirmedSignature: null });
+      } catch (error) {
+        if (stale(epoch, signal)) return false;
+        if (!isApiRequestError(error)) throw error;
+        const retryable = error.error.retryable;
+        if (retryable) store.io.createWait.start(error.error.retryAfterSeconds);
+        // A failed read refuses nothing: the confirmation stands only for a retry.
+        const confirmed = retryable ? {} : { confirmedSignature: null };
+        patchState(store, { submitting: false, lastError: error.error, ...confirmed });
+      }
+      return false;
+    }
+
     async function submit(): Promise<GenerationCreateResponse | null> {
       if (!store.canCreate() || store.submitting()) return null;
       const projectId = store.projectId();
@@ -305,7 +343,15 @@ export const GenerationFlowStore = signalStore(
       store.io.createAbort.abort();
       store.io.createAbort = new AbortController();
       const signal = store.io.createAbort.signal;
-      patchState(store, { submitting: true, lastError: null, refusal: null, submission: null });
+      patchState(store, {
+        submitting: true,
+        lastError: null,
+        refusal: null,
+        submission: null,
+        moved: [],
+      });
+      const reads = input.outputKind === 'checklist' && input.requirementIds.length > 0;
+      if (reads && !(await picksUnchanged(projectId, epoch, signal))) return null;
       try {
         const body = generationRequest(input, store.intakeId() ?? undefined);
         const receipt = await store.data.create(projectId, body, key, signal);
@@ -332,12 +378,25 @@ export const GenerationFlowStore = signalStore(
       }
     }
 
+    function pickRequirement(pick: PickedRequirement): void {
+      const picked = store.requirements();
+      if (picked.length >= MAX_REQUIREMENTS || picked.some((row) => row.id === pick.id)) return;
+      const node = store.featureNodeId() === null ? pick.featureNodeId : null;
+      edit({
+        requirements: [...picked, pick],
+        moved: [],
+        outputKind: 'checklist',
+        ...(node === null ? {} : { featureNodeId: node, intakeId: null, intakeSignature: null }),
+      });
+    }
+
     return {
       configure(options: FlowConfig): void {
         const previous = store.projectId();
         const projectId = options.projectId;
         if (projectId !== undefined && previous !== null && projectId !== previous) {
           abortInFlight();
+          store.abortLink();
           store.io.intakeIntent.settle(null);
           store.io.createIntent.settle(null);
           patchState(store, CLEARED_INPUT);
@@ -387,6 +446,19 @@ export const GenerationFlowStore = signalStore(
       setRunNote(runNote: string): void {
         edit({ runNote });
       },
+      /** Adds one saved requirement; the feature node follows the first one when none is chosen. */
+      pickRequirement,
+      removeRequirement(id: string): void {
+        edit({
+          requirements: store.requirements().filter((pick) => pick.id !== id),
+          moved: store.moved().filter((row) => row.id !== id),
+        });
+      },
+      /** Chooses the requirement a link named, once it is read; an unknown id chooses nothing. */
+      async linkRequirement(id: string): Promise<void> {
+        const pick = await store.readLinked(id);
+        if (pick !== null) pickRequirement(pick);
+      },
       /** What the selector last read; it can invalidate the choice but never changes it. */
       setCatalogue(catalogue: ProfileCatalogue): void {
         patchState(store, { catalogue });
@@ -404,12 +476,14 @@ export const GenerationFlowStore = signalStore(
       submit,
       reset(): void {
         abortInFlight();
+        store.abortLink();
         store.io.intakeIntent.settle(null);
         store.io.createIntent.settle(null);
         patchState(store, CLEARED_INPUT);
       },
       dispose(): void {
         abortInFlight();
+        store.abortLink();
         store.io.intakeIntent.settle(null);
         store.io.createIntent.settle(null);
         patchState(store, { preparing: false, submitting: false });

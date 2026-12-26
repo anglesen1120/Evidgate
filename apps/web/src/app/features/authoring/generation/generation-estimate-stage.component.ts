@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmAlert, HlmAlertDescription } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 
@@ -29,6 +30,8 @@ type EstimateView = 'preparing' | 'blocked' | 'ready' | 'used' | 'idle';
   selector: 'app-generation-estimate-stage',
   imports: [
     RouterLink,
+    HlmAlert,
+    HlmAlertDescription,
     HlmButton,
     HlmCardImports,
     RequestStateComponent,
@@ -73,6 +76,10 @@ export class GenerationEstimateStageComponent {
       !this.flow.selectionBlocked(),
   );
   protected readonly testCases = computed(() => this.flow.outputKind() === 'test_case');
+  protected readonly blockedSubject = computed(() => {
+    const index = this.flow.blocking()?.requirementIndex;
+    return index === undefined ? null : (this.flow.requirements()[index]?.title ?? null);
+  });
   /** A checked estimate that cannot run keeps its action, disabled, beside the reason. */
   protected readonly unavailableAction = computed(() => {
     if (this.flow.estimateForInput() === null) return null;

@@ -46,7 +46,9 @@ import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
           <span i18n="@@authoring.generation.fact-opt-in">Organization AI opt-in.</span>
         </li>
         <li class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
-          <span hlmBadge [variant]="'outline'">{{ permission }}</span>
+          <span hlmBadge [variant]="'outline'" i18n="@@authoring.generation.fact-permission-badge"
+            >Allowed</span
+          >
           <span i18n="@@authoring.generation.fact-permission"
             >Permission to generate is granted.</span
           >
@@ -82,7 +84,6 @@ import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
 })
 export class GenerationFactsComponent {
   protected readonly flow = inject(GenerationFlowStore);
-  protected readonly permission = 'authoring:generate';
 
   protected readonly profile = computed(() => {
     const choice = this.flow.profile();

@@ -66,6 +66,7 @@ import { findRetentionFixture } from './fixture-retention';
 import { findRunArtifactsFixture } from './fixture-run-artifacts';
 import { findHealingSwitchFixture, seededHealingSwitches } from './fixture-healing-switch';
 import { RunCancelFixtureScenario } from './fixture-run-cancel';
+import { GenerationFixtureScenario } from './fixture-generation-scenario';
 import { SampleRunFixtureScenario } from './fixture-onboarding-sample-run';
 import {
   apiRelativePath,
@@ -160,6 +161,10 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
     this.requirements.head(project, id),
   );
+  private readonly generation = new GenerationFixtureScenario(
+    (project, id) => this.requirements.head(project, id),
+    (...linked) => this.requirementCoverage.linkGenerated(...linked),
+  );
   private readonly reports = new ReportsFixtureScenario();
   private readonly tracker = new TrackerFixtureScenario((id) => this.manualRuns.resultFacts(id));
   private readonly supportGrants = new SupportGrantsFixtureScenario();
@@ -250,6 +255,8 @@ export class FixtureHttpBackend implements HttpBackend {
     if (generatedScripts !== undefined) return generatedScripts;
     const manualRun = this.manualRuns.entry(request, relativePath, this.variant);
     if (manualRun !== undefined) return manualRun;
+    const generation = this.generation.entry(request, relativePath, this.variant);
+    if (generation !== undefined) return generation;
     const capped = findBrowseCapFixture(
       request.method,
       relativePath,
