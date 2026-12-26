@@ -1,3 +1,5 @@
+using Evidgate.Modules.Orchestrator.Contracts;
+
 namespace Evidgate.Modules.Evidence.Infrastructure.Persistence;
 
 /// <summary>
@@ -49,7 +51,7 @@ internal static class FreezeSql
     /// <c>artifact_id</c> alone would match another tenant's row.
     /// </para>
     /// </summary>
-    internal const string SelectReadyArtifacts = """
+    internal const string SelectReadyArtifacts = $"""
         select a.id as artifact_id,
                a.execution_key,
                a.attempt_no,
@@ -70,6 +72,7 @@ internal static class FreezeSql
            and a.run_id = @run_id
            and (@project_id::uuid is null or a.project_id = @project_id::uuid)
            and a.state = 'ready'
+           and (a.attempt_id is not null or not {RunAdmissionPolicy.RequestedAfterLateWindowSql})
            and not exists (
                  select 1
                    from public.task_in_scope t

@@ -8,7 +8,6 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Ingestion.Contracts;
-using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -359,18 +358,9 @@ internal sealed partial class ParseArtifactTaskHandler(
             return;
         }
 
-        var producerId = RawReportProducer.IdFor(artifact.Id);
-
         // A redelivered check reaches this again: nothing on the artifact says it already ran.
-        await outbox.TryEnqueueAsync(
-            RunReconcileContract.OutboxTaskType,
-            RunReconcileContract.LatePayloadJson(runId, producerId),
-            RunReconcileContract.AggregateType,
-            runId,
-            rejected
-                ? RunReconcileContract.LateIdempotencyKey(runId, producerId, lastSequence: 0)
-                : RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, artifact.Id),
-            cancellationToken).ConfigureAwait(false);
+        await LateArtifactTrigger.EnqueueAsync(outbox, runId, artifact.Id, withdrawn: rejected, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>True when the artifact may still be parsed: <c>uploaded</c> or <c>ready</c>.</summary>

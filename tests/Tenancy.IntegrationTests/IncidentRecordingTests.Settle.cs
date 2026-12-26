@@ -193,7 +193,8 @@ public sealed partial class IncidentRecordingTests
         await RunStateWalk.MoveAsync(fixture, world.Database, id, "incomplete");
         var sql = open
             ? "update public.run set collection_deadline_at = now() + interval '2 hours', late_window_minutes = 1440"
-            : "update public.run set collection_deadline_at = now() - interval '2 days', late_window_minutes = 0";
+            // Closed as of now: the files seeded so far were requested inside the window.
+            : "update public.run set collection_deadline_at = now(), late_window_minutes = 0";
         await fixture.ExecuteAsync(world.Database, sql + $" where id = '{id:D}'");
     }
 

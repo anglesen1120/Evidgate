@@ -72,6 +72,8 @@ public static class OperatorEndpoints
         // Cutting off every agent identity of one organization.
         app.MapServiceIdentityOperatorEndpoints();
 
+        // Asking for a new evaluation of one run's frozen evidence.
+        app.MapReevaluationOperatorEndpoints();
         // Evidgate's own hosted workers: create, list, revoke.
         app.MapHostedWorkerOperatorEndpoints();
         app.MapHostedExecutionOperatorEndpoints();

@@ -259,7 +259,8 @@ internal enum ReconcileDisposition
 /// <see cref="ReconcileDisposition.ComparedLate"/>, <see cref="ReconcileDisposition.ComparedReprocess"/> or
 /// <see cref="ReconcileDisposition.ComparedOverdue"/> — and also
 /// for <see cref="ReconcileDisposition.Pending"/>, whose comparison is the event evidence alone (its counts are the
-/// attempt's log line): a waiting attempt reads no plan coverage, because coverage cannot turn a wait into a verdict.
+/// attempt's log line; null for a changed-file trigger, which reads no events): a waiting attempt reads no plan
+/// coverage, because coverage cannot turn a wait into a verdict.
 /// A pending attempt finishes nothing: only the compared dispositions reach the finisher.
 /// </param>
 internal sealed record ReconcileOutcome(ReconcileDisposition Disposition, ReconcileComparison? Comparison);

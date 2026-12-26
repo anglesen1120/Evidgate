@@ -147,10 +147,10 @@ public sealed partial class EvidenceCompleteTests
         //   verifier  — the row-facts read (the read-only scope's `set transaction read only; select set_config(…)`
         //               begin is dropped by the recorder's transaction-control filter, so it is not counted);
         //   writer    — the `select set_config(evidgate.org_id, …)` scope begin, the idempotency claim, the artifact
-        //               read, the project-status read (review S-F3), the artifact UPDATE and the two outbox inserts;
+        //               read, the project-status read (review S-F3), the artifact UPDATE and the three outbox inserts;
         //   audit     — the lock_timeout set_config, the advisory lock, the chain-tip read and the audit insert;
         //   idempotency — the response completion.
-        // That is 1 + (1 + 1 + 1 + 1 + 1 + 2) + 4 + 1 = 13 statements; 16 leaves a small margin for an EF or
+        // That is 1 + (1 + 1 + 1 + 1 + 1 + 3) + 4 + 1 = 14 statements; 16 leaves a small margin for an EF or
         // pipeline variation without admitting an unbounded count. The storage HEAD/copy are network calls, never
         // SQL (P5).
         var statements = world.Host.Statements.Snapshot();
