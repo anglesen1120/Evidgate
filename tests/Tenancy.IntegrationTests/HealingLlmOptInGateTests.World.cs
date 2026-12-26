@@ -171,7 +171,7 @@ public sealed partial class HealingLlmOptInGateTests
         using var command = new NpgsqlCommand(
             """
             update public.healing_optin
-               set state = 'revoked', revoked_by = @by, revoked_at = now(), revoke_reason = 'revoked during redaction'
+               set state = 'revoked', revoked_by = @by, revoked_at = now(), revoke_reason = 'revoked before the send'
              where org_id = @org_id and id = @id
             """,
             connection);
@@ -343,25 +343,12 @@ public sealed partial class HealingLlmOptInGateTests
         }
     }
 
-    private sealed class RevokingPipeline : IRedactionPipeline
-    {
-        private readonly RedactionPipeline _inner = new();
-
-        internal Action? Revoke { get; set; }
-
-        public RedactionOutcome Redact(string payload)
-        {
-            var outcome = _inner.Redact(payload);
-            Revoke?.Invoke();
-            return outcome;
-        }
-    }
-
     private sealed class FaultingScopeFactory : ITenantScopeFactory
     {
         private int _target;
         private int _seen;
         private Func<Exception>? _throwFactory;
+        private Action? _before;
 
         internal NpgsqlTenantScopeFactory? Inner { get; set; }
 
@@ -376,6 +363,14 @@ public sealed partial class HealingLlmOptInGateTests
             _throwFactory = throwFactory;
         }
 
+        /// <summary>Runs <paramref name="action"/> once, before the <paramref name="call"/>th transaction opens.</summary>
+        internal void Before(int call, Action action)
+        {
+            _seen = 0;
+            _target = call;
+            _before = action;
+        }
+
         public Task<ITenantScope> BeginAsync(
             Guid orgId,
             Guid? projectId = null,
@@ -385,6 +380,13 @@ public sealed partial class HealingLlmOptInGateTests
             if (_target > 0 && Interlocked.Increment(ref _seen) == _target)
             {
                 _target = 0;
+                if (_before is { } action)
+                {
+                    _before = null;
+                    action();
+                    return Inner!.BeginAsync(orgId, projectId, readOnlyTransaction, cancellationToken);
+                }
+
                 var fail = _throwFactory!;
                 _throwFactory = null;
                 return Task.FromException<ITenantScope>(fail());

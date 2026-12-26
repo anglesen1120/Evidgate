@@ -44,7 +44,7 @@ public sealed partial class AiSettingsGatewayTests(DatabaseFixture fixture)
         published.Status.ShouldBe(HttpStatusCode.OK);
         var checkedCall = handlerA.KeyChecks.Where(call => call.Key == newKey).ShouldHaveSingleItem();
         checkedCall.Model.ShouldBe(AiSettingsDefaults.NewSmall);
-        checkedCall.MaxTokens.ShouldBe(1);
+        checkedCall.MaxTokens.ShouldBe(16);
 
         (await AiSettingsGateway.InvokeAdmittedAsync(hostA, tenant, AiSettingsDefaults.NewSmall))
             .Status.ShouldBe(HealingLlmStatuses.Ok);

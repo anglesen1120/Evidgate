@@ -4,9 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Mediator.Abstractions" />
-    <!-- 08.5.1-T1: the provider adapter's bounded time budget and retry (Microsoft.Extensions.Http.Resilience), the same
-         composition the federated login clients use. Version pinned centrally in Directory.Packages.props. -->
-    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
   <!-- 08.6.3-T1: the healing kill-switch routes (00 §5.5 `Endpoints/`). -->
   <ItemGroup>
@@ -14,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Evidgate.Modules.Healing.Contracts\Evidgate.Modules.Healing.Contracts.csproj" />
+    <ProjectReference Include="..\Evidgate.Modules.Identity.Contracts\Evidgate.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\Evidgate.Modules.Orchestrator.Contracts\Evidgate.Modules.Orchestrator.Contracts.csproj" />
     <!-- The incident capture links the failing attempt's context artifacts through the evidence read contract. -->
     <ProjectReference Include="..\Evidgate.Modules.Evidence.Contracts\Evidgate.Modules.Evidence.Contracts.csproj" />

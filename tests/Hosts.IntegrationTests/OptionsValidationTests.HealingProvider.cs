@@ -79,19 +79,20 @@ public sealed partial class OptionsValidationTests
     [InlineData("Production", "mock", null, null, "EVIDGATE__HEALING__LLM__PROVIDER")]
     [InlineData("Production", "bogus", null, null, "EVIDGATE__HEALING__LLM__PROVIDER")]
     [InlineData("Production", "none", null, null, null)]
-    [InlineData("Production", "http", null, null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
-    [InlineData("Production", "http", "provider.invalid/v1/", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
-    [InlineData("Production", "http", "http://provider.invalid/v1/", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
-    [InlineData("Production", "http", "https://provider.invalid/v1", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
-    [InlineData("Production", "http", "https://provider.invalid/v1/?tenant=a", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
-    [InlineData("Production", "http", "https://provider.invalid/v1/", null, "EVIDGATE__HEALING__LLM__APIKEYSECRET")]
-    [InlineData("Production", "http", "https://provider.invalid/v1/", "not-a-secret-name", "EVIDGATE__HEALING__LLM__APIKEYSECRET")]
-    [InlineData("Production", "http", "https://provider.invalid/v1/", SecretNames.SessionPepper, "EVIDGATE__HEALING__LLM__APIKEYSECRET")]
-    [InlineData("Production", "http", "https://provider.invalid/v1/", SecretNames.HealingLlmApiKey, null)]
-    [InlineData("Production", "http", "https://user" + ":x@provider.invalid/v1/", SecretNames.HealingLlmApiKey, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
+    [InlineData("Production", "anthropic", null, null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
+    [InlineData("Production", "anthropic", "provider.invalid/v1/", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
+    [InlineData("Production", "anthropic", "http://provider.invalid/v1/", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
+    [InlineData("Production", "anthropic", "https://provider.invalid/v1", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
+    [InlineData("Production", "anthropic", "https://provider.invalid/v1/?tenant=a", null, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
+    [InlineData("Production", "anthropic", "https://provider.invalid/v1/", null, "EVIDGATE__HEALING__LLM__APIKEYSECRET")]
+    [InlineData("Production", "anthropic", "https://provider.invalid/v1/", "not-a-secret-name", "EVIDGATE__HEALING__LLM__APIKEYSECRET")]
+    [InlineData("Production", "anthropic", "https://provider.invalid/v1/", SecretNames.SessionPepper, "EVIDGATE__HEALING__LLM__APIKEYSECRET")]
+    [InlineData("Production", "anthropic", "https://provider.invalid/v1/", SecretNames.HealingLlmApiKey, null)]
+    [InlineData("Production", "anthropic", "https://user" + ":x@provider.invalid/v1/", SecretNames.HealingLlmApiKey, "EVIDGATE__HEALING__LLM__BASEADDRESS")]
     [InlineData("Development", null, null, null, null)]
     [InlineData("Development", "none", null, null, null)]
-    [InlineData("Development", "http", "http://provider.invalid/", SecretNames.HealingLlmApiKey, null)]
+    [InlineData("Development", "anthropic", "http://provider.invalid/", SecretNames.HealingLlmApiKey, null)]
+    [InlineData("Production", "http", "https://provider.invalid/v1/", SecretNames.HealingLlmApiKey, "EVIDGATE__HEALING__LLM__PROVIDER")]
     public void A_Provider_Selection_Is_Validated_At_Boot(
         string environment,
         string? provider,
@@ -111,10 +112,10 @@ public sealed partial class OptionsValidationTests
     }
 
     [Theory]
-    [InlineData("http", null)]
-    [InlineData("http", "0")]
-    [InlineData("http", "-5")]
-    [InlineData("http", "1.5")]
+    [InlineData("anthropic", null)]
+    [InlineData("anthropic", "0")]
+    [InlineData("anthropic", "-5")]
+    [InlineData("anthropic", "1.5")]
     [InlineData("none", "a lot")]
     public void A_Missing_Or_Unreadable_Daily_Ceiling_Fails_Startup_Naming_The_Key(string provider, string? dailyCap)
     {
@@ -141,14 +142,54 @@ public sealed partial class OptionsValidationTests
     }
 
     [Fact]
-    public void A_Production_Host_With_A_Complete_Http_Selection_Runs_The_Http_Adapter()
+    public void A_Production_Host_With_A_Complete_Anthropic_Selection_Runs_The_Messages_Adapter()
     {
-        using var services = BootProvider("Production", "http", "https://provider.invalid/v1/", SecretNames.HealingLlmApiKey);
+        using var services = BootProvider("Production", "anthropic", "https://provider.invalid/v1/", SecretNames.HealingLlmApiKey);
 
         var selection = ProviderOptions(services);
 
-        selection.Kind.ShouldBe(HealingProviderKind.Http);
+        selection.Kind.ShouldBe(HealingProviderKind.Anthropic);
         selection.ApiKeySecret.ShouldBe(SecretNames.HealingLlmApiKey);
+    }
+
+    /// <summary>
+    /// The key goes in one of two headers, and the optional session header may not be one that carries the key, the
+    /// framing or the protocol: its value would replace or join theirs.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("x-api-key", "x-opencode-session", null)]
+    [InlineData("Bearer", "", null)]
+    [InlineData("basic", null, "EVIDGATE__HEALING__LLM__KEYHEADER")]
+    [InlineData("authorization", null, "EVIDGATE__HEALING__LLM__KEYHEADER")]
+    [InlineData(null, "Authorization", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "X-Api-Key", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "Host", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "User-Agent", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "Content-Length", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "anthropic-beta", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "x session", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "x:session", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    [InlineData(null, "x-session\r\nx-injected", "EVIDGATE__HEALING__LLM__SESSIONHEADER")]
+    public void The_Key_And_Session_Headers_Are_Validated_At_Boot(string? keyHeader, string? sessionHeader, string? named)
+    {
+        var options = new HealingProviderOptions
+        {
+            Provider = "anthropic",
+            BaseAddress = "https://provider.invalid/",
+            ApiKeySecret = SecretNames.HealingLlmApiKey,
+            GlobalDailyCapMicro = "1000000",
+            KeyHeader = keyHeader,
+            SessionHeader = sessionHeader,
+        };
+
+        var result = new HealingProviderOptionsValidator(new NamedEnvironment("Production")).Validate(null, options);
+
+        result.Failed.ShouldBe(named is not null);
+        if (named is not null)
+        {
+            result.FailureMessage.ShouldNotBeNull().ShouldContain(named);
+        }
     }
 
     /// <summary>The healing module composed for <paramref name="environment"/> with the provider selection a case tests.</summary>

@@ -42,7 +42,7 @@ By default, traces, DOM snapshots, accessibility snapshots, patches and uploaded
 
 ## 5. Artifacts to the AI provider
 
-Off by default. AI needs an opt-in by two different people: one requests, another approves (`migrations/0142_healing_optin.sql`). Consequence: a user working alone cannot turn AI on today. Owner decision needed before the public offer of AI test cases `[COUNSEL Q31]`. Only redacted text is sent; each attempt is recorded. A transfer abroad follows transfer-dossier-process.md.
+Off by default. AI needs an opt-in by two different people: one requests, another approves (`migrations/0142_healing_optin.sql`). An organisation with exactly one active member is the exception: that member approves their own request, and the record says so (`migrations/0214_healing_optin_sole_member.sql`). Counsel has not confirmed that a single consent suffices `[COUNSEL Q31]`. Only redacted text is sent; each attempt is recorded. A transfer abroad follows transfer-dossier-process.md.
 
 ## 6. What we do not claim
 

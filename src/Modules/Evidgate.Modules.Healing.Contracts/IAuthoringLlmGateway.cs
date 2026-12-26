@@ -15,8 +15,11 @@ public interface IAuthoringLlmGateway
     /// <summary>True when the organization can cover what one call reserves. Run inside the caller's tenant scope.</summary>
     /// <param name="orgId">The organization.</param>
     /// <param name="model">The routed model, or null before one is routed.</param>
+    /// <param name="inputChars">The characters of the instructions and data the call would carry.</param>
+    /// <param name="maxOutputTokens">The output ceiling the call would ask for.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    ValueTask<bool> HasCreditAsync(Guid orgId, string? model, CancellationToken cancellationToken);
+    ValueTask<bool> HasCreditAsync(
+        Guid orgId, string? model, long inputChars, int maxOutputTokens, CancellationToken cancellationToken);
 
     /// <summary>
     /// The credit a new hold could take now: the balance, narrowed by what the period ceiling still leaves. Null
@@ -34,7 +37,10 @@ public interface IAuthoringLlmGateway
     /// The credit one call of <paramref name="model"/> holds before it is sent: the most that call can cost the
     /// organization. A model the catalog does not price is quoted at the default; admission then refuses it.
     /// </summary>
-    long CallReserveMicro(string? model);
+    /// <param name="model">The routed model, or null before one is routed.</param>
+    /// <param name="inputChars">The characters of the instructions and data the call would carry.</param>
+    /// <param name="maxOutputTokens">The output ceiling the call would ask for.</param>
+    long CallReserveMicro(string? model, long inputChars, int maxOutputTokens);
 
     /// <summary>
     /// What is on file for one call id of the organization: the only source of a call's cost. Run inside the caller's

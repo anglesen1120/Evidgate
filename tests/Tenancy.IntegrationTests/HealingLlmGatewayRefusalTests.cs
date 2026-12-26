@@ -79,7 +79,7 @@ public sealed class HealingLlmGatewayRefusalTests
         db.ScalarAsync<string?>(Arg.Any<string>(), Arg.Any<object?>(), Arg.Any<CancellationToken>())
             .Returns<Task<string?>>(_ => Task.FromException<string?>(new BudgetReadFault()));
         var provider = new SpyProvider();
-        var gateway = Gateway(provider, db, scopes, HealingProviderKind.Http);
+        var gateway = Gateway(provider, db, scopes, HealingProviderKind.Anthropic);
 
         using var listener = HealingTelemetryCapture.RefusedCalls(out var reasons);
         var result = await gateway.InvokeAsync(Org, Request(), TestContext.Current.CancellationToken);
@@ -108,7 +108,7 @@ public sealed class HealingLlmGatewayRefusalTests
             });
         HealingLlmTestSeams.NoAlertClaimed(db);
         var provider = new SpyProvider();
-        var gateway = Gateway(provider, db, scopes, HealingProviderKind.Http);
+        var gateway = Gateway(provider, db, scopes, HealingProviderKind.Anthropic);
 
         await Should.ThrowAsync<OperationCanceledException>(() => gateway.InvokeAsync(Org, Request(), cancel.Token));
 
@@ -160,11 +160,13 @@ public sealed class HealingLlmGatewayRefusalTests
             {
                 Kind = kind,
                 Provider = kind.ToString().ToLowerInvariant(),
-                BaseAddress = kind == HealingProviderKind.Http ? "https://llm.example.test/" : null,
+                BaseAddress = kind == HealingProviderKind.Anthropic ? "https://llm.example.test/" : null,
                 ApiKeySecret = SecretNames.HealingLlmApiKey,
             }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),
+            new ProviderAccountLatch(),
+            TimeProvider.System,
             NullLogger<HealingLlmGateway>.Instance);
 
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()

@@ -38,7 +38,8 @@ public sealed class AiCallAdmissionLoweredCapTests(PostgresTenancyFixture fixtur
                         provider.GetRequiredService<IPlatformSettings>(),
                         provider.GetRequiredService<AiModelCatalog>(),
                         provider.GetRequiredService<ISecretProvider>(),
-                        provider.GetRequiredService<IOptions<HealingProviderOptions>>()),
+                        provider.GetRequiredService<IOptions<HealingProviderOptions>>(),
+                        provider.GetRequiredService<IOptions<HealingLlmOptions>>()),
                     lower));
             });
         await using var publisher = await AiSettingsPublisher.CreateAsync(world, protector);

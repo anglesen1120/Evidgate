@@ -21,8 +21,7 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
 {
     private const string BaseAddress = "http://healing.invalid/";
     private const string Canary = "canary-healing-key-7f3a9c";
-    private const string SuccessBody =
-        """{"content":"{\"checklist\":[\"open the cart\"]}","tokens":10,"cost":0.0005}""";
+    private const string SuccessText = """{"checklist":["open the cart"]}""";
 
     private static readonly string[] GrantOnlyKinds = { "grant" };
     private readonly PostgresTenancyFixture _fixture = fixture;
@@ -43,8 +42,7 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
             "blank" => new TestSecretStore("   "),
             _ => new TestSecretStore(Canary, throws: true),
         };
-        var handler = new ScriptedHttpHandler((_, _, _) =>
-            Task.FromResult(ScriptedHttpHandler.Json(HttpStatusCode.OK, SuccessBody)));
+        var handler = new ScriptedHttpHandler((_, _, _) => Task.FromResult(Success()));
         await using var world = await StartHttpWorldAsync(store, handler);
         var tenant = world.Primary;
 
@@ -68,8 +66,7 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
     public async Task InvokeAsync_RotatedSecret_NextCallPresentsTheNewKey()
     {
         var store = new TestSecretStore("key-one");
-        var handler = new ScriptedHttpHandler((_, _, _) =>
-            Task.FromResult(ScriptedHttpHandler.Json(HttpStatusCode.OK, SuccessBody)));
+        var handler = new ScriptedHttpHandler((_, _, _) => Task.FromResult(Success()));
         await using var world = await StartHttpWorldAsync(store, handler);
         var tenant = world.Primary;
 
@@ -100,7 +97,7 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
         var store = new TestSecretStore(Canary);
         var handler = new ScriptedHttpHandler((_, index, cancellationToken) => index switch
         {
-            1 => Task.FromResult(ScriptedHttpHandler.Json(HttpStatusCode.OK, SuccessBody)),
+            1 => Task.FromResult(Success()),
             2 => Task.FromResult(ScriptedHttpHandler.Json(HttpStatusCode.InternalServerError, """{"error":"upstream"}""")),
             _ => WaitForTimeoutAsync(cancellationToken),
         });
@@ -232,22 +229,22 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
     private Task<AiSpendTestWorld> StartHttpWorldAsync(
         ISecretProvider secrets,
         HttpMessageHandler handler,
-        TimeSpan? attemptTimeout = null) =>
+        TimeSpan? exchangeTimeout = null) =>
         AiSpendTestWorld.StartAsync(
             _fixture,
-            provider: HealingProviderSelection.Http,
+            provider: HealingProviderSelection.Anthropic,
             baseAddress: BaseAddress,
             apiKeySecret: SecretNames.HealingLlmApiKey,
             capMicro: 1_000_000,
             secrets: secrets,
             configure: services =>
             {
-                if (attemptTimeout is { } timeout)
+                if (exchangeTimeout is { } timeout)
                 {
-                    services.Configure<HealingLlmOptions>(options => options.AttemptTimeout = timeout);
+                    services.Configure<HealingLlmOptions>(options => options.ExchangeTimeout = timeout);
                 }
 
-                services.AddHttpClient<HttpHealingLlmProvider>()
+                services.AddHttpClient<AnthropicMessagesProvider>()
                     .ConfigureHttpClient(client => client.BaseAddress = new Uri(BaseAddress))
                     .ConfigurePrimaryHttpMessageHandler(() => handler);
             });
@@ -255,9 +252,12 @@ public sealed class AiSpendKeyHandlingTests(PostgresTenancyFixture fixture)
     private static HealingLlmRequest Request(AiSpendTestWorld.Tenant tenant) =>
         AiSpendTestWorld.Request(tenant.Project, AiSpendTestWorld.ChecklistSchema);
 
+    // 500 output tokens at the test model's price: 500 micro-credit.
+    private static HttpResponseMessage Success() => MessagesApiFixtures.Answer(SuccessText, 0, 500);
+
     private static async Task<HttpResponseMessage> WaitForTimeoutAsync(CancellationToken cancellationToken)
     {
         await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-        return ScriptedHttpHandler.Json(HttpStatusCode.OK, SuccessBody);
+        return Success();
     }
 }

@@ -65,6 +65,7 @@ import {
 import { findRetentionFixture } from './fixture-retention';
 import { findRunArtifactsFixture } from './fixture-run-artifacts';
 import { findHealingSwitchFixture, seededHealingSwitches } from './fixture-healing-switch';
+import { HealingOptInFixtureScenario } from './fixture-healing-optin';
 import { RunCancelFixtureScenario } from './fixture-run-cancel';
 import { GenerationFixtureScenario } from './fixture-generation-scenario';
 import { SampleRunFixtureScenario } from './fixture-onboarding-sample-run';
@@ -149,6 +150,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly variant = (operation: string): string => this.toggles.variantFor(operation);
   private readonly retentionPolicies = new Map<string, RetentionPolicy>();
   private readonly healingSwitches = seededHealingSwitches();
+  private readonly healingOptIn = new HealingOptInFixtureScenario();
   private readonly runCancellation = new RunCancelFixtureScenario();
   private readonly sampleRun = new SampleRunFixtureScenario();
   private readonly authoring = new AuthoringTreeFixtureScenario();
@@ -275,6 +277,8 @@ export class FixtureHttpBackend implements HttpBackend {
     if (authoring !== undefined) return authoring;
     const settings = this.aiSettings.entry(request, relativePath, this.variant);
     if (settings !== undefined) return settings;
+    const consent = this.healingOptIn.entry(request, relativePath, this.variant);
+    if (consent !== undefined) return consent;
     const roleProfile = this.roleProfiles.entry(request, relativePath, this.variant);
     if (roleProfile !== undefined) return roleProfile;
     const editor = this.authoringEditor.entry(request, relativePath, this.variant);

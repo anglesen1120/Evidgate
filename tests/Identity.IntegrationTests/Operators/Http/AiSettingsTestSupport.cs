@@ -20,8 +20,8 @@ internal static class AiSettingsDefaults
     internal const string ProviderBaseAddress = "https://provider.evidgate.test/v1/";
     internal const string ProviderHost = "provider.evidgate.test";
     internal const string CatalogVersion = "catalog-ai-settings";
-    internal const string Catalog =
-        "small-one=100000,large-one=200000,small-two=150000,large-two=300000";
+    internal static readonly string Catalog = MessagesApiFixtures.PricedAt(
+        ("small-one", 100_000), ("large-one", 200_000), ("small-two", 150_000), ("large-two", 300_000));
     internal const string BaselineSmall = "small-one";
     internal const string BaselineLarge = "large-one";
     internal const string NewSmall = "small-two";
@@ -48,7 +48,7 @@ internal static class AiSettingsDefaults
         {
             ["EVIDGATE:Authoring:Generation:Routing:Catalog"] = Catalog,
             ["EVIDGATE:Authoring:Generation:Routing:CatalogVersion"] = CatalogVersion,
-            ["EVIDGATE:Healing:Llm:Provider"] = "http",
+            ["EVIDGATE:Healing:Llm:Provider"] = "anthropic",
             ["EVIDGATE:Healing:Llm:BaseAddress"] = ProviderBaseAddress,
             ["EVIDGATE:Healing:Llm:ApiKeySecret"] = SecretNames.HealingLlmApiKey,
             ["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] =
@@ -88,17 +88,17 @@ internal static class AiSettingsDefaults
         };
 }
 
-/// <summary>One request the fake provider received: its bearer key and the body's model fields.</summary>
+/// <summary>One request the fake provider received: its key and the body's model fields.</summary>
 internal sealed record ProviderCall(
     string? Key,
     string? Model,
-    string? PromptVersion,
     int? MaxTokens)
 {
-    internal bool IsKeyCheck => PromptVersion == "key_check" || MaxTokens == 1;
+    // The key check asks for a few words; a gateway call asks for the action's output ceiling.
+    internal bool IsKeyCheck => MaxTokens == 16;
 }
 
-/// <summary>A fake provider endpoint that records every key, model and prompt version it is sent.</summary>
+/// <summary>A fake provider endpoint that records every key and model it is sent.</summary>
 internal sealed class FakeProviderHandler : HttpMessageHandler
 {
     private readonly ConcurrentQueue<ProviderCall> _calls = new();
@@ -115,13 +115,10 @@ internal sealed class FakeProviderHandler : HttpMessageHandler
 
     internal IReadOnlyList<ProviderCall> GatewayCalls => [.. _calls.Where(call => !call.IsKeyCheck)];
 
-    internal static HttpResponseMessage KeyCheckOk() =>
-        Json(HttpStatusCode.OK, """{"content":"ok","tokens":1,"cost":0}""");
+    internal static HttpResponseMessage KeyCheckOk() => MessagesApiFixtures.Answer("ok", 1, 1);
 
     internal static HttpResponseMessage GatewayOk() =>
-        Json(
-            HttpStatusCode.OK,
-            """{"content":"{\"items\":[{\"title\":\"Open the cart\",\"requirement_refs\":[]}]}","tokens":12,"cost":0.01}""");
+        MessagesApiFixtures.Answer("""{"items":[{"title":"Open the cart","requirement_refs":[]}]}""", 4, 8);
 
     internal static HttpResponseMessage Json(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -145,7 +142,6 @@ internal sealed class FakeProviderHandler : HttpMessageHandler
     private static ProviderCall Parse(HttpRequestMessage request, string body)
     {
         string? model = null;
-        string? promptVersion = null;
         int? maxTokens = null;
         if (!string.IsNullOrWhiteSpace(body))
         {
@@ -161,12 +157,6 @@ internal sealed class FakeProviderHandler : HttpMessageHandler
                         model = modelValue.GetString();
                     }
 
-                    if (root.TryGetProperty("prompt_version", out var promptValue)
-                        && promptValue.ValueKind == JsonValueKind.String)
-                    {
-                        promptVersion = promptValue.GetString();
-                    }
-
                     if (root.TryGetProperty("max_tokens", out var tokensValue)
                         && tokensValue.TryGetInt32(out var tokens))
                     {
@@ -180,10 +170,8 @@ internal sealed class FakeProviderHandler : HttpMessageHandler
             }
         }
 
-        var key = request.Headers.Authorization is { Scheme: "Bearer" } authorization
-            ? authorization.Parameter
-            : null;
-        return new ProviderCall(key, model, promptVersion, maxTokens);
+        var key = request.Headers.TryGetValues("x-api-key", out var keys) ? keys.Single() : null;
+        return new ProviderCall(key, model, maxTokens);
     }
 }
 

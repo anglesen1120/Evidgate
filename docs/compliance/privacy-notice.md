@@ -60,7 +60,7 @@ Sources, read 2026-12-26: [Law 91/2025/QH15 on personal data protection](https:/
 
 ## 4. Separate choices
 
-4.1 AI features are off by default. Turning them on is a separate step inside the Service, not part of accepting the Terms. It needs one member to ask and another to approve, so a person working alone cannot turn them on today. [COUNSEL Q31]
+4.1 AI features are off by default. Turning them on is a separate step inside the Service, not part of accepting the Terms. It needs one member to ask and another to approve. In a workspace with exactly one active member, that member may approve their own request. [COUNSEL Q31]
 
 4.2 When AI is on, the content needed for a request (for example requirements, test cases and notes) is sent to a model provider in the United States. Known secret patterns are removed first. That removal does not find every personal detail. Do not put real personal data in that content. [COUNSEL Q25]
 

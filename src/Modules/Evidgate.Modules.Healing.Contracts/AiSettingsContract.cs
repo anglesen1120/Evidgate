@@ -6,6 +6,9 @@ public static class AiSettingsContract
     /// <summary>Models and the provider key, published as one revision.</summary>
     public const string Group = "ai";
 
+    /// <summary>The model a deployment that runs the Anthropic provider generates with until it names another.</summary>
+    public const string DefaultGenerationModel = "claude-haiku-5-5";
+
     /// <summary>The model a small input is routed to.</summary>
     public const string SmallModel = "small_model";
 

@@ -28,6 +28,7 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="RevokedBy">The member who revoked it, or null.</param>
 /// <param name="RevokedAt">When it was revoked, or null.</param>
 /// <param name="RevokeReason">Why it was revoked, or null.</param>
+/// <param name="Mode">How the consent was given: <c>two_person</c> or <c>sole_member</c>.</param>
 internal sealed record HealingOptInView(
     Guid Id,
     string Provider,
@@ -44,7 +45,8 @@ internal sealed record HealingOptInView(
     string? CloseReason,
     Guid? RevokedBy,
     DateTimeOffset? RevokedAt,
-    string? RevokeReason)
+    string? RevokeReason,
+    string Mode)
 {
     /// <summary>The wire shape of a stored row, with a stale request shown as expired without a write.</summary>
     /// <param name="row">The stored row.</param>
@@ -74,14 +76,23 @@ internal sealed record HealingOptInView(
             row.CloseReason,
             row.RevokedBy,
             row.RevokedAt,
-            row.RevokeReason);
+            row.RevokeReason,
+            row.Mode);
     }
 }
 
 /// <summary>One cursor page of an org's AI consents, newest request first.</summary>
 /// <param name="Items">The page.</param>
 /// <param name="NextCursor">Opaque position of the next page, or null on the last one.</param>
-internal sealed record HealingOptInPage(IReadOnlyList<HealingOptInView> Items, string? NextCursor);
+/// <param name="SoleConsentAvailable">Whether the caller is the only active member, so may consent alone.</param>
+/// <param name="Provider">
+/// Where this deployment sends data: the only name a new request may carry, or null when no provider is configured.
+/// </param>
+internal sealed record HealingOptInPage(
+    IReadOnlyList<HealingOptInView> Items,
+    string? NextCursor,
+    bool SoleConsentAvailable,
+    string? Provider);
 
 /// <summary>The shared checks of the opt-in routes: member caller, org match, body hash and audit-safe reason.</summary>
 internal static class HealingOptInGuard
@@ -121,6 +132,12 @@ internal static class HealingOptInGuard
     {
         var metadata = HealingOptInAudit.Metadata(row.Provider);
         metadata["status"] = row.State;
+
+        // Only an approval has a mode: a request nobody approved yet carries the column's default.
+        if (row.ApprovedBy is not null)
+        {
+            metadata["mode"] = row.Mode;
+        }
         if (reason is not null)
         {
             metadata["reason"] = reason;
@@ -131,7 +148,7 @@ internal static class HealingOptInGuard
 
     /// <summary>The signed-in member actor, or a 403 refusal for agent, CI and service identities.</summary>
     /// <param name="principals">The resolved principal.</param>
-    private static (Guid Actor, Error? Refusal) Member(IRequestPrincipalAccessor principals) =>
+    internal static (Guid Actor, Error? Refusal) Member(IRequestPrincipalAccessor principals) =>
         principals.Current is { Kind: PrincipalKind.Member, UserId: { } userId }
             ? (userId, null)
             : (default, HealingOptInErrors.MembersOnly);

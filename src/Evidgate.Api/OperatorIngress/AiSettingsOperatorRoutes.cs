@@ -6,6 +6,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Modules.Healing.Domain;
 using Evidgate.Modules.Identity.Endpoints;
 using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Operators.Settings;
@@ -74,7 +75,8 @@ internal static class AiSettingsOperatorRoutes
         return Result.Success(new AiSettingsResponse(
             new AiProviderResponse(provider.Value.ProviderName, provider.Value.Kind.ToString().ToLowerInvariant()),
             new AiCatalogResponse(
-                catalog.Version, [.. catalog.Models.Select(model => new AiModelResponse(model.Id, model.ReserveMicro))]),
+                catalog.Version,
+                [.. catalog.Models.Select(model => new AiModelResponse(model.Id, QuoteMicro(model)))]),
             new AiModelSettingsResponse(
                 Tag(models.Value.Revision.Id),
                 models.Value.Revision,
@@ -97,6 +99,10 @@ internal static class AiSettingsOperatorRoutes
             new AiPermissionsResponse(
                 CanPublish: true, CanRaiseCap: false, CanSetSwitch: true, CanEnable: apply.IsApplyEnabled)));
     }
+
+    // What one attempt of an empty prompt holds at the largest answer a run asks for: a comparable price per model.
+    private static long QuoteMicro(AiModelSpec model) =>
+        model.WorstCaseMicro(0, Math.Min(32_768, model.MaxOutputTokens));
 
     private static async Task<Result<SettingsView>> SetDailyCapAsync(
         HttpContext context, PlatformSettingsAdministration settings)

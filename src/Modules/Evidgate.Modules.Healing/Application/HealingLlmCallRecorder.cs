@@ -134,6 +134,17 @@ internal sealed class HealingLlmCallRecorder(ITenantDb db, ITenantScopeAccessor 
         return rowId;
     }
 
+    /// <summary>Audits that a project's first budget row was opened with the platform's caps.</summary>
+    /// <param name="projectId">The project whose row was opened.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal async Task AuditBudgetOpenedAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        using var unit = audit.BeginUnit();
+        audit.Describe(new AuditObject("healing_llm_budget", projectId.ToString("D"), ProjectId: projectId));
+        audit.Record("healing_llm.budget_opened", new AuditActor(AuditActorTypes.System, "system"));
+        await audit.FlushAsync(scopes.Require().OrgId, db, cancellationToken).ConfigureAwait(false);
+    }
+
     // What commits with a call row: a refusal's audit entry, or the evidence that a payload left the process.
     private async Task WriteBesideRowAsync(
         Guid orgId,

@@ -22,32 +22,36 @@ namespace Hosts.IntegrationTests;
 /// </summary>
 public sealed partial class HealingLlmApiKeyHandlerTests
 {
-    [Fact]
-    public async Task The_Key_Is_Presented_From_The_Secret_Provider_And_Reaches_No_Log()
+    [Theory]
+    [InlineData(null, "x-api-key", "")]
+    [InlineData("bearer", "Authorization", "Bearer ")]
+    public async Task The_Key_Is_Presented_From_The_Secret_Provider_And_Reaches_No_Log(
+        string? keyHeader, string header, string scheme)
     {
         // Built at run time, so the test file carries no key-shaped literal.
         var key = "provider-key-" + Guid.NewGuid().ToString("N");
         // Stated at the key's own configuration slot: binding must still leave the member unbound.
         var configuredKey = "configured-key-" + Guid.NewGuid().ToString("N");
-        var endpoint = new RecordingHandler(HttpStatusCode.OK, """{"content":"{}","tokens":2,"cost":0.5}""");
+        var endpoint = new RecordingHandler(HttpStatusCode.OK, AnthropicTestSupport.Stream());
         var capture = new CapturingLoggerProvider();
 
-        await using var provider = Compose(capture, new FixedSecrets(key), endpoint, configuredKey).BuildServiceProvider();
+        await using var provider = Compose(capture, new FixedSecrets(key), endpoint, configuredKey, keyHeader)
+            .BuildServiceProvider();
 
         var result = await provider
-            .GetRequiredService<HttpHealingLlmProvider>()
+            .GetRequiredService<AnthropicMessagesProvider>()
             .InvokeAsync(Request(), TestContext.Current.CancellationToken);
 
         result.Status.ShouldBe(HealingLlmStatuses.Ok);
 
         var sent = endpoint.Requests.ShouldHaveSingleItem();
-        sent.Headers.Authorization.ShouldNotBeNull().Parameter.ShouldBe(key);
+        sent.Headers.GetValues(header).ShouldHaveSingleItem().ShouldBe(scheme + key);
         sent.RequestUri!.ToString().ShouldNotContain(key);
         sent.Headers
-            .Where(header => !string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
-            .SelectMany(header => header.Value)
+            .Where(entry => !string.Equals(entry.Key, header, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(entry => entry.Value)
             .Any(value => value.Contains(key, StringComparison.Ordinal))
-            .ShouldBeFalse("the key travels in the Authorization header and nowhere else");
+            .ShouldBeFalse("the key travels in its one header and nowhere else");
 
         // The capture is live: a line written through the host's own logger reaches it, so the absence of the key below
         // is a fact about every line the call wrote, not an empty list.
@@ -65,17 +69,19 @@ public sealed partial class HealingLlmApiKeyHandlerTests
         (selection.ToString() ?? string.Empty).ShouldNotContain(configuredKey);
     }
 
-    [Fact]
-    public async Task A_Foreign_Target_Through_The_Composed_Client_Reads_No_Key_And_Sends_Nothing()
+    [Theory]
+    [InlineData("https://elsewhere.invalid/v1/messages")]
+    [InlineData("https://provider.invalid/v1/complete")]
+    public async Task A_Foreign_Target_Through_The_Composed_Client_Reads_No_Key_And_Sends_Nothing(string target)
     {
         var endpoint = new RecordingHandler();
         var secrets = new CountingSecrets();
         await using var provider = Compose(new CapturingLoggerProvider(), secrets, endpoint).BuildServiceProvider();
 
-        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(HttpHealingLlmProvider));
+        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(AnthropicMessagesProvider));
 
         await Should.ThrowAsync<HealingLlmNotSentException>(() => client.PostAsync(
-            "https://elsewhere.invalid/v1/llm/generate",
+            target,
             new StringContent("{}"),
             TestContext.Current.CancellationToken));
 
@@ -87,18 +93,17 @@ public sealed partial class HealingLlmApiKeyHandlerTests
     public async Task A_Key_That_Resolves_To_Nothing_Sends_No_Request()
     {
         var endpoint = new RecordingHandler(HttpStatusCode.OK, "{}");
-        var capture = new CapturingLoggerProvider();
 
-        await using var provider = Compose(capture, new FixedSecrets(null), endpoint).BuildServiceProvider();
+        await using var provider = Compose(new CapturingLoggerProvider(), new FixedSecrets(null), endpoint)
+            .BuildServiceProvider();
 
         // A refusal before the send is not a provider outcome: it reaches the gateway as a not-sent failure, which gives
         // the budget hold back.
         await Should.ThrowAsync<HealingLlmNotSentException>(() => provider
-            .GetRequiredService<HttpHealingLlmProvider>()
+            .GetRequiredService<AnthropicMessagesProvider>()
             .InvokeAsync(Request(), TestContext.Current.CancellationToken));
 
         endpoint.Requests.ShouldBeEmpty();
-        capture.Entries.SelectMany(log => log.Texts).ShouldNotContain(text => text.Contains("Bearer", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -106,14 +111,14 @@ public sealed partial class HealingLlmApiKeyHandlerTests
     {
         var handler = new HealingLlmApiKeyHandler(
             new FixedSecrets(null),
-            new HealingProviderOptions { Provider = "http", ApiKeySecret = SecretNames.HealingLlmApiKey })
+            new HealingProviderOptions { Provider = "anthropic", ApiKeySecret = SecretNames.HealingLlmApiKey })
         {
             InnerHandler = new RecordingHandler(HttpStatusCode.OK, "{}"),
         };
         using var invoker = new HttpMessageInvoker(handler);
 
         var failure = await Should.ThrowAsync<HealingLlmNotSentException>(() => invoker.SendAsync(
-            new HttpRequestMessage(HttpMethod.Post, "https://provider.invalid/v1/llm/generate"),
+            new HttpRequestMessage(HttpMethod.Post, "https://provider.invalid/v1/messages"),
             TestContext.Current.CancellationToken));
 
         failure.Message.ShouldContain(HealingProviderKeys.ApiKeySecret);
@@ -143,14 +148,14 @@ public sealed partial class HealingLlmApiKeyHandlerTests
         var endpoint = new RecordingHandler(HttpStatusCode.OK, "{}");
         var handler = new HealingLlmApiKeyHandler(
             new FixedSecrets(canary + (char)codeUnit + "X-Injected: 1"),
-            new HealingProviderOptions { Provider = "http", ApiKeySecret = SecretNames.HealingLlmApiKey })
+            new HealingProviderOptions { Provider = "anthropic", ApiKeySecret = SecretNames.HealingLlmApiKey })
         {
             InnerHandler = endpoint,
         };
         using var invoker = new HttpMessageInvoker(handler);
 
         var failure = await Should.ThrowAsync<HealingLlmNotSentException>(() => invoker.SendAsync(
-            new HttpRequestMessage(HttpMethod.Post, "https://provider.invalid/v1/llm/generate"),
+            new HttpRequestMessage(HttpMethod.Post, "https://provider.invalid/v1/messages"),
             TestContext.Current.CancellationToken));
 
         failure.Message.ShouldContain(HealingProviderKeys.ApiKeySecret);
@@ -164,18 +169,23 @@ public sealed partial class HealingLlmApiKeyHandlerTests
     /// <param name="secrets">The secret provider the handler resolves the key from.</param>
     /// <param name="endpoint">The handler that stands in for the provider's endpoint.</param>
     /// <param name="configuredKey">The value stated at the key's own configuration slot, or null to leave it unset.</param>
+    /// <param name="keyHeader">How the key is presented, or null for the default.</param>
     private static ServiceCollection Compose(
         CapturingLoggerProvider capture,
         ISecretProvider secrets,
         HttpMessageHandler endpoint,
-        string? configuredKey = null)
+        string? configuredKey = null,
+        string? keyHeader = null)
     {
         var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["EVIDGATE:Healing:Llm:Provider"] = "http",
-            ["EVIDGATE:Healing:Llm:BaseAddress"] = "https://provider.invalid/v1/",
+            ["EVIDGATE:Healing:Llm:Provider"] = "anthropic",
+            ["EVIDGATE:Healing:Llm:BaseAddress"] = "https://provider.invalid/",
             ["EVIDGATE:Healing:Llm:ApiKeySecret"] = SecretNames.HealingLlmApiKey,
             ["EVIDGATE:Healing:Llm:GlobalDailyCapMicro"] = "1000000",
+            ["EVIDGATE:Healing:Llm:KeyHeader"] = keyHeader,
+            ["EVIDGATE:Authoring:Generation:Routing:Catalog"] = AnthropicTestSupport.Catalog,
+            ["EVIDGATE:Authoring:Generation:Routing:CatalogVersion"] = "t1",
         };
 
         if (configuredKey is not null)
@@ -193,22 +203,13 @@ public sealed partial class HealingLlmApiKeyHandlerTests
         services.AddSingleton(secrets);
         services.AddHealingModule(configuration, environment);
 
-        // The module configures the client, the key handler and the resilience pipeline; only the transport is replaced,
-        // so no socket is opened.
-        services.AddHttpClient<HttpHealingLlmProvider>().ConfigurePrimaryHttpMessageHandler(() => endpoint);
+        // The module configures the client and its handlers; only the transport is replaced, so no socket is opened.
+        services.AddHttpClient<AnthropicMessagesProvider>().ConfigurePrimaryHttpMessageHandler(() => endpoint);
 
         return services;
     }
 
-    private static HealingLlmRequest Request() => new(
-        Guid.CreateVersion7(),
-        HealingLlmPurposes.TriageHypothesis,
-        Guid.CreateVersion7(),
-        CandidateId: null,
-        Model: "healing-test-model",
-        PromptVersion: "v1",
-        Payload: "Design the checkout checklist for the shop.",
-        ResponseSchema: null);
+    private static HealingLlmRequest Request() => AnthropicTestSupport.Request();
 
     private static partial class Log
     {

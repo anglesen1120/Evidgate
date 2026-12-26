@@ -24,7 +24,7 @@ public sealed class AiCallAdmissionRevisionTests(PostgresTenancyFixture fixture)
             _fixture,
             protector,
             provider,
-            $"{oldModel}=1000,{newModel}=2500",
+            MessagesApiFixtures.PricedAt((oldModel, 1_000), (newModel, 2_500)),
             new CountingSecretStore("env-key"));
         await using var publisher = await AiSettingsPublisher.CreateAsync(world, protector);
         await publisher.PublishModelsAsync(oldModel, oldModel, "key-old");
