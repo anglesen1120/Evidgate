@@ -6,7 +6,7 @@
 --   the mode of an active consent is frozen like the rest of its approval.
 --   evidgate.provision_healing_llm_budget(org, project): security definer that opens a project's FIRST daily budget
 --   row with the platform's default caps. The caller names no cap and an existing row is never touched.
--- Order: after 0211.
+-- Order: after 0213.
 -- Lock: ACCESS EXCLUSIVE on healing_optin (one row per provider and org) until the migrator commits; the
 --   lock_timeout makes a blocked migration fail instead of queueing.
 -- Who may set sole_member: the handler, after it has locked the organization row member joins take and counted one
