@@ -19,19 +19,21 @@ public sealed partial class EvidenceSecretScanTaskTests
         var script = await ScriptFileSeed.SeedScriptAsync(_fixture, upload.Database, upload.Org, upload.Project);
         var clean = await SeedUnscannedOutlineAsync(world, script, "Checkout");
         var planted = await SeedUnscannedOutlineAsync(world, script, AwsPrefix + AwsBody);
-        (await upload.DownloadAsync(clean.ArtifactId)).ErrorCode.ShouldBe(
+        // Page files are sensitive, which the organisation admin may not read.
+        var reader = upload.As(await upload.AddMemberAsync("test_maintainer"));
+        (await upload.DownloadAsync(clean.ArtifactId, reader)).ErrorCode.ShouldBe(
             "artifact_state_conflict", "an unscanned page file is not served");
 
         await InvokeAsync(world, clean.ArtifactId);
         await InvokeAsync(world, planted.ArtifactId);
 
         (await ColumnAsync(world, clean.ArtifactId, "scan_state")).ShouldBe(ArtifactScanState.Clean);
-        var served = await upload.DownloadAsync(clean.ArtifactId);
+        var served = await upload.DownloadAsync(clean.ArtifactId, reader);
         served.Status.ShouldBe(HttpStatusCode.OK, served.ErrorMessage);
         (await ColumnAsync(world, planted.ArtifactId, "scan_state")).ShouldBe(ArtifactScanState.Flagged);
         (await EventsAsync(world, planted.ArtifactId)).ShouldBe(
             [(SecretPatternClass.AwsAccessKey, 1, MaskingEventAction.Flagged)]);
-        var refused = await upload.DownloadAsync(planted.ArtifactId);
+        var refused = await upload.DownloadAsync(planted.ArtifactId, reader);
         refused.Status.ShouldBe(HttpStatusCode.Conflict);
         refused.ErrorCode.ShouldBe("artifact_state_conflict");
         (await upload.DenialAuditsAsync(planted.ArtifactId)).ShouldBe(0);

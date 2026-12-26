@@ -9,7 +9,7 @@ internal sealed class GeneratedScriptEvidenceTargets(ITenantDb db) : IGeneratedS
     private const string Sql = """
         select g.project_id as "ProjectId",
                g.state = 'retired' as "Retired",
-               array(select s.step_no
+               array(select s.step_no::integer
                        from public.generated_script_step s
                       where s.org_id = g.org_id and s.script_id = g.id
                       order by s.step_no) as "StepNos"
@@ -22,9 +22,23 @@ internal sealed class GeneratedScriptEvidenceTargets(ITenantDb db) : IGeneratedS
     public async ValueTask<GeneratedScriptEvidenceTarget?> FindAsync(
         Guid orgId,
         Guid scriptId,
-        CancellationToken cancellationToken) =>
-        await db.QuerySingleOrDefaultAsync<GeneratedScriptEvidenceTarget>(
+        CancellationToken cancellationToken)
+    {
+        var row = await db.QuerySingleOrDefaultAsync<Row>(
             Sql,
             new { org_id = orgId, script_id = scriptId },
             cancellationToken).ConfigureAwait(false);
+        return row is null ? null : new GeneratedScriptEvidenceTarget(row.ProjectId, row.Retired, row.StepNos);
+    }
+
+    // Settable members, not the positional record: the driver reports an array column as `System.Array`, which no
+    // constructor parameter matches.
+    private sealed class Row
+    {
+        public Guid ProjectId { get; set; }
+
+        public bool Retired { get; set; }
+
+        public int[] StepNos { get; set; } = [];
+    }
 }

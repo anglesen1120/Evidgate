@@ -132,7 +132,7 @@ public sealed class GeneratedScriptFileConstraintTests(PostgresTenancyFixture fi
 
         var lowered = await Should.ThrowAsync<PostgresException>(
             () => AsApplicationAsync(seed, $"update public.artifact set sensitivity = 'normal' {where}"));
-        lowered.ConstraintName.ShouldBe(OwnerCheck);
+        lowered.MessageText.ShouldBe("artifact_sensitivity_invalid: sensitive cannot become normal");
         (await AsApplicationAsync(seed, $"update public.artifact set expires_at = now() {where}")).ShouldBe(1);
     }
 

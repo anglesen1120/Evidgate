@@ -95,7 +95,8 @@ public static partial class IsolationRouteCases
             p => [("script file", p.ScriptFileArtifactId)],
             (id, p) => CompleteScriptFileRequest(p, p.GeneratedScriptIds[0], id),
             ScriptFilesUnderOwnProject,
-            own: p => CompleteScriptFileRequest(p, p.GeneratedScriptIds[0], p.ScriptFileArtifactId));
+            own: p => CompleteScriptFileRequest(p, p.GeneratedScriptIds[0], p.ScriptFileArtifactId),
+            foreignExpect: ProbeExpect.ArtifactNotFound);
 
         yield return ObjectCaseWith("GET", "/v1/projects/{p}/generated-scripts/{s}/artifacts",
             p => [("generated script", p.GeneratedScriptIds[0])],
