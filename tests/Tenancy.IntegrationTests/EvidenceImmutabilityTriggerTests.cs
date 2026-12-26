@@ -163,6 +163,11 @@ public sealed class EvidenceImmutabilityTriggerTests(PostgresTenancyFixture fixt
     {
         var database = await fixture.SharedDatabaseAsync();
         var org = Guid.CreateVersion7();
+        await fixture.ExecuteAsync(
+            database,
+            $"insert into public.organization (id, name, slug) values ('{org}', 'immutability', '{Unique.Slug("org")}'); "
+            + "insert into public.project (id, org_id, name, slug) "
+            + $"values ('{Guid.CreateVersion7()}', '{org}', 'immutability', '{Unique.Slug("project")}')");
         var run = await RunRowSeeder.SeedRunAsync(fixture, database, org);
         var seed = new Seed(database, org, run, Guid.CreateVersion7(), Guid.CreateVersion7());
 
