@@ -116,6 +116,13 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes, I
 
         var open = !late && !reprocess && HasOpenShard(planned) && !locked.DeadlinePassed;
 
+        // A changed file can settle nothing while a shard is open. Files finish throughout collection, so each one
+        // must not aggregate the run's events under its lock.
+        if (open && lateTrigger)
+        {
+            return new ReconcileOutcome(ReconcileDisposition.Pending, Comparison: null);
+        }
+
         // A report still being parsed is waited for on every path, a late or reprocess append included: a revision
         // taken now would name it missing although it is about to be read. Only a passed deadline forces the decision.
         // Asked before the events are aggregated, because a waiting attempt comes back every few seconds.

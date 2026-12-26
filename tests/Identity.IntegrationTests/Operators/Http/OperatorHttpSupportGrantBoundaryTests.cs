@@ -31,6 +31,8 @@ public sealed class OperatorHttpSupportGrantBoundaryTests(DatabaseFixture fixtur
         "PUT /internal/operator/plans/{code}",
         // A platform command of any signed-in operator, naming one organization to cut off its agents.
         "POST /internal/operator/orgs/{o:guid}/service-identities/revoke-all",
+        // A platform command of any signed-in operator, naming one run of one organization.
+        "POST /internal/operator/orgs/{o:guid}/runs/{r:guid}/evaluations",
         // Platform commands on Evidgate's own workers, outside every organization.
         "POST /internal/operator/hosted-workers",
         "POST /internal/operator/hosted-workers/{id:guid}/revoke",

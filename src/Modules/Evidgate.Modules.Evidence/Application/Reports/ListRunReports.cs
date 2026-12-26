@@ -72,7 +72,7 @@ internal sealed class ListRunReportsHandler(
         IReadOnlyList<RunReportRow> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
 
         var unread = await UnreadReports
-            .ReadAsync(db, context.OrgId, run.ProjectId, query.RunId, cancellationToken)
+            .ReadAsync(db, context.OrgId, run.ProjectId, query.RunId, countedOnly: false, cancellationToken)
             .ConfigureAwait(false);
 
         return Result.Success(new RunReportPage(

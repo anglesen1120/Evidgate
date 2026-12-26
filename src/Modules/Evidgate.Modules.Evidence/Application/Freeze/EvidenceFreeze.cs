@@ -230,7 +230,8 @@ internal sealed class EvidenceFreeze(ITenantDb db, ITenantScopeAccessor scopes) 
     public async Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken)
     {
         var scope = scopes.Require();
-        var unread = await UnreadReports.ReadAsync(db, scope.OrgId, scope.ProjectId, runId, cancellationToken)
+        var unread = await UnreadReports
+            .ReadAsync(db, scope.OrgId, scope.ProjectId, runId, countedOnly: true, cancellationToken)
             .ConfigureAwait(false);
 
         return unread.Any(report => report.Reason == UnreadReportReasons.Pending);
@@ -244,7 +245,9 @@ internal sealed class EvidenceFreeze(ITenantDb db, ITenantScopeAccessor scopes) 
         Guid runId,
         CancellationToken cancellationToken)
     {
-        var unread = await UnreadReports.ReadAsync(db, orgId, projectId, runId, cancellationToken).ConfigureAwait(false);
+        var unread = await UnreadReports
+            .ReadAsync(db, orgId, projectId, runId, countedOnly: true, cancellationToken)
+            .ConfigureAwait(false);
 
         return unread
             .Where(report => report.ReplacedBy is null)

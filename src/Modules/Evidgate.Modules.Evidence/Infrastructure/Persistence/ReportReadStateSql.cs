@@ -1,3 +1,5 @@
+using Evidgate.Modules.Orchestrator.Contracts;
+
 namespace Evidgate.Modules.Evidence.Infrastructure.Persistence;
 
 /// <summary>
@@ -42,6 +44,7 @@ internal static class ReportReadStateSql
                r.malformed,
                m.html
         from public.artifact a
+        join public.run ru on ru.org_id = a.org_id and ru.id = a.run_id
         cross join lateral (
           select coalesce(lower(btrim(split_part(a.media_type, ';', 1))) = 'text/html', false) as html) m
         left join lateral (
@@ -70,6 +73,7 @@ internal static class ReportReadStateSql
           and a.run_id = @run_id
           and a.kind = 'raw_report'
           and a.state in ('ready', 'rejected', 'pending_delete', 'deleted')
+          and (not @counted_only or not {RunAdmissionPolicy.RequestedAfterLateWindowSql})
           and (p.id is not null
                or (a.state = 'rejected' and a.failure_code is distinct from 'upload_expired'
                    and (not m.html or a.failure_code = 'media_type_mismatch')))

@@ -11,7 +11,6 @@ using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Endpoints;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
-using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -54,11 +53,12 @@ internal sealed record ArtifactCompletionCommit(Result<CompleteResponse> Result,
 /// The one writer of a completion verdict (T86 step 5), shared by the producer route and the authoring input route
 /// so both commit the same transitions, the same outbox rows and the same project guard. Inside the tenant
 /// transaction it reads the row once, guards its shape, state and project, writes the outcome and — for a verified
-/// object — the outbox rows (the scan and the staging delete, plus the parse rows of a raw report when
-/// out-of-process parsing is on), in one commit (C7). A row that already holds <c>ready</c>/<c>rejected</c> is
-/// returned unchanged: a fresh key on a completed artifact is a no-op, never a second scan, a second staging
-/// delete or a second parse. The staging object is deleted only by the <see cref="ArtifactStagingDeleteTaskHandler"/>,
-/// after this transaction commits, and the parse runs only in the Worker.
+/// object — the outbox rows (the scan, the staging delete and either the parse rows of a raw report, when
+/// out-of-process parsing is on, or the run's late reconcile), in one commit (C7). A row that already holds
+/// <c>ready</c>/<c>rejected</c> is returned unchanged: a fresh key on a completed artifact is a no-op, never a
+/// second scan, a second staging delete or a second parse. The staging object is deleted only by the
+/// <see cref="ArtifactStagingDeleteTaskHandler"/>, after this transaction commits, and the parse runs only in the
+/// Worker.
 /// </summary>
 /// <remarks>
 /// The version column is the concurrency token (migration 0028's trigger owns the increment) and the artifact
@@ -272,7 +272,13 @@ internal sealed class ArtifactCompletionWriter(
         {
             var failureCode = write.Verdict.FailureCode;
             scopes.Require().AfterCommit(() => EvidgateTelemetry.RecordArtifactFailure("upload", failureCode));
-            await EnqueueRefusedReportAsync(row, cancellationToken).ConfigureAwait(false);
+
+            // The run may be decided already; the new revision names this report unread.
+            if (row.RunId is { } runId && string.Equals(row.Kind, ArtifactKind.RawReport, StringComparison.Ordinal))
+            {
+                await LateArtifactTrigger.EnqueueAsync(outbox, runId, row.Id, withdrawn: false, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
         else if (await TryEnqueueAsync(row, cancellationToken).ConfigureAwait(false) is { } enqueueFailure)
         {
@@ -280,25 +286,6 @@ internal sealed class ArtifactCompletionWriter(
         }
 
         return new ArtifactCompletionCommit(Result.Success(Respond(next)), Replay: false);
-    }
-
-    // The run may have been decided while this report was still uploading; the late trigger lets a new revision name it.
-    private async Task EnqueueRefusedReportAsync(Artifact row, CancellationToken cancellationToken)
-    {
-        if (row.RunId is not { } runId || !string.Equals(row.Kind, ArtifactKind.RawReport, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        var producerId = RawReportProducer.IdFor(row.Id);
-
-        await outbox.TryEnqueueAsync(
-            RunReconcileContract.OutboxTaskType,
-            RunReconcileContract.LatePayloadJson(runId, producerId),
-            RunReconcileContract.AggregateType,
-            runId,
-            RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, row.Id),
-            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves the outcome update; the concurrency loser or an illegal-transition refusal becomes a commit.</summary>
@@ -429,6 +416,12 @@ internal sealed class ArtifactCompletionWriter(
                 cancellationToken).ConfigureAwait(false);
 
             await EnqueueReportParseAsync(artifact, cancellationToken).ConfigureAwait(false);
+        }
+        else if (artifact.RunId is { } runId)
+        {
+            // Without a parse task to send it later, this commit is the only moment a decided run hears of the file.
+            await LateArtifactTrigger.EnqueueAsync(outbox, runId, artifact.Id, withdrawn: false, cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 
