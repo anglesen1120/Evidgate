@@ -4,6 +4,14 @@
   // does not type-check its config, so without this project a root config file would never
   // be compiled. eslint.config.js points the parser for them at this file.
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "noEmit": true },
-  "include": ["vitest.config.ts", "vitest.config.base.mts"]
+  // The scripts/load workspace's specs are listed here too: verify.sh's tsc-spec stage globs
+  // only this file, apps/web, packages/* and fixtures/webhook-receiver.
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true },
+  "include": [
+    "vitest.config.ts",
+    "vitest.config.base.mts",
+    "scripts/load/vitest.config.ts",
+    "scripts/load/src/**/*.test.ts",
+    "scripts/load/src/**/*.testing.ts"
+  ]
 }
