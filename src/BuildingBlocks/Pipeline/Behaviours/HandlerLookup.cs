@@ -22,6 +22,10 @@ internal static class HandlerLookup
     internal static string? PermissionOf(IServiceProvider services, Type messageType, Type responseType) =>
         GateOf(services, messageType, responseType).Permission;
 
+    /// <summary>The handler's <see cref="PermissionAttribute.MemberAlternative"/>, or null when it declares none.</summary>
+    internal static string? MemberAlternativeOf(IServiceProvider services, Type messageType, Type responseType) =>
+        GateOf(services, messageType, responseType).MemberAlternative;
+
     /// <summary>
     /// Whether the handler of <paramref name="messageType"/> is one of the
     /// tenant-creating handlers marked <see cref="AuthenticatedMemberAttribute"/>
@@ -72,7 +76,8 @@ internal static class HandlerLookup
     /// Caches reflected gates for resolved handlers to avoid per-request attribute allocations.
     /// Unresolved pairs are re-checked because a later service provider may register the handler.
     /// </summary>
-    private static (string? Permission, bool AuthenticatedMember, string? AuditAction, bool CredentialAuthenticated) GateOf(
+    private static (string? Permission, bool AuthenticatedMember, string? AuditAction, bool CredentialAuthenticated,
+        string? MemberAlternative) GateOf(
         IServiceProvider services,
         Type messageType,
         Type responseType)
@@ -85,19 +90,21 @@ internal static class HandlerLookup
         var handler = HandlerTypeOf(services, messageType, responseType);
         if (handler is null)
         {
-            return (null, false, null, false);
+            return (null, false, null, false, null);
         }
 
+        var declared = handler.GetCustomAttribute<PermissionAttribute>(inherit: true);
         var gate = (
-            handler.GetCustomAttribute<PermissionAttribute>(inherit: true)?.Permission,
+            declared?.Permission,
             handler.GetCustomAttribute<AuthenticatedMemberAttribute>(inherit: false) is not null,
             handler.GetCustomAttribute<AuditedActionAttribute>(inherit: false)?.Action,
-            handler.GetCustomAttribute<CredentialAuthenticatedAttribute>(inherit: false) is not null);
+            handler.GetCustomAttribute<CredentialAuthenticatedAttribute>(inherit: false) is not null,
+            declared?.MemberAlternative);
 
         return Gates.GetOrAdd((messageType, responseType), gate);
     }
 
-    private static readonly ConcurrentDictionary<(Type Message, Type Response), (string? Permission, bool AuthenticatedMember, string? AuditAction, bool CredentialAuthenticated)> Gates = new();
+    private static readonly ConcurrentDictionary<(Type Message, Type Response), (string? Permission, bool AuthenticatedMember, string? AuditAction, bool CredentialAuthenticated, string? MemberAlternative)> Gates = new();
 
     private static Type? HandlerTypeOf(IServiceProvider services, Type messageType, Type responseType)
     {

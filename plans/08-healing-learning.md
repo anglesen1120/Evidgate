@@ -220,6 +220,7 @@ Exactly per 00 §8.7: incident `open → triaged(label) → closed`; incident co
 |---|---|---|---|---|---|
 | 08.5.1-T1 | Gateway: typed `HttpClient` provider adapter with resilience (timeout, bounded retry) + JSON-schema output + refuses any request without a redaction report hash from 08.5.3-T1 (redaction itself is 08.5.3-T1) + per-tenant/project budget with hard stop + `healing_llm_call` metering incl. `project_id`/`purpose`/`incident_id`/`candidate_id` (T30; an `authoring_generation` call carries no incident or candidate) | XL | V2 | G1 | 12.3.1-T1 |
 | 08.5.1-T3 | Rule/model/prompt version registry + model triage as hypothesis | M | V2 | G3 | 08.5.1-T1, 08.2.2-T1 |
+| 08.5.1-T4 | Anthropic Messages API adapter with real usage cost and live check: provider `anthropic` (direct or a compatible gateway by configuration), priced model catalog, worst-case spend hold, closed answer mapping, one deadline inside the Worker lease, live evaluation mode | L | V2 | G1 | 08.5.1-T1 |
 #### Story 08.5.2 Untrusted context, injection containment and tenant filter — acceptance: DOM, logs and retrieved records are delimited data with no tool, shell, secret, policy or merge capability; an injection corpus cannot produce a forbidden patch; retrieval is tenant-filtered.
 | ID | Task | Size | Version | Milestone | Depends on |
 |---|---|---|---|---|---|
@@ -231,6 +232,7 @@ Exactly per 00 §8.7: incident `open → triaged(label) → closed`; incident co
 | 08.5.3-T1 | Redaction pipeline before the provider + redaction report hash | L | V2 | G1 | 08.5.1-T1 |
 | 08.5.3-T2 | Leak/negative tests; call blocked and audited on leak | M | V2 | G1 | 08.5.3-T1 |
 | 08.5.3-T3 | Per-tenant opt-in + data-owner approval record + revocation + cross-border evidence for plan 11 (two-person opt-in with reject/withdraw/expiry exits, T64; TL review M→L) | L | V2 | G1 | 08.5.3-T1 |
+| 08.5.3-T6 | AI consent by the only member of a workspace: one explicit act with two acknowledgements, mode `sole_member` checked under the lock member joins take; the two-person rule is unchanged from two active members on | S | V2 | G1 | 08.5.3-T3 |
 #### Story 08.5.4 Playwright healer as one sandboxed generator — acceptance: the healer (F1 ✅) runs only in the sandbox; its output passes the same validator; `skip`/`fixme` output is rejected; agent definitions are regenerated on Playwright updates.
 | ID | Task | Size | Version | Milestone | Depends on |
 |---|---|---|---|---|---|
@@ -334,14 +336,14 @@ Exactly per 00 §8.7: incident `open → triaged(label) → closed`; incident co
 | 08.2 Retrieval, ranker and triage labels | 8 | - | - | 8 |
 | 08.3 Candidate generation, bounded loop and shadow | 9.5 | - | - | 9.5 |
 | 08.4 Validation: AST, semantics, negative control, sandbox | 15.5 | - | - | 15.5 |
-| 08.5 LLM gateway, privacy and healer generator | - | 19.5 | - | 19.5 |
+| 08.5 LLM gateway, privacy and healer generator | - | 22 | - | 22 |
 | 08.6 Apply: script revision, approval, canary, revoke, kill switches | 1 | 11 | - | 12 |
 | 08.7 Knowledge, feedback and lineage | - | 5.25 | - | 5.25 |
 | 08.8 Evaluation, metrics and phase gates | 2 | 5.5 | 1 | 8.5 |
 | 08.9 V3 narrow reuse and mobile healing | - | - | 5 | 5 |
-| **Total** | **45** | **41.25** | **6** | **92.25** |
+| **Total** | **45** | **43.75** | **6** | **94.75** |
 
-→ with 20 % buffer **110.7** person-days (V1 54.0 · V2 49.5 · V3 7.2).
+→ with 20 % buffer **113.7** person-days (V1 54.0 · V2 52.5 · V3 7.2).
 
 ## 13. Contract change requests
 

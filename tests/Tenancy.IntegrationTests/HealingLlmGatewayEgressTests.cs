@@ -213,6 +213,8 @@ public sealed class HealingLlmGatewayEgressTests
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
             pipeline,
+            new ProviderAccountLatch(),
+            TimeProvider.System,
             NullLogger<HealingLlmGateway>.Instance);
     }
 

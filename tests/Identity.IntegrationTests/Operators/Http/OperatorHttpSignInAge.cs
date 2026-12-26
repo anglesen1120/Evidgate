@@ -8,7 +8,7 @@ internal static class OperatorHttpFakeProvider
 {
     internal static IServiceCollection UseFakeProvider(this IServiceCollection services, FakeProviderHandler handler)
     {
-        services.AddHttpClient("HttpHealingLlmProvider")
+        services.AddHttpClient("AnthropicMessagesProvider")
             .ConfigurePrimaryHttpMessageHandler(() => handler);
         services.AddHttpClient("healing-llm-key-check")
             .ConfigurePrimaryHttpMessageHandler(() => handler);

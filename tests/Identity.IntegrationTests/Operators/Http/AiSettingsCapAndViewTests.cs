@@ -21,7 +21,7 @@ public sealed partial class AiSettingsCapAndViewTests(DatabaseFixture fixture)
         view.Status.ShouldBe(HttpStatusCode.OK);
         view.ETag.ShouldBeNull();
         var json = view.Json;
-        json.GetProperty("provider").GetProperty("kind").GetString().ShouldBe("http");
+        json.GetProperty("provider").GetProperty("kind").GetString().ShouldBe("anthropic");
         json.GetProperty("catalog").GetProperty("version").GetString().ShouldBe(AiSettingsDefaults.CatalogVersion);
         var models = json.GetProperty("catalog").GetProperty("models").EnumerateArray()
             .Select(model => model.GetProperty("id").GetString()).ToArray();

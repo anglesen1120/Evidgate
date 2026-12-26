@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "healing-optin-approve.v1.json",
   "title": "Healing opt-in approve v1",
-  "description": "The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/approve: a second member acknowledges that only test data may be sent before a request becomes active. `test_data_only_acknowledged` must be true; missing or false is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.",
+  "description": "The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/approve: the approver acknowledges that only test data may be sent before a request becomes active. `test_data_only_acknowledged` must be true; missing or false is 422 optin_invalid. A member approving their own request also sends `sole_member_acknowledged`. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.",
   "x-max-bytes": 1024,
   "type": "object",
   "additionalProperties": false,
@@ -10,6 +10,10 @@
     "test_data_only_acknowledged": {
       "type": "boolean",
       "description": "Must be true; a missing or false acknowledgement is 422 optin_invalid"
+    },
+    "sole_member_acknowledged": {
+      "type": "boolean",
+      "description": "True only when the approver is the requester and the org's one active member; true from another approver is 400, and a self-approval without it is 403 approver_must_differ"
     }
   }
 }

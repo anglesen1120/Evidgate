@@ -99,6 +99,12 @@ public sealed record HealingLlmRequest(
     string? ResponseSchema)
 {
     /// <summary>
+    /// The platform's instructions, sent apart from <see cref="Payload"/> where the provider has a system part. It can
+    /// carry tenant role text, so it is masked like the payload.
+    /// </summary>
+    public string? SystemPrompt { get; init; }
+
+    /// <summary>
     /// The record's textual form without the two members that carry text (AC6). A request can reach a log line, an
     /// exception message or a debugger through <see cref="object.ToString"/> alone, so the prompt body and the declared
     /// schema are reported as their lengths and never as their content. <see cref="object.ToString"/> is built from this
@@ -114,6 +120,7 @@ public sealed record HealingLlmRequest(
         builder.Append(", CandidateId = ").Append(CandidateId);
         builder.Append(", Model = ").Append(Model);
         builder.Append(", PromptVersion = ").Append(PromptVersion);
+        builder.Append(", SystemPrompt = ").Append(Describe(SystemPrompt));
         builder.Append(", Payload = ").Append(Describe(Payload));
         builder.Append(", ResponseSchema = ").Append(Describe(ResponseSchema));
         return true;
@@ -125,14 +132,33 @@ public sealed record HealingLlmRequest(
         text is null ? "null" : string.Concat(text.Length.ToString(CultureInfo.InvariantCulture), " chars");
 }
 
+/// <summary>Token counts as the provider reported them; the four parts do not overlap.</summary>
+public sealed record HealingLlmUsage(long InputTokens, long OutputTokens, long CacheReadTokens, long CacheWriteTokens);
+
 /// <summary>
-/// 08.5.1-T1: one provider answer, before the gateway's schema verdict.
+/// One provider answer, before the gateway's schema verdict.
 /// </summary>
 /// <param name="Status">One of <see cref="HealingLlmStatuses"/>.</param>
 /// <param name="Content">The answer body when <paramref name="Status"/> is <see cref="HealingLlmStatuses.Ok"/>.</param>
-/// <param name="Tokens">Tokens the provider reports having spent on this attempt.</param>
-/// <param name="Cost">Cost the provider reports for this attempt, in the ledger's currency unit.</param>
-public sealed record HealingLlmResult(string Status, string? Content, int Tokens, decimal Cost);
+/// <param name="Tokens">All tokens this attempt is billed for.</param>
+/// <param name="Cost">Cost of this attempt in US dollars.</param>
+public sealed record HealingLlmResult(string Status, string? Content, int Tokens, decimal Cost)
+{
+    /// <summary>What the provider reported, or null when it reported nothing.</summary>
+    public HealingLlmUsage? Usage { get; init; }
+
+    /// <summary>The provider refused before doing any work, so a cost of zero is a fact and not a missing report.</summary>
+    public bool Unbilled { get; init; }
+
+    /// <summary>Asking again would be answered the same way, so no repair attempt follows.</summary>
+    public bool Final { get; init; }
+
+    /// <summary>The provider refused the key or the account has no credit: an operator has to act.</summary>
+    public bool ProviderAccount { get; init; }
+
+    /// <summary>The provider's own reason for ending the answer, kept for the operator's log.</summary>
+    public string? StopReason { get; init; }
+}
 
 /// <summary>
 /// 08.5.1-T1: the provider adapter seam (00 §5.5). The gateway owns schema validation, retry, recording and fail-closed
@@ -140,7 +166,7 @@ public sealed record HealingLlmResult(string Status, string? Content, int Tokens
 /// </summary>
 /// <remarks>
 /// Redaction seam: the gateway masks <see cref="HealingLlmRequest.Payload"/> (raw prompt text from the caller) once per
-/// call, after the budget hold and before the send, and hands the adapter a request carrying the masked text; a payload
+/// call, before the budget hold is sized, and hands the adapter a request carrying the masked text; a payload
 /// that still holds a secret-shaped value is not sent at all. No adapter ever sees the raw prompt, so none needs to
 /// redact. The gateway also checks the tenant's active consent for the destination before the reserve and again right
 /// before each send, so an adapter is never reached without one and needs no check of its own.
@@ -160,7 +186,14 @@ public interface IHealingLlmProvider
 /// <summary>What one admitted send carries beside the request; no caller of the gateway chooses any of it.</summary>
 /// <param name="Credential">The key the call was admitted with; null to use the deployment's configured secret.</param>
 /// <param name="MaxOutputTokens">The output ceiling of this send in place of the adapter's own; null keeps it.</param>
-public sealed record HealingProviderCall(HealingProviderCredential? Credential, int? MaxOutputTokens);
+public sealed record HealingProviderCall(HealingProviderCredential? Credential, int? MaxOutputTokens)
+{
+    /// <summary>An opaque value that is the same for every attempt of one call; never names a tenant or a user.</summary>
+    public string? SessionId { get; init; }
+
+    /// <summary>When the whole exchange must be over.</summary>
+    public DateTimeOffset? Deadline { get; init; }
+}
 
 /// <summary>An adapter that can present the admitted key to the provider.</summary>
 public interface IHealingAdmittedProvider : IHealingLlmProvider

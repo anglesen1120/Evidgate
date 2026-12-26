@@ -72,13 +72,15 @@ internal sealed record GenerationAsk(
 /// <param name="Profile">The resolved role profile; null when the run takes none or it was refused.</param>
 /// <param name="RunNote">The redacted run note, or null.</param>
 /// <param name="Refusal">Why the profile or note cannot be used, answered after the access check.</param>
+/// <param name="InputChars">The characters a quote of this run is sized from: every input it sends and its instructions.</param>
 internal sealed record PreparedGeneration(
     GenerationActionSpec Spec,
     GenerationSource Source,
     AiSettingsView Settings,
     ResolvedProfile? Profile,
     string? RunNote,
-    Error? Refusal)
+    Error? Refusal,
+    long InputChars)
 {
     /// <summary>The reference stored on the generation row.</summary>
     internal string RoleProfileRefJson => (Profile?.Pin.ToJson() ?? RoleProfilePin.Unprofiled(Spec)).ToJsonString();
@@ -124,6 +126,9 @@ internal sealed partial class GenerationPlanner(
 
     /// <summary>The longest run note, in code points, before and after redaction.</summary>
     internal const int MaxRunNoteCodePoints = 500;
+
+    /// <summary>The output ceiling a run of <paramref name="spec"/> asks for, so a quote holds what the run will.</summary>
+    internal int MaxOutputTokens(GenerationActionSpec spec) => routing.MaxOutputTokens(spec);
 
     /// <summary>The shape refusals that need no read.</summary>
     /// <param name="ask">The request.</param>
@@ -336,7 +341,7 @@ internal sealed partial class GenerationPlanner(
     {
         ArgumentNullException.ThrowIfNull(prepared);
 
-        var (spec, source, settings, _, _, _) = prepared;
+        var (spec, source, settings, _, _, _, _) = prepared;
         var ai = await platformSettings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken)
             .ConfigureAwait(false);
         if (ai is null)
@@ -344,10 +349,9 @@ internal sealed partial class GenerationPlanner(
             return null;
         }
 
-        var published = ai.RevisionId is null
-            ? null
-            : new GenerationModels(
-                ai.GetString(AiSettingsContract.SmallModel), ai.GetString(AiSettingsContract.LargeModel));
+        // Until a publish these are the deployment's baseline, which names the provider's default where nobody named one.
+        var published = new GenerationModels(
+            ai.GetString(AiSettingsContract.SmallModel), ai.GetString(AiSettingsContract.LargeModel));
         if (routing.Resolve(spec.Action, source.InputCodePoints, source.ScopeItems, published) is not { } route)
         {
             return null;

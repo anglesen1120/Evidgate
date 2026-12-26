@@ -18,16 +18,16 @@ public sealed class AiSpendGlobalCapTests(PostgresTenancyFixture fixture)
     private readonly PostgresTenancyFixture _fixture = fixture;
 
     /// <summary>
-    /// Eight concurrent calls race for room for three holds. The database check and add are one statement, so exactly
-    /// three reach the provider and the other five fail with the cap reason without a provider request or a hold.
+    /// Twenty concurrent calls race for a ceiling one micro-credit short of a fourth hold. The database check and add
+    /// are one statement, so exactly three reach the provider and the rest are refused with no request and no hold.
     /// </summary>
     [Fact]
     public async Task InvokeAsync_ConcurrentCallsOverGlobalCap_OnlyCallsThatFitReachProvider()
     {
         var gate = new GateProvider();
-        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: gate, capMicro: 6_000);
+        await using var world = await AiSpendTestWorld.StartAsync(_fixture, adapter: gate, capMicro: 7_999);
         var tenants = new List<AiSpendTestWorld.Tenant> { world.Primary };
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < 19; i++)
         {
             tenants.Add(await world.AddTenantAsync());
         }
@@ -36,10 +36,10 @@ public sealed class AiSpendGlobalCapTests(PostgresTenancyFixture fixture)
             .Select(tenant => world.InvokeAsync(tenant, cancellationToken: TestContext.Current.CancellationToken))
             .ToList();
         var settled = await AiSpendTestWorld.WaitUntilAsync(
-            () => calls.Count(call => call.IsCompleted) >= 5
+            () => calls.Count(call => call.IsCompleted) >= 17
                   || (gate.Entered >= 3 && calls.Count(call => call.IsCompleted) >= calls.Count - gate.Entered),
             TimeSpan.FromSeconds(20));
-        settled.ShouldBeTrue("the concurrent calls did not settle into three holds and five refusals");
+        settled.ShouldBeTrue("the concurrent calls did not settle into three holds and seventeen refusals");
         gate.Release();
         var results = await Task.WhenAll(calls);
 

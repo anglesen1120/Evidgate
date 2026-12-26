@@ -87,14 +87,40 @@ public sealed class AuthorizationBehaviour<TMessage, TResponse>(
         // and a request with no resolved tenant is unauthenticated, not forbidden.
         var context = tenant.Require();
 
-        var principal = principals.Current;
-        var decision = principal is null
-            ? PermissionDecision.Denied(ApiErrorCode.Forbidden)
-            : await permissions.EvaluateAsync(permission, principal, context, cancellationToken).ConfigureAwait(false);
+        var decision = await DecideAsync(permission, context, cancellationToken).ConfigureAwait(false);
 
         return decision.IsGranted
             ? await RunAuditedAsync(message, next, cancellationToken).ConfigureAwait(false)
             : ResultFactory.Failure<TResponse>(decision.ToError());
+    }
+
+    /// <summary>
+    /// The verdict on the declared permission; a refused member is asked once more for the handler's
+    /// <see cref="PermissionAttribute.MemberAlternative"/>. A refusal of both keeps the first answer.
+    /// </summary>
+    private async ValueTask<PermissionDecision> DecideAsync(
+        string permission,
+        IRequestTenantContext context,
+        CancellationToken cancellationToken)
+    {
+        var principal = principals.Current;
+        if (principal is null)
+        {
+            return PermissionDecision.Denied(ApiErrorCode.Forbidden);
+        }
+
+        var decision = await permissions.EvaluateAsync(permission, principal, context, cancellationToken)
+            .ConfigureAwait(false);
+        if (decision.IsGranted
+            || principal.Kind != PrincipalKind.Member
+            || HandlerLookup.MemberAlternativeOf(services, typeof(TMessage), typeof(TResponse)) is not { } alternative)
+        {
+            return decision;
+        }
+
+        var other = await permissions.EvaluateAsync(alternative, principal, context, cancellationToken)
+            .ConfigureAwait(false);
+        return other.IsGranted ? other : decision;
     }
 
     /// <summary>

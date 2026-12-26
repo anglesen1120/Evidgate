@@ -5,6 +5,8 @@ import { ActivatedRoute } from '@angular/router';
 import type { AiSettingsView, AiSettingsVersion } from '@evidgate/sdk';
 import { vi, type Mock } from 'vitest';
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
+import { HealingOptInDataService } from '../../../core/data/healing-optin-data.service';
+import { IdentityDataService } from '../../../core/data/identity-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { AiSettingsPage } from './ai-settings.page';
@@ -40,6 +42,18 @@ export function setupAiSettingsPage(): AiSettingsPageSetup {
       provideZonelessChangeDetection(),
       { provide: ActivatedRoute, useValue: { snapshot: { data: { pageHeadingLevel: 1 } } } },
       { provide: AiSettingsDataService, useValue: data },
+      {
+        provide: HealingOptInDataService,
+        useValue: {
+          list: vi.fn().mockResolvedValue({
+            items: [],
+            next_cursor: null,
+            sole_consent_available: false,
+            provider: 'mock',
+          }),
+        },
+      },
+      { provide: IdentityDataService, useValue: {} },
       {
         provide: SessionStore,
         useValue: {

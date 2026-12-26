@@ -9,15 +9,20 @@ import type { FixtureEntry } from './fixture-catalog-entries';
 import { findFixtureEntry } from './fixture-catalog';
 import { matchFixtureRoute } from './fixture-routes';
 
+// Grants each review session adds to the shared reads. The consent sessions edit AI settings and
+// also see the organization's consent; only `ai-settings-consent` may change it.
+const AI_SETTINGS_GRANTS: Record<string, readonly string[]> = {
+  'ai-settings-read': [],
+  'ai-settings-write': ['project:write'],
+  'ai-settings-consent': ['project:write', 'healing:triage', 'healing:configure'],
+  'ai-settings-consent-read': ['project:write', 'healing:triage'],
+};
+
 export function aiSettingsPermissions(variant: string): FixtureEntry | undefined {
-  if (variant !== 'ai-settings-write' && variant !== 'ai-settings-read') return undefined;
+  const grants = AI_SETTINGS_GRANTS[variant];
+  if (grants === undefined) return undefined;
   const selected = permissions.permissions.filter((entry) =>
-    [
-      'authoring:read',
-      'organization:read',
-      'project:read',
-      ...(variant === 'ai-settings-write' ? ['project:write'] : []),
-    ].includes(entry.code),
+    ['authoring:read', 'organization:read', 'project:read', ...grants].includes(entry.code),
   );
   return {
     name: variant,

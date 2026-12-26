@@ -58,9 +58,8 @@ describe('AI settings states', () => {
     );
   });
 
-  // The ai-settings contract carries no consent, so this screen may state none that could differ
-  // from the answer generation shows for the same project.
-  it('claims no consent state that could contradict the one generation shows', async () => {
+  // The card reads the consent rows; generation reads its estimate. Both must say the same thing.
+  it('reports the organization opt-in as off when generation does', async () => {
     const estimate = estimateDocument.body;
     TestBed.configureTestingModule({
       providers: [
@@ -83,10 +82,8 @@ describe('AI settings states', () => {
     const generation = (facts.nativeElement as HTMLElement).textContent ?? '';
     expect(generation).toMatch(/Off\s*Organization AI opt-in\./);
     const consent = await (await harness.consent()).text();
-    expect(consent).toBe('AI consent unavailable');
-    const settings = await harness.text();
-    expect(settings).not.toMatch(/\b(On|Off|Pending)\b\s*(Organization|·)/);
+    expect(consent).toBe('AI is off');
     expect(generation).toContain('manual');
-    expect(settings).toContain('manual authoring remains available');
+    expect(await harness.text()).toContain('Manual authoring remains available');
   });
 });

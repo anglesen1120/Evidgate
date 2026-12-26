@@ -17,7 +17,7 @@ public sealed partial class HealingOptInEndpointTests
         new { provider, scope = new { projects } };
 
     [Fact]
-    public async Task PermissionScope_Configure_Holds_Mutations_And_Triage_Holds_The_Read()
+    public async Task PermissionScope_Configure_Holds_Mutations_And_Either_Side_Holds_The_Read()
     {
         await using var world = await StartAsync();
         var created = await RequestAsync(world);
@@ -44,8 +44,8 @@ public sealed partial class HealingOptInEndpointTests
         triageList.Body.GetProperty("items").GetArrayLength().ShouldBe(1);
 
         var adminList = await ListAsync(world, As(world.Approver, world.Org));
-        adminList.Status.ShouldBe(HttpStatusCode.Forbidden);
-        adminList.ErrorCode.ShouldBe("forbidden");
+        adminList.Status.ShouldBe(HttpStatusCode.OK, adminList.ErrorMessage);
+        adminList.Body.GetProperty("items").GetArrayLength().ShouldBe(1);
 
         var rejected = await RejectAsync(world, id, "not needed");
         rejected.Status.ShouldBe(HttpStatusCode.OK, rejected.ErrorMessage);

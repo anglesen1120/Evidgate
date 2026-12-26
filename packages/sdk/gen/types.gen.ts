@@ -3304,7 +3304,7 @@ export type GrantRoleRequest = {
 };
 
 /**
- * One AI opt-in consent: the two-person decision over sending healing context to the deployment's provider. `state` is the stored state, except that a `requested` row past `requested_expires_at` is shown as `expired` by a read without writing the row. `scope` is the stored canonical document, either `{"all": true}` or `{"projects": [uuids]}`.
+ * One AI opt-in consent: the decision over sending healing context to the deployment's provider, by two members or, in a workspace with one active member, by that member alone (`mode`). `state` is the stored state, except that a `requested` row past `requested_expires_at` is shown as `expired` by a read without writing the row. `scope` is the stored canonical document, either `{"all": true}` or `{"projects": [uuids]}`.
  */
 export type HealingOptInView = {
     id: string;
@@ -3331,11 +3331,23 @@ export type HealingOptInView = {
     revoked_by: string | null;
     revoked_at: string | null;
     revoke_reason: string | null;
+    /**
+     * How the consent was given. A request reads `two_person` until it is approved
+     */
+    mode: 'two_person' | 'sole_member';
 };
 
 export type HealingOptInPage = {
     items: Array<HealingOptInView>;
     next_cursor: string | null;
+    /**
+     * Whether the caller holds the org's one active membership, so may consent alone
+     */
+    sole_consent_available: boolean;
+    /**
+     * Where this deployment sends data (`mock` or the configured provider host), and the only name a new request may carry. Null when no provider is configured; every request is then refused.
+     */
+    provider: string | null;
 };
 
 /**
@@ -6937,13 +6949,17 @@ export type Event = unknown & {
 /**
  * Healing opt-in approve v1
  *
- * The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/approve: a second member acknowledges that only test data may be sent before a request becomes active. `test_data_only_acknowledged` must be true; missing or false is 422 optin_invalid. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.
+ * The body of POST /v1/orgs/{o}/healing/optin-requests/{id}/approve: the approver acknowledges that only test data may be sent before a request becomes active. `test_data_only_acknowledged` must be true; missing or false is 422 optin_invalid. A member approving their own request also sends `sole_member_acknowledged`. The schema is closed: a member not listed here is refused with its JSON pointer in error.details[].path.
  */
 export type HealingOptinApproveV1 = {
     /**
      * Must be true; a missing or false acknowledgement is 422 optin_invalid
      */
     test_data_only_acknowledged?: boolean;
+    /**
+     * True only when the approver is the requester and the org's one active member; true from another approver is 400, and a self-approval without it is 403 approver_must_differ
+     */
+    sole_member_acknowledged?: boolean;
 };
 
 /**

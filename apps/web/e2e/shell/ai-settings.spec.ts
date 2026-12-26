@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from '../a11y/axe-scan';
 import type {} from '../../src/app/core/dev-fixtures/fixture-request-log';
 import {
@@ -24,6 +24,30 @@ function path(locale: ShellLocale, variant = 'ok', writable = true, read = 'ok')
     ],
   );
 }
+function consentPath(locale: ShellLocale, rows: 'ok' | 'active') {
+  return withVariants(
+    localePath(locale, '/orgs/' + ORG_ACME + '/projects/' + PROJECT_STOREFRONT + '/ai-settings'),
+    [
+      '?fixture.variant.listPermissions=ai-settings-consent',
+      '?fixture.variant.listHealingOptIns=' + rows,
+    ],
+  );
+}
+/** The consent reads and writes so far, as `METHOD last-segment`, in the order they were sent. */
+function consentCalls(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    (window.__evidgateFixtureRequests ?? [])
+      .filter((request) => request.url.includes('/healing/optin-requests'))
+      .map((request) => {
+        const segments = new URL(request.url, 'http://127.0.0.1').pathname.split('/');
+        return request.method + ' ' + segments.at(-1);
+      }),
+  );
+}
+const CONSENT_COPY = {
+  en: { off: 'AI is off', on: 'AI is on', sole: 'By one member alone', you: 'You' },
+  vi: { off: 'AI đang tắt', on: 'AI đang bật', sole: 'Do một thành viên tự duyệt', you: 'Bạn' },
+} as const;
 for (const locale of LOCALES) {
   test.describe('AI settings ' + locale, () => {
     test('loads, edits, saves with loaded ETag and inspects the immutable saved version', async ({
@@ -243,13 +267,54 @@ for (const locale of LOCALES) {
         }
       }
     });
+    test('the only member turns AI on, leaves the page, and finds it still on', async ({
+      page,
+    }) => {
+      const copy = CONSENT_COPY[locale];
+      await page.goto(consentPath(locale, 'ok'));
+      const status = page.locator('#ai-consent-status');
+      const turnOn = page.locator('[data-ai-consent-turn-on]');
+      await expect(status).toHaveText(copy.off);
+      await expect(turnOn).toBeDisabled();
+      await page.locator('#ai-consent-test-data').click();
+      await expect(turnOn).toBeDisabled();
+      await page.locator('#ai-consent-sole').click();
+      await turnOn.click();
+      await expect(status).toHaveText(copy.on);
+      await expect(page.locator('[data-ai-consent-mode]')).toHaveText(copy.sole);
+      await expect(page.locator('[data-ai-consent-who]')).toHaveText(copy.you);
+      const writes = (await consentCalls(page)).filter((call) => call.startsWith('POST'));
+      expect(writes).toEqual(['POST optin-requests', 'POST approve']);
+      await expectNoA11yViolations(page, 'AI consent on ' + locale);
+
+      // In-app navigation keeps the fixture session, so coming back reads the stored row again.
+      const before = (await consentCalls(page)).length;
+      await page.locator('app-shell-nav nav a[href$="/overview"]').last().click();
+      await expect(page.locator('app-ai-consent-card')).toHaveCount(0);
+      await page.goBack();
+      await expect(status).toHaveText(copy.on);
+      await expect(page.locator('[data-ai-consent-mode]')).toHaveText(copy.sole);
+      expect((await consentCalls(page)).slice(before)).toEqual(['GET optin-requests']);
+    });
+
+    test('an active consent reads as on, and again after a reload', async ({ page }) => {
+      const copy = CONSENT_COPY[locale];
+      await page.goto(consentPath(locale, 'active'));
+      for (const visit of ['first read', 'reload']) {
+        if (visit === 'reload') await page.reload();
+        await expect(page.locator('#ai-consent-status'), visit).toHaveText(copy.on);
+        await expect(page.locator('[data-ai-consent-mode]'), visit).toHaveText(copy.sole);
+        await expect(page.locator('[data-ai-consent-withdraw]'), visit).toBeVisible();
+        await expect(page.locator('[data-ai-consent-turn-on]')).toHaveCount(0);
+      }
+    });
+
     test('every state is carried by an icon and words, not by colour', async ({ page }) => {
       await page.goto(path(locale));
       const consent = page.locator('#ai-consent-status');
       await expect(consent.locator('hlm-icon svg')).toBeVisible();
-      await expect(consent).toHaveText(
-        locale === 'vi' ? 'Chưa rõ chấp thuận AI' : 'AI consent unavailable',
-      );
+      // The write session holds no healing grant, so the card may only say who can see consent.
+      await expect(consent).toHaveText(locale === 'vi' ? 'Chỉ quản trị viên' : 'Admins only');
       await page.locator('#ai-writing_style').fill('Changed review-only guidance.');
       const dirty = page.locator('[data-ai-dirty]');
       await expect(dirty.locator('hlm-icon svg')).toBeVisible();

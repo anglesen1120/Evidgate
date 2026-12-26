@@ -54,8 +54,21 @@ internal sealed partial class HealingLlmGateway
     }
 
     /// <summary>
-    /// The credit one call holds before the provider is reached, computed from the same estimate and attempt
-    /// allowance the gateway reserves, so a preflight answer cannot disagree with what the invoke path will demand.
+    /// The credit one call holds before the provider is reached, computed from the same price, output ceiling and
+    /// attempt allowance the gateway reserves. The prompt is bounded from its length, so a preflight answer cannot
+    /// fall below what the invoke path will demand.
     /// </summary>
-    internal long CallReserveMicro(string? model) => ReserveMicro(catalog.QuoteMicroOf(model));
+    /// <param name="model">The model the call would name, or null when routing names none.</param>
+    /// <param name="inputChars">The characters of everything the prompt carries, schema included.</param>
+    /// <param name="maxOutputTokens">The output ceiling the call would ask for.</param>
+    internal long CallReserveMicro(string? model, long inputChars, int maxOutputTokens)
+    {
+        if (model is null || catalog.SpecOf(model) is not { } spec)
+        {
+            return ReserveMicro(AiCallAdmission.FlatAttemptMicro(llmOptions.Value));
+        }
+
+        // A UTF-16 unit takes at most three UTF-8 bytes.
+        return ReserveMicro(spec.WorstCaseMicro(inputChars * 3, Math.Min(maxOutputTokens, spec.MaxOutputTokens)));
+    }
 }

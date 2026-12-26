@@ -41,7 +41,7 @@ Law 24/2023/QH15 Art. 3.11 defines a cloud computing service as a telecom servic
 5. Decide where data lives; build the copy in Vietnam if counsel says so `[COUNSEL Q16]`.
 6. Publish terms and privacy notice in Vietnamese, and build the acceptance step in §4.
 7. Decide whether the website needs e-commerce notification `[COUNSEL Q22, Q28]`.
-8. **AI for a single user.** Turning AI on needs two different people, so a person who signs up alone cannot use AI test case drafting, which is the first public offer. Owner product decision and `[COUNSEL Q31]`.
+8. **AI for a single user.** Turning AI on needs two different people, except in a workspace with exactly one active member, who may approve their own request so that a person who signs up alone can use AI test case drafting. Counsel to confirm `[COUNSEL Q31]`.
 
 The full ranked list, with filing deadlines, is `legal-register.md` §12.
 

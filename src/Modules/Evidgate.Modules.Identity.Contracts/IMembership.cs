@@ -19,4 +19,15 @@ public interface IMembership
         Guid orgId,
         Guid userId,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether <paramref name="userId"/> holds the org's only active membership. When a decision that would otherwise
+    /// take a second person rests on the answer, pass <paramref name="holdJoins"/>: the org row lock every invite and
+    /// bind takes is then taken first and held to the end of the caller's transaction, so nobody joins before it ends.
+    /// </summary>
+    ValueTask<bool> IsSoleActiveMemberAsync(
+        Guid orgId,
+        Guid userId,
+        bool holdJoins,
+        CancellationToken cancellationToken);
 }

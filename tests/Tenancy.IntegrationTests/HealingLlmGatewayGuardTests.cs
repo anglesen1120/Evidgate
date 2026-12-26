@@ -174,43 +174,42 @@ public sealed class HealingLlmGatewayGuardTests
     }
 
     /// <summary>
-    /// A host outside Development whose project has no budget row places no call: the HTTP provider may not spend where
-    /// nothing measures the spend, so the refusal is <c>budget_not_provisioned</c> and no adapter is reached.
+    /// A host outside Development opens the platform's default daily budget on a project's first paid call, so the
+    /// spend is measured from the start and nobody has to provision a row by hand.
     /// </summary>
     [Fact]
-    public async Task InvokeHealingLlm_BudgetAbsentWithHttpProvider_RefusesWithoutProviderCall()
+    public async Task InvokeHealingLlm_BudgetAbsentWithHttpProvider_OpensTheDefaultBudgetAndPlacesTheCall()
     {
         var spy = new SpyProvider();
         await using var world = await StartAsync(
-            HealingProviderSelection.Http,
+            HealingProviderSelection.Anthropic,
             Environments.Production,
             spy,
             baseAddress: "https://llm.example.test/",
             apiKeySecret: SecretNames.HealingLlmApiKey);
 
         world.Provider.GetRequiredService<IOptions<HealingProviderOptions>>().Value.Kind
-            .ShouldBe(HealingProviderKind.Http);
+            .ShouldBe(HealingProviderKind.Anthropic);
 
         using var listener = HealingTelemetryCapture.RefusedCalls(out var reasons);
         var result = await InvokeAsync(world, AuthoringRequest(world.Project));
 
-        ReasonOf(result).ShouldBe(HealingLlmRefusals.BudgetNotProvisioned);
-        spy.Calls.ShouldBe(0);
-        (await ReadCallsAsync(world)).ShouldBeEmpty();
-        reasons.ToArray().ShouldBe([HealingLlmRefusals.BudgetNotProvisioned]);
+        result.IsSuccess.ShouldBeTrue(result.Error?.Message);
+        spy.Calls.ShouldBe(1);
+        (await world.BudgetCapsAsync()).ShouldBe((5m, 5_000_000));
+        reasons.ShouldBeEmpty();
     }
 
     /// <summary>
     /// A host outside Development whose project has room under both caps places the call: an HTTP deployment is stopped by
-    /// a budget row that is missing or spent, never by the row's presence — the positive control of
-    /// <see cref="InvokeHealingLlm_BudgetAbsentWithHttpProvider_RefusesWithoutProviderCall"/>.
+    /// a budget row that is spent, never by the row's presence.
     /// </summary>
     [Fact]
     public async Task InvokeHealingLlm_BudgetWithRoomWithHttpProvider_PlacesTheCall()
     {
         var spy = new SpyProvider();
         await using var world = await StartAsync(
-            HealingProviderSelection.Http,
+            HealingProviderSelection.Anthropic,
             Environments.Production,
             spy,
             baseAddress: "https://llm.example.test/",
@@ -226,10 +225,7 @@ public sealed class HealingLlmGatewayGuardTests
         reasons.ShouldBeEmpty();
     }
 
-    /// <summary>
-    /// The Development adapter spends nothing, so an absent budget row does not stop it — the positive control of
-    /// <see cref="InvokeHealingLlm_BudgetAbsentWithHttpProvider_RefusesWithoutProviderCall"/>.
-    /// </summary>
+    /// <summary>The Development adapter spends nothing, so an absent budget row does not stop it.</summary>
     [Fact]
     public async Task InvokeHealingLlm_BudgetAbsentWithDevelopmentProvider_PlacesTheCall()
     {
@@ -298,6 +294,18 @@ public sealed class HealingLlmGatewayGuardTests
             await using var seed = await TenantScope.BeginAsync(OwnerConnectionString);
             await seed.ExecuteAsync(sql, parameters);
             await seed.CommitAsync();
+        }
+
+        internal async Task<(decimal Cost, int Tokens)> BudgetCapsAsync()
+        {
+            await using var read = await TenantScope.BeginAsync(OwnerConnectionString);
+            var cost = await read.ScalarAsync<decimal>(
+                "select period_cap_cost from public.healing_llm_budget where project_id = @project_id",
+                ("project_id", Project));
+            var tokens = await read.ScalarAsync<int>(
+                "select period_cap_tokens from public.healing_llm_budget where project_id = @project_id",
+                ("project_id", Project));
+            return (cost, tokens);
         }
 
         /// <summary>Seeds the project's daily budget row for today, in UTC.</summary>

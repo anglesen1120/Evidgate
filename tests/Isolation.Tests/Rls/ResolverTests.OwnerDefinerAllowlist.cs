@@ -103,6 +103,7 @@ public sealed partial class ResolverTests
         ["evidgate.hosted_worker_revoke_operator"] = "0209_orchestration_hosted_claim.sql",
         ["evidgate.hosted_execution_switch_read_operator"] = "0212_orchestration_hosted_slots.sql",
         ["evidgate.hosted_execution_switch_set_operator"] = "0212_orchestration_hosted_slots.sql",
+        ["evidgate.provision_healing_llm_budget"] = "0214_healing_optin_sole_member.sql",
         ["evidgate.sign_up_admit"] = "0215_identity_sign_up.sql",
         ["evidgate.usage_plan_assign_sign_up"] = "0215_identity_sign_up.sql",
         ["evidgate.sign_up_switch_read_operator"] = "0215_identity_sign_up.sql",

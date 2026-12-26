@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.Logging;
 
 namespace Evidgate.Modules.Healing.Application;
@@ -40,9 +42,55 @@ internal sealed partial class HealingLlmGateway
         Message = "Healing LLM payload withheld after redaction left a residual (project={ProjectId}, findings={Findings})")]
     private partial void LogLeakBlocked(Guid projectId, int findings);
 
-    /// <summary>The masked payload of one call, computed on the first attempt and reused by a schema retry.</summary>
-    private sealed class RedactedPayload
+    /// <summary>The structured record of an answer the provider did not finish as asked (no content).</summary>
+    /// <param name="callId">The call that was answered.</param>
+    /// <param name="stopReason">The provider's own stop reason.</param>
+    [LoggerMessage(
+        EventId = 8615,
+        Level = LogLevel.Warning,
+        Message = "Healing LLM answer ended early (call={CallId}, stopReason={StopReason})")]
+    private partial void LogStoppedEarly(Guid callId, string stopReason);
+
+    /// <summary>The structured record of an account alert the sink did not take.</summary>
+    /// <param name="exceptionType">The sink's failure.</param>
+    [LoggerMessage(
+        EventId = 8616,
+        Level = LogLevel.Error,
+        Message = "The AI provider account alert sink failed ({ExceptionType}); the next refused call raises it again")]
+    private partial void LogAccountAlertFailed(string exceptionType);
+
+    // A call that went through proves the account works again, so the next refusal of it alerts anew.
+    private void Observe(HealingLlmResult result, Guid callId)
     {
-        internal RedactionOutcome? Outcome { get; set; }
+        if (!result.ProviderAccount && (result.Usage is not null || result.Status == HealingLlmStatuses.Ok))
+        {
+            accountLatch.Clear();
+        }
+
+        if (result.StopReason is { } reason && !string.Equals(reason, "end_turn", StringComparison.Ordinal))
+        {
+            LogStoppedEarly(callId, reason);
+        }
+    }
+
+    private async Task AlertProviderAccountAsync()
+    {
+        if (!accountLatch.TryRaise())
+        {
+            return;
+        }
+
+        try
+        {
+            await alerts.NotifyAsync(new ProviderAccountAlert(clock.GetUtcNow()), CancellationToken.None)
+                .AsTask()
+                .WaitAsync(AlertTimeout, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            accountLatch.Clear();
+            LogAccountAlertFailed(exception.GetType().Name);
+        }
     }
 }

@@ -58,11 +58,27 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    /// <summary>The calls a live provider answered, in order.</summary>
+    internal GenerationEvalMeter Meter { get; } = new();
+
+    internal TenancyApiFactory Api => _api;
+
+    internal Guid User => _user;
+
+    private Action<EvalScenario>? Seeded { get; init; }
+
+    internal Task<T> ScalarAsync<T>(string sql) => _fixture.ScalarAsync<T>(_database.Name, sql);
+
     internal static async Task<GenerationEvalWorld> StartAsync(
-        PostgresTenancyFixture fixture, GenerationEvalLive? live = null, Action<GenerationOutputLimits>? limits = null)
+        PostgresTenancyFixture fixture,
+        GenerationEvalLive? live = null,
+        Action<GenerationOutputLimits>? limits = null,
+        string? liveModel = null,
+        Action<IServiceCollection>? extra = null,
+        bool seedConsent = true)
     {
         var database = await fixture.CreateDedicatedDatabaseAsync();
-        var model = live?.Model ?? GenerationEvalFiles.Rubric().EvaluatedModels[0];
+        var model = liveModel ?? live?.Models[0] ?? GenerationEvalFiles.Rubric().EvaluatedModels[0];
         GenerationEvalWorld? world = null;
         var api = TenancyApiFactory.GrantAll(
             fixture.AppConnectionString(database.Name),
@@ -85,11 +101,21 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                 }
                 else
                 {
-                    live.Configure(services);
+                    live.Configure(services, world!.Meter);
                 }
-            });
-        world = new GenerationEvalWorld(fixture, database, api);
-        await world.SeedTenantAsync(live?.Provider ?? HealingProviderSelection.Mock);
+
+                extra?.Invoke(services);
+            },
+            // The published model settings start from configuration, so a live run names its model there too.
+            configuration: live is null
+                ? null
+                : new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["EVIDGATE:Authoring:Generation:Routing:SmallModel"] = model,
+                    ["EVIDGATE:Authoring:Generation:Routing:LargeModel"] = model,
+                });
+        world = new GenerationEvalWorld(fixture, database, api) { Seeded = live?.Seeded };
+        await world.SeedTenantAsync(seedConsent ? live?.Provider ?? HealingProviderSelection.Mock : null);
         return world;
     }
 
@@ -119,6 +145,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
     internal async Task<EvalRun> RunAsync(EvalFixture fixture)
     {
         var scenario = await SeedAsync(fixture);
+        Seeded?.Invoke(scenario);
         Provider.Answer(scenario.Project, AnswerOf(scenario));
         var started = await StartAsync(scenario);
         return started.IsSuccess
@@ -421,7 +448,8 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
             ("membership", _membership));
     }
 
-    private async Task SeedTenantAsync(string provider)
+    // A null provider leaves the workspace without AI consent, so the test gives it through the API.
+    private async Task SeedTenantAsync(string? consentProvider)
     {
         var home = Guid.CreateVersion7();
         var owner = _fixture.OwnerConnectionString(_database.Name);
@@ -452,7 +480,11 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
             await seed.CommitAsync();
         }
 
-        await HealingLlmOptInTestSupport.SeedActiveOptInAsync(owner, _org, provider);
+        if (consentProvider is not null)
+        {
+            await HealingLlmOptInTestSupport.SeedActiveOptInAsync(owner, _org, consentProvider);
+        }
+
         await HealingLlmCreditTestSupport.GrantAsync(_api.Services, _org, home);
     }
 }

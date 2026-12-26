@@ -43,7 +43,7 @@ internal static class AiCallAdmissionTestSupport
         AiSpendTestWorld.StartAsync(
             fixture,
             adapter: adapter,
-            provider: HealingProviderSelection.Http,
+            provider: HealingProviderSelection.Anthropic,
             environmentName: "Production",
             baseAddress: "https://provider.invalid/v1/",
             apiKeySecret: SecretNames.HealingLlmApiKey,

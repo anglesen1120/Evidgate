@@ -130,7 +130,6 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         "/v1/incidents/{i}",
         "/v1/projects/{p}/healing/candidates",
         "/v1/healing/candidates/{c}",
-        "/v1/orgs/{o}/healing/optin-requests",
 
         // 13.1.1-T3's authoring version detail: it only answers for a version id this suite does not have (a version
         // exists only after an authoring write, and authoring rows are Tenancy.IntegrationTests' subject). The timeline
@@ -559,6 +558,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/orgs/{o}/notification-preferences"] = $"/v1/orgs/{org}/notification-preferences",
             ["/v1/orgs/{o}/memberships"] = $"/v1/orgs/{org}/memberships",
             ["/v1/orgs/{o}/memberships/{m}"] = $"/v1/orgs/{org}/memberships/{membership}",
+            // Read by the signed-in admin through healing:configure.
+            ["/v1/orgs/{o}/healing/optin-requests"] = $"/v1/orgs/{org}/healing/optin-requests",
             ["/v1/me/permissions"] = "/v1/me/permissions",
             ["/v1/permissions"] = "/v1/permissions",
             ["/v1/roles"] = "/v1/roles",

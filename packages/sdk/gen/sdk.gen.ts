@@ -2830,7 +2830,7 @@ export const setHealingSwitch = <ThrowOnError extends boolean = false>(options: 
 /**
  * Cursor page of the org's AI opt-in requests, newest first
  *
- * Keyset-ordered on `(requested_at, id)` descending (00 §9.1). Requires `healing:triage`. Every row of the org's tenant is returned — the two-person consent state, who requested and approved it, the stored scope and the close or revocation fields. A `requested` row whose window has passed is shown as `expired` by this read without writing the row; the next command touching the provider closes it. RLS leaves another tenant's rows invisible; a resolved tenant that differs from `{o}` is 404 `not_found`, and a malformed `cursor` or out-of-range `limit` is 422 `request_invalid`.
+ * Keyset-ordered on `(requested_at, id)` descending (00 §9.1). Requires `healing:triage`; a member holding `healing:configure`, who decides on these requests, is admitted too. Every row of the org's tenant is returned — the consent state and mode, who requested and approved it, the stored scope and the close or revocation fields. `sole_consent_available` is true only when the caller holds the org's one active membership, so may approve their own request; it is read without a lock and the approval checks it again. A `requested` row whose window has passed is shown as `expired` by this read without writing the row; the next command touching the provider closes it. RLS leaves another tenant's rows invisible; a resolved tenant that differs from `{o}` is 404 `not_found`, and a malformed `cursor` or out-of-range `limit` is 422 `request_invalid`.
  */
 export const listHealingOptIns = <ThrowOnError extends boolean = false>(options: Options<ListHealingOptInsData, ThrowOnError>): RequestResult<ListHealingOptInsResponses, ListHealingOptInsErrors, ThrowOnError> => (options.client ?? client).get<ListHealingOptInsResponses, ListHealingOptInsErrors, ThrowOnError>({
     security: [{
@@ -2862,9 +2862,9 @@ export const requestHealingOptIn = <ThrowOnError extends boolean = false>(option
 });
 
 /**
- * Approve an AI opt-in request as a different member acknowledging the test-data-only term
+ * Approve an AI opt-in request acknowledging the test-data-only term
  *
- * Requires `healing:configure` on a signed-in member — agent, CI and service identities are refused — and an `Idempotency-Key`. The body's `test_data_only_acknowledged` must be true; missing or false is 422 `optin_invalid`. The requester approving their own request is 403 `approver_must_differ` and the row stays `requested`; the database enforces the same rule. An unknown or other-tenant id is 404; a row that is not an unexpired `requested` row is 409 `optin_not_requested`; a pending row past its window is closed to `expired` first. Two concurrent approvals leave one `active` row; the approved row is audited as `healing.optin.approve`.
+ * Requires `healing:configure` on a signed-in member — agent, CI and service identities are refused — and an `Idempotency-Key`. The body's `test_data_only_acknowledged` must be true; missing or false is 422 `optin_invalid`. A second member approves in mode `two_person`. The requester approves their own request only with `sole_member_acknowledged: true` while they hold the org's one active membership (mode `sole_member`; the count is taken under the lock member joins take); otherwise it is 403 `approver_must_differ` and the row stays `requested`. `sole_member_acknowledged: true` from any other approver is 400 `request_invalid`. An unknown or other-tenant id is 404; a row that is not an unexpired `requested` row is 409 `optin_not_requested`; a pending row past its window is closed to `expired` first. Two concurrent approvals leave one `active` row; the approved row is audited as `healing.optin.approve`.
  */
 export const approveHealingOptIn = <ThrowOnError extends boolean = false>(options: Options<ApproveHealingOptInData, ThrowOnError>): RequestResult<ApproveHealingOptInResponses, ApproveHealingOptInErrors, ThrowOnError> => (options.client ?? client).post<ApproveHealingOptInResponses, ApproveHealingOptInErrors, ThrowOnError>({
     security: [{
