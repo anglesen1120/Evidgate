@@ -1,6 +1,6 @@
 // Which attempts a frozen revision holds, when the transaction that writes an attempt and the one that freezes overlap.
-// The writer holds the run row FOR SHARE and the freeze takes it FOR NO KEY UPDATE, so only their start and lock order
-// can differ; both orders are driven here with two real transactions.
+// Each order is driven here with two real transactions. The writer takes no run lock of its own, so what keeps the
+// orders apart is the lock the database takes when it numbers the attempt.
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Runs;
@@ -67,9 +67,57 @@ public sealed partial class ReconcileRunTests
             [executionKey], "the freeze counted this attempt, so the revision it wrote holds it");
     }
 
+    [Fact]
+    public async Task A_Freeze_Waits_For_An_Attempt_Written_And_Not_Yet_Committed()
+    {
+        await using var world = await StartAsync(attempts: false);
+        var runId = world.RunId;
+        var executionKey = world.Plan.Executions[0].ExecutionKey;
+        await SetRunStateAsync(world, runId, "collecting");
+        await CloseSlotAsync(world, runId, Producer, declaredLastSequence: 2, declaredCount: 2);
+        await StoreEventsAsync(
+            world,
+            runId,
+            new StoredEvent(Producer, 1, "test.step", null, ExecutionKey: executionKey));
+
+        await using var ingest = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org);
+        await InsertAttemptAsync(ingest, world, runId, executionKey);
+        var freeze = ReconcileAndFinishAsync(world, runId);
+        await WaitForBlockedRunLockAsync(world, freeze);
+        await ingest.CommitAsync();
+        await freeze;
+
+        (await FrozenKeysAsync(world, runId, 1)).ShouldBe(
+            [executionKey], "the freeze waited for the writer, so revision 1 holds its attempt from the start");
+    }
+
+    private async Task WaitForBlockedRunLockAsync(IngestTestWorld world, Task freeze)
+    {
+        for (var poll = 0; poll < 200; poll++)
+        {
+            freeze.IsCompleted.ShouldBeFalse("the freeze ran past an uncommitted attempt instead of waiting for it");
+            await using var probe = await TenantScope.BeginAsync(
+                _fixture.AppConnectionString(world.Database), world.Org);
+            var waiting = await probe.ScalarAsync<long>(
+                "select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), Token);
+        }
+
+        freeze.IsCompleted.ShouldBeTrue("no lock wait was seen in 10 seconds");
+    }
+
     private static async Task WriteAttemptAsync(TenantScope ingest, IngestTestWorld world, Guid runId, string executionKey)
     {
-        await ingest.ExecuteAsync("select id from public.run where id = @id for share", ("id", runId));
+        await InsertAttemptAsync(ingest, world, runId, executionKey);
+        await ingest.CommitAsync();
+    }
+
+    private static async Task InsertAttemptAsync(TenantScope ingest, IngestTestWorld world, Guid runId, string executionKey) =>
         (await ingest.ExecuteAsync(
             """
             insert into public.case_attempt
@@ -83,8 +131,6 @@ public sealed partial class ReconcileRunTests
             ("org_id", world.Org),
             ("run_id", runId),
             ("execution_key", executionKey))).ShouldBe(1);
-        await ingest.CommitAsync();
-    }
 
     private static async Task<IReadOnlyList<string>> FrozenKeysAsync(IngestTestWorld world, Guid runId, int revisionNo)
     {

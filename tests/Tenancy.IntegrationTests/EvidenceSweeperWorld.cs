@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
@@ -151,6 +152,7 @@ internal sealed class EvidenceSweeperWorld : IAsyncDisposable
             Pages,
             Canary,
             Tasks,
+            services.GetRequiredService<IOutboxWriter>(),
             Options.Create(new OrphanSweepOptions { Enabled = enabled, DryRun = dryRun }),
             Clock,
             Logger<OrphanSweepTaskHandler>());

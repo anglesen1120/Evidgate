@@ -7,7 +7,7 @@ namespace Evidgate.Modules.Evidence.Contracts;
 /// executions or attempts.
 /// <para>
 /// The attempt half is the set-based form of "the latest attempt this revision saw": for every execution key of the run
-/// that has an attempt created at or before the revision's own <c>created_at</c>, the status of the attempt with the
+/// that has an attempt the revision holds (written before its freeze), the status of the attempt with the
 /// highest <c>attempt_no</c>. An execution whose attempts all postdate the freeze has no entry, which is how the caller
 /// tells "no evidence" from "evidence that arrived late". The same statement also returns the whole admitted history
 /// (<see cref="FrozenEvidenceInput.AttemptHistory"/>), so a caller can see that an execution failed before it passed.
@@ -31,11 +31,11 @@ public interface IFrozenEvidence
 /// <param name="Revision">The revision row.</param>
 /// <param name="Attempts">The status of the latest admitted attempt per execution key, ordered by
 /// <see cref="FrozenAttemptStatus.ExecutionKey"/> ordinally; keys whose every attempt postdates the revision's
-/// <c>created_at</c> are absent, never reported with a guessed status.</param>
+/// freeze are absent, never reported with a guessed status.</param>
 public sealed record FrozenEvidenceInput(FrozenEvidenceRevision Revision, IReadOnlyList<FrozenAttemptStatus> Attempts)
 {
     /// <summary>
-    /// Every admitted attempt (created at or before the revision's <c>created_at</c>), ordered by execution key and then
+    /// Every admitted attempt (written before the revision's freeze), ordered by execution key and then
     /// by attempt number ascending; empty when no attempt is admitted.
     /// </summary>
     public IReadOnlyList<FrozenAttemptRecord> AttemptHistory { get; init; } = [];
@@ -46,7 +46,7 @@ public sealed record FrozenEvidenceInput(FrozenEvidenceRevision Revision, IReadO
 /// <param name="Completeness"><c>complete</c> or <c>incomplete</c>, as the reconciler decided.</param>
 /// <param name="Missing">The stored <c>missing[]</c> reason codes; empty when the reconciler stored none.</param>
 /// <param name="ManifestHash">The manifest the revision froze against.</param>
-/// <param name="CreatedAt">The freeze stamp: the start of the decision latency and the bound on admissible attempts.</param>
+/// <param name="CreatedAt">The freeze stamp: the start of the decision latency.</param>
 public sealed record FrozenEvidenceRevision(
     int RevisionNo,
     string Completeness,

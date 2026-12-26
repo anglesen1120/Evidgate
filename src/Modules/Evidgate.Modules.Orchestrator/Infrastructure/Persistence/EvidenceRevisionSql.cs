@@ -68,14 +68,17 @@ internal static class EvidenceRevisionSql
     /// </summary>
     internal const string InsertRevision = """
         insert into public.evidence_revision
-               (id, org_id, run_id, revision_no, completeness, missing, outcome, artifact_set_hash, event_watermark, manifest_hash)
+               (id, org_id, run_id, revision_no, completeness, missing, outcome, artifact_set_hash, event_watermark, manifest_hash,
+                attempt_watermark)
         values (@id, @org_id, @run_id,
                 (select coalesce(max(er.revision_no), 0) + 1
                    from public.evidence_revision er
                   where er.org_id = @org_id and er.run_id = @run_id),
                 @completeness,
                 case when @missing = '' then array[]::text[] else string_to_array(@missing, ',') end,
-                null, @artifact_set_hash, @event_watermark, @manifest_hash)
+                null, @artifact_set_hash, @event_watermark, @manifest_hash,
+                -- under the run lock: above every attempt written before this freeze, below every later one
+                nextval('evidgate.case_attempt_write_seq'))
         returning revision_no
         """;
 

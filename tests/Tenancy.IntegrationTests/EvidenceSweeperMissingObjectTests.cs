@@ -4,6 +4,7 @@
 // so every case keeps a witness ready object that the store really holds.
 using Evidgate.Modules.Evidence.Application.Deletion;
 using Evidgate.Modules.Evidence.Domain;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Shouldly;
 using Xunit;
 
@@ -47,6 +48,23 @@ public sealed class EvidenceSweeperMissingObjectTests(
         (await world.RowAsync(lost.ArtifactId)).ShouldBe((ArtifactState.Rejected, ArtifactFailureCode.ObjectMissing));
         (await world.AuditsAsync()).ShouldBe(
             [$"artifact.sweep_rejected|artifact|{lost.ArtifactId:D}|system/system|object_missing"]);
+    }
+
+    [Fact]
+    public async Task Sweep_RejectedRunFile_AsksTheRunForANewRevisionOnlyOnceItIsRejected()
+    {
+        await using var world = await EvidenceSweeperWorld.StartAsync(fixture, store, hosts);
+        await WitnessAsync(world);
+        await world.SeedAsync(ArtifactState.Ready, storeObject: false);
+        var requests = $"select count(*) from public.outbox where task_type = '{RunReconcileContract.OutboxTaskType}' "
+            + $"and idempotency_key like 'orchestrator:run:{world.RunId:D}:reconcile:late:%:0'";
+
+        await world.RunAsync();
+        (await fixture.ScalarAsync<long>(world.Database, requests)).ShouldBe(0L);
+        world.Advance(TimeSpan.FromMinutes(46));
+        await world.RunAsync();
+
+        (await fixture.ScalarAsync<long>(world.Database, requests)).ShouldBe(1L);
     }
 
     [Fact]
