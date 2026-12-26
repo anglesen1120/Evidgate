@@ -166,4 +166,17 @@ Queued jobs start again at the next claim. Jobs that the stop canceled are not q
 
 ## 8. Drill
 
-Drill record: filled from the run before the pull request is merged.
+Run on 2026-12-26 on the LAN test host against a real PostgreSQL 18 (commit `a94dc789c` with the migration still numbered `0211`; the number is the only difference). All nine command blocks of §3 to §7 ran as written, against the Api test host and the database; the two secret prompts of §2 were replaced by values the drill supplied.
+
+| Step | Observed |
+|---|---|
+| Fresh deployment | switch `stopped`, version 0; a hosted run request answered `409 hosted_admission_disabled`; opening it answered version 1 |
+| Before the stop | two jobs running for one organization, a third claim got no job; one queued run cancelled (§3, `202`); 2 live leases, 5 queued jobs |
+| Stop (§4.2) | `200`, `stopped`, version 2; a new request answered `409`; a claim answered no job |
+| Worker that sends heartbeats | next heartbeat answered `200 canceled`, reason `hosted_stopped` (sent 80 ms after the stop, not after a 15 s interval) |
+| Silent worker | lease expired by hand, then the sweep handler: job `canceled`, lease `released` |
+| Check (§5) | 0 live hosted leases; 3 jobs `canceled`, 5 `queued` |
+| Triage (§6) | both leases, both switch changes with actor and reason, and both `job.cancel` rows were returned; the revoked worker's next claim answered `401`; the received event and artifact were still there |
+| Reopen (§7) | `200`, version 3; the next claim got a queued job, not a canceled one |
+
+**Not covered by the drill.** The operator session was opened directly, not through the identity provider. The customer member used the test sign-in. The sweep handler was called by the drill, so the Worker's one-minute timer was not measured. The hosted worker was a test client: no guest, no executor, no teardown.
