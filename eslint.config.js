@@ -21,6 +21,8 @@ const css = require('@eslint/css').default;
 // The local `style-tokens` plugin: `no-raw-literals` for component .css files and
 // `no-raw-literals-inline` for the `styles: [...]` strings of an `@Component`.
 const styleTokens = require('./apps/web/eslint-rules/style-tokens.js');
+// The local `button-size` plugin: no height, padding or font size of its own on `hlmBtn`.
+const buttonSize = require('./apps/web/eslint-rules/button-size.js');
 
 // 09.1.1-T1: the Angular TypeScript rule set, shared by the application sources and the
 // spec project below so a TestBed host component is held to the same rules as the app.
@@ -242,7 +244,10 @@ module.exports = tseslint.config(
     // holds without a separate warning budget.
     files: ['apps/web/**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    plugins: { 'button-size': buttonSize },
     rules: {
+      // Every button has one size: the shared button sets it, a template never overrides it.
+      'button-size/no-size-override': 'error',
       // The three rules the Angular 22 scaffolding contract names explicitly on top of the
       // recommended set: `*ngIf` / `*ngFor` are superseded by the built-in control flow, and
       // `any` and `==` are banned in bindings exactly as they are in TypeScript (AC3).
