@@ -3,11 +3,12 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { DownloadUrlResponse } from '@evidgate/sdk';
 import { vi, type Mock } from 'vitest';
 
-import { ReportComparisonDataService } from '../../../core/data/report-comparison-data.service';
+import { ArtifactDataService } from '../../../core/data/artifact-data.service';
 import { ApiRequestError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import { apiError } from '../../../shared/testing/http-data.testing';
-import { OPEN_DOWNLOAD, ReportDownloadComponent } from './report-download.component';
+import { OPEN_DOWNLOAD } from '../../../shared/browser/signed-url';
+import { ReportDownloadComponent } from './report-download.component';
 
 interface Pending {
   readonly resolve: (answer: DownloadUrlResponse) => void;
@@ -17,7 +18,7 @@ interface Pending {
 describe('ReportDownloadComponent', () => {
   let fixture: ComponentFixture<ReportDownloadComponent>;
   let pending: Map<string, Pending>;
-  let openDownload: Mock<(url: string) => void>;
+  let openDownload: Mock<(url: string) => boolean>;
 
   const button = (): HTMLButtonElement =>
     (fixture.nativeElement as HTMLElement).querySelector('button')!;
@@ -45,12 +46,12 @@ describe('ReportDownloadComponent', () => {
 
   beforeEach(async () => {
     pending = new Map();
-    openDownload = vi.fn<(url: string) => void>();
+    openDownload = vi.fn<(url: string) => boolean>(() => true);
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         {
-          provide: ReportComparisonDataService,
+          provide: ArtifactDataService,
           useValue: {
             getDownloadUrl: (id: string) =>
               new Promise<DownloadUrlResponse>((resolve, reject) =>

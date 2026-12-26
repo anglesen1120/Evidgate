@@ -33,7 +33,7 @@ describe('ReportComparisonDataService', () => {
   });
   afterEach(() => http.verify());
 
-  it('reads report pages, a comparison page and a download URL', async () => {
+  it('reads report pages and a comparison page', async () => {
     const reports = service.listReports('r-1', { limit: 20 });
     (await takeRequest(http, `${BASE}/runs/r-1/reports?limit=20`)).flush('{"items":[]}', {
       headers: JSON_HEADERS,
@@ -45,11 +45,5 @@ describe('ReportComparisonDataService', () => {
       await takeRequest(http, `${BASE}/runs/r-1/reports/rep-1/comparison?limit=100&cursor=100`)
     ).flush('{}', { headers: JSON_HEADERS });
     await detail;
-
-    const url = service.getDownloadUrl('a-1');
-    (await takeRequest(http, `${BASE}/artifacts/a-1/download-url`)).flush('{}', {
-      headers: JSON_HEADERS,
-    });
-    await url;
   });
 });

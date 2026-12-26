@@ -75,6 +75,7 @@ public sealed partial class ApiTokenBearerTests
         {
             ("artifact metadata", ids => $"/v1/artifacts/{ids.Artifact:D}"),
             ("artifact download-url", ids => $"/v1/artifacts/{ids.Artifact:D}/download-url"),
+            ("run artifacts", ids => $"/v1/runs/{ids.Run:D}/artifacts"),
             ("run reports", ids => $"/v1/runs/{ids.Run:D}/reports"),
             ("report comparison", ids => $"/v1/runs/{ids.Run:D}/reports/{ids.Report:D}/comparison"),
             ("environment revision", ids => $"/v1/environment-revisions/{ids.Environment:D}"),

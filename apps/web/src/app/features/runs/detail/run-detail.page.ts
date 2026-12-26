@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogService } from '@evidgate/ui/dialog';
 import { HlmIcon } from '@evidgate/ui/icon';
@@ -46,6 +47,7 @@ import { ReleasePanelComponent } from './release/release-panel.component';
 import { releaseFromDetail } from './release/release-summary';
 import { parsePinnedRevision } from './revision-pin';
 import { RunContextComponent } from './run-context.component';
+import { runDetailCopy, runDetailTabs } from './run-detail.copy';
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import { RunBreadcrumbItem } from '../../../shell/layout/shell-breadcrumbs.run-item';
 import { AttemptInspectorHandle } from '../../../shared/ui/run/attempts/attempt-inspector.dialog';
@@ -56,6 +58,7 @@ import { RunHeaderComponent } from './run-header.component';
 import { RunDetailStore } from './run-detail.store';
 import { RunTimelineComponent } from '../../../shared/ui/run/timeline/run-timeline.component';
 import { runValueLabel } from '../../../shared/run/run-value-label';
+import { RunFilesComponent } from '../../../shared/run-files/run-files.component';
 
 @Component({
   selector: 'app-run-detail-page',
@@ -68,6 +71,9 @@ import { runValueLabel } from '../../../shared/run/run-value-label';
     CancelRunActionComponent,
     ManifestPanelComponent,
     ProducerStatusTableComponent,
+    RunFilesComponent,
+    HlmCard,
+    HlmCardTitle,
     ReleasePanelComponent,
     RunTimelineComponent,
     EvidencePanelComponent,
@@ -246,20 +252,8 @@ export class RunDetailPage {
 
   protected readonly evidenceAnnouncement = computed(() => this.announcedEvidence() ?? '');
 
-  protected readonly copy = {
-    title: $localize`:@@runs.detail.title:Run detail`,
-    sections: $localize`:@@runs.detail.sections:Run sections`,
-    back: $localize`:@@runs.detail.back:Back to runs`,
-    evidence: $localize`:@@runs.evidence.title:Evidence`,
-    decision: $localize`:@@runs.decision.title:Latest live decision`,
-    decisionTab: $localize`:@@runs.detail.decision-tab-compact:Live decision`,
-  };
-  protected readonly tabs = [
-    { id: 'attempts', label: $localize`:@@runs.detail.attempts.title:Attempts` },
-    { id: 'evidence', label: this.copy.evidence },
-    { id: 'decision', label: this.copy.decisionTab },
-    { id: 'context', label: $localize`:@@runs.detail.context-tab:Context` },
-  ] as const;
+  protected readonly copy = runDetailCopy();
+  protected readonly tabs = runDetailTabs(this.copy);
 
   constructor() {
     this.observeRoute();

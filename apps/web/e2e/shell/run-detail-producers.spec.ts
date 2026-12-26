@@ -212,8 +212,10 @@ for (const locale of LOCALES) {
       await page.keyboard.press('Tab');
       await expect(action).toBeFocused();
     }
+    // The run's files card follows the producers in page order.
+    await expect(page.locator('[data-run-files] [data-row-id]')).toHaveCount(4);
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+    await expect(page.locator('[data-run-files] :focus')).toHaveCount(1);
     for (const control of [producerNext, producerPrevious, pageSize]) {
       await page.keyboard.press('Shift+Tab');
       await expect(control).toBeFocused();

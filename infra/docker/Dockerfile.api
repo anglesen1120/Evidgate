@@ -38,6 +38,22 @@
 # The Migrator stays on the plain `10.0.16-noble-chiseled` base: it composes no
 # text-storing module, so it keeps globalization-invariant mode.
 
+# The operator console: static files, built on the builder's own platform and copied into the
+# image the Api serves them from (`EVIDGATE:Operator:ConsoleDirectory`, default `operator-console`).
+# It comes first because the .NET build takes the trace viewer files from its installed packages.
+FROM --platform=$BUILDPLATFORM node:26.13.0-bookworm-slim@sha256:bc0a2afd3b74ce12222fc8bab99271e66257f021078f5f4a5d687a77d280c1d9 AS console
+
+WORKDIR /src
+COPY package.json package-lock.json .npmrc ./
+COPY apps/web/package.json apps/web/
+COPY packages/ packages/
+# --ignore-scripts: the root `prepare` script installs git hooks, which need a repository.
+RUN npm ci --ignore-scripts
+
+COPY tsconfig.base.json tsconfig.json ./
+COPY apps/web/ apps/web/
+RUN npx tsc -b packages/sdk && npm run build:console -w apps/web
+
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.100@sha256:c7445f141c04f1a6b454181bd098dcfa606c61ba0bd213d0a702489e5bd4cd71 AS build
 
 ARG TARGETARCH
@@ -66,6 +82,8 @@ COPY src/ ./src/
 # repository or the compile fails / the expected-head sentinel silently degrades.
 COPY contracts/ ./contracts/
 COPY migrations/ ./migrations/
+# The trace viewer files the API embeds, from the same locked install as the operator console.
+COPY --from=console /src/node_modules/playwright-core/ ./node_modules/playwright-core/
 # -p:PublishReadyToRun=true at RESTORE time: since .NET 6 the R2R runtime assets
 # must be part of the restored graph, or the publish below fails with NETSDK1094
 # ("a valid runtime package was not found"). Locked mode still holds — the RID
@@ -95,21 +113,6 @@ RUN set -eux; \
       --self-contained false \
       -p:PublishReadyToRun=true \
       --output /app
-
-# The operator console: static files, built on the builder's own platform and copied into the
-# image the Api serves them from (`EVIDGATE:Operator:ConsoleDirectory`, default `operator-console`).
-FROM --platform=$BUILDPLATFORM node:26.13.0-bookworm-slim@sha256:bc0a2afd3b74ce12222fc8bab99271e66257f021078f5f4a5d687a77d280c1d9 AS console
-
-WORKDIR /src
-COPY package.json package-lock.json .npmrc ./
-COPY apps/web/package.json apps/web/
-COPY packages/ packages/
-# --ignore-scripts: the root `prepare` script installs git hooks, which need a repository.
-RUN npm ci --ignore-scripts
-
-COPY tsconfig.base.json tsconfig.json ./
-COPY apps/web/ apps/web/
-RUN npx tsc -b packages/sdk && npm run build:console -w apps/web
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8 AS runtime
 

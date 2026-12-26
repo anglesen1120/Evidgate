@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { HlmCard, HlmCardDescription, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmIcon } from '@evidgate/ui/icon';
 
@@ -14,11 +14,29 @@ import { HlmIcon } from '@evidgate/ui/icon';
       role="status"
     >
       <hlm-icon [name]="'lucideOctagonX'" class="size-(--eg-space-7) text-(--eg-text-muted)" />
-      <h2
-        hlmCardTitle
-        class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-        [textContent]="heading"
-      ></h2>
+      @switch (headingLevel()) {
+        @case (3) {
+          <h3
+            hlmCardTitle
+            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+            [textContent]="heading"
+          ></h3>
+        }
+        @case (4) {
+          <h4
+            hlmCardTitle
+            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+            [textContent]="heading"
+          ></h4>
+        }
+        @default {
+          <h2
+            hlmCardTitle
+            class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+            [textContent]="heading"
+          ></h2>
+        }
+      }
       <p
         hlmCardDescription
         class="state-panel__description m-0 max-w-prose text-sm"
@@ -30,5 +48,7 @@ import { HlmIcon } from '@evidgate/ui/icon';
   `,
 })
 export class ForbiddenPatternComponent {
+  /** One below the heading of the section that holds the panel; 2 when it stands alone. */
+  readonly headingLevel = input<2 | 3 | 4>(2);
   protected readonly heading = $localize`:@@shared.states.forbidden.heading:Not authorized`;
 }

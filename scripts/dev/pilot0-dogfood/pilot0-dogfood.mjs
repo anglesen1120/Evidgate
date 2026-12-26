@@ -110,9 +110,10 @@ function secondTargetEnv(env) {
   return candidate;
 }
 
-/** The adapter's own key function, so the manifest identity and the reporter share one layout. */
+/** The key function the adapter uses, so the manifest identity and the reporter share one layout. */
 async function executionKeyOf(adapterDist, caseId, variantHash, env) {
-  const module = await import(pathToFileURL(join(adapterDist, 'executionKey.js')).href);
+  const shared = join(adapterDist, '..', '..', 'variant', 'dist', 'index.js');
+  const module = await import(pathToFileURL(shared).href);
   return module.computeExecutionKey(caseId, variantHash, env);
 }
 
