@@ -31,7 +31,17 @@
     "tests": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["passed", "failed", "timed_out", "error", "blocked", "skipped", "flaky", "unknown", "no_result"],
+      "required": [
+        "passed",
+        "failed",
+        "timed_out",
+        "error",
+        "blocked",
+        "skipped",
+        "flaky",
+        "unknown",
+        "no_result"
+      ],
       "properties": {
         "passed": { "$ref": "#/$defs/count" },
         "failed": { "$ref": "#/$defs/count" },
@@ -47,7 +57,15 @@
     "release": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "decision", "completeness", "reasons", "components_total", "components_listed", "tests"],
+      "required": [
+        "type",
+        "decision",
+        "completeness",
+        "reasons",
+        "components_total",
+        "components_listed",
+        "tests"
+      ],
       "properties": {
         "type": { "const": "release" },
         "decision": { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
@@ -76,7 +94,15 @@
     "run": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "evidence_revision", "completeness", "missing", "tests", "failed_total", "failed_listed"],
+      "required": [
+        "type",
+        "evidence_revision",
+        "completeness",
+        "missing",
+        "tests",
+        "failed_total",
+        "failed_listed"
+      ],
       "properties": {
         "type": { "const": "run" },
         "evidence_revision": { "type": "integer", "minimum": 1 },

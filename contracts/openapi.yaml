@@ -22968,7 +22968,11 @@ components:
       additionalProperties: false
       required: [action]
       properties:
-        action: { type: string, enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage] }
+        action:
+          {
+            type: string,
+            enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage],
+          }
         release_id:
           type: string
           format: uuid
@@ -23051,7 +23055,11 @@ components:
         [generation_id, action, state, outcome_code, model_tier, cost_micro, cache_hit, created_at]
       properties:
         generation_id: { type: string, format: uuid }
-        action: { type: string, enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage] }
+        action:
+          {
+            type: string,
+            enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage],
+          }
         state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
         outcome_code:
           type: [string, 'null']
@@ -23132,7 +23140,11 @@ components:
       properties:
         generation_id: { type: string, format: uuid }
         version: { type: integer, minimum: 1 }
-        action: { type: string, enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage] }
+        action:
+          {
+            type: string,
+            enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage],
+          }
         state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
         outcome_code:
           type: [string, 'null']
