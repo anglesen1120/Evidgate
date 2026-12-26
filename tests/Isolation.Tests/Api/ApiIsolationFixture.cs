@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Net.Http.Headers;
-using System.Text;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
 using Xunit;
 
@@ -52,10 +48,11 @@ public sealed class ApiIsolationFixture : IAsyncLifetime
         {
             await _postgres.InitializeAsync().ConfigureAwait(false);
             _database = await _postgres.CreateDatabaseAsync().ConfigureAwait(false);
-            await AssertHostRoleAsync().ConfigureAwait(false);
+            await IsolationApiFactory.AssertHostRoleAsync(AppConnectionString, TestContext.Current.CancellationToken)
+                .ConfigureAwait(false);
             _factory = new IsolationApiFactory(AppConnectionString);
 
-            using var client = CreateClient();
+            using var client = _factory.AnonymousClient();
             _world = await IsolationWorld.SeedAsync(client, _factory.Services, OwnerConnectionString, TestContext.Current.CancellationToken)
                 .ConfigureAwait(false);
         }
@@ -63,35 +60,6 @@ public sealed class ApiIsolationFixture : IAsyncLifetime
         {
             await DisposeAsync().ConfigureAwait(false);
             throw;
-        }
-    }
-
-    /// <summary>
-    /// AC6/§8: the host must run as <c>evidgate_app</c> — not a superuser and not <c>bypassrls</c> — or every
-    /// refusal probe would be meaningless. The check opens the host's own connection string, so a fixture that
-    /// swapped in the owner string fails setup instead of passing green.
-    /// </summary>
-    private async Task AssertHostRoleAsync()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var connection = new NpgsqlConnection(AppConnectionString);
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = new NpgsqlCommand(
-            "select current_user::text, rolsuper, rolbypassrls from pg_catalog.pg_roles where rolname = current_user",
-            connection);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-        {
-            throw new InvalidOperationException("the API isolation fixture could not read the host role's attributes");
-        }
-
-        var user = reader.GetString(0);
-        var superuser = reader.GetBoolean(1);
-        var bypassRls = reader.GetBoolean(2);
-        if (!string.Equals(user, "evidgate_app", StringComparison.Ordinal) || superuser || bypassRls)
-        {
-            throw new InvalidOperationException(
-                $"the API isolation fixture must run as evidgate_app without rolsuper/rolbypassrls, but the host connection is '{user}' (rolsuper={superuser}, rolbypassrls={bypassRls})");
         }
     }
 
@@ -118,106 +86,22 @@ public sealed class ApiIsolationFixture : IAsyncLifetime
     /// <paramref name="orgId"/> in <c>X-Evidgate-Org</c>. Clients are owned by the factory and
     /// released with it; disposing one early is allowed.
     /// </summary>
-    public HttpClient MemberClient(IsolationUser user, Guid orgId)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-
-        var client = CreateClient();
-        client.DefaultRequestHeaders.Add(IsolationApiFactory.UserHeader, user.UserId.ToString());
-        client.DefaultRequestHeaders.Add(IsolationApiFactory.EmailHeader, user.Email);
-        client.DefaultRequestHeaders.Add(IsolationApiFactory.OrgHeader, orgId.ToString());
-        return client;
-    }
+    public HttpClient MemberClient(IsolationUser user, Guid orgId) => Factory.MemberClient(user, orgId);
 
     /// <summary>A client with no credential at all.</summary>
-    public HttpClient AnonymousClient() => CreateClient();
+    public HttpClient AnonymousClient() => Factory.AnonymousClient();
 
     /// <summary>A client presenting <paramref name="ciProducerJwt"/> as <c>Authorization: Bearer</c> (the real authenticator).</summary>
-    public HttpClient ServiceClient(string ciProducerJwt)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(ciProducerJwt);
+    public HttpClient ServiceClient(string ciProducerJwt) => Factory.ServiceClient(ciProducerJwt);
 
-        var client = CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ciProducerJwt);
-        return client;
-    }
-
-    /// <summary>
-    /// A fingerprint of every row <paramref name="orgId"/> owns, read through the owner connection:
-    /// the org's own <c>organization</c> row, then each <c>public</c> table with an <c>org_id</c>
-    /// column (discovered from <c>information_schema</c>, partitions folded into their parent, in
-    /// name order) as one <c>table:rows:md5</c> line, where the md5 covers <c>row_to_json</c> of the
-    /// org's rows ordered by <c>id</c>. Equal before and after a block of requests means none of
-    /// them wrote to the org.
-    /// </summary>
+    /// <summary>A fingerprint of every row <paramref name="orgId"/> owns, read through the owner connection.</summary>
     public async Task<string> SnapshotOrgAsync(Guid orgId)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(OwnerConnectionString);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-        var tables = new List<(string Name, bool HasId)>();
-        await using (var discover = new NpgsqlCommand(
-            """
-            select c.table_name::text,
-                   exists (select 1
-                             from information_schema.columns i
-                            where i.table_schema = c.table_schema
-                              and i.table_name = c.table_name
-                              and i.column_name = 'id')
-              from information_schema.columns c
-              join information_schema.tables t
-                on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
-              join pg_catalog.pg_class pc
-                on pc.oid = format('%I.%I', c.table_schema, c.table_name)::regclass
-             where c.table_schema = 'public'
-               and c.column_name = 'org_id'
-               and not pc.relispartition
-             order by c.table_name
-            """,
-            connection))
-        {
-            await using var reader = await discover.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                tables.Add((reader.GetString(0), reader.GetBoolean(1)));
-            }
-        }
-
-        var snapshot = new StringBuilder();
-        snapshot.Append("organization:")
-            .AppendLine(await FingerprintAsync(connection, "public.organization", "t.id", "t.id", orgId, cancellationToken).ConfigureAwait(false));
-
-        foreach (var (name, hasId) in tables)
-        {
-            var table = "public.\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-            snapshot.Append(name).Append(':')
-                .AppendLine(await FingerprintAsync(connection, table, "t.org_id", hasId ? "t.id" : "row_to_json(t)::text", orgId, cancellationToken).ConfigureAwait(false));
-        }
-
-        return snapshot.ToString();
+        return await OrgSnapshot.TakeAsync(connection, orgId, cancellationToken).ConfigureAwait(false);
     }
-
-    private static async Task<string> FingerprintAsync(
-        NpgsqlConnection connection,
-        string table,
-        string orgColumn,
-        string order,
-        Guid orgId,
-        CancellationToken cancellationToken)
-    {
-        await using var command = new NpgsqlCommand(
-            $"select count(*), coalesce(md5(string_agg(row_to_json(t)::text, chr(10) order by {order})), '-') from {table} t where {orgColumn} = @org",
-            connection);
-        command.Parameters.AddWithValue("org", orgId);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
-
-        return string.Create(CultureInfo.InvariantCulture, $"{reader.GetInt64(0)}:{reader.GetString(1)}");
-    }
-
-    private HttpClient CreateClient() =>
-        Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     private static InvalidOperationException NotStarted() =>
         new("the API isolation fixture has not been initialised");
