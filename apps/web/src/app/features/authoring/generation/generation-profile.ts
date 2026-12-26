@@ -11,13 +11,15 @@ import type { OutputKind } from './generation-models';
 
 export const RUN_NOTE_LIMIT = 500;
 
+type ProfileKind = RoleProfileSummary['allowed_output_kinds'][number];
+
 export interface ProfileChoice {
   /** Sent exactly as shown: identity, pinned version and source. */
   readonly ref: Required<GenerationRoleProfileRef>;
   readonly name: string;
   readonly language: 'vi' | 'en';
-  /** The output kinds the pinned version allows. */
-  readonly kinds: readonly OutputKind[];
+  /** The output kinds the pinned version allows, whether or not this flow can make them. */
+  readonly kinds: readonly ProfileKind[];
 }
 
 export interface ProfileCatalogue {
@@ -94,7 +96,7 @@ function seedOption(row: RolePromptTemplate): ProfileOption {
 /** Custom profiles, then platform seeds, that allow `kind`. Retired ones stay, marked. */
 export function profileOptions(
   catalogue: ProfileCatalogue,
-  kind: OutputKind,
+  kind: ProfileKind,
 ): readonly ProfileOption[] {
   return [
     ...catalogue.custom.items.map(customOption),

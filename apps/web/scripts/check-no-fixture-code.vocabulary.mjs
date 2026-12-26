@@ -87,6 +87,10 @@ export const ENUM_MEMBERS = new Map([
       'llm_schema_violation',
     ]),
   ],
+  // The AI output kinds written from stored run results: the role profile and usage screens name them.
+  ['action', new Set(['release_summary', 'failure_triage'])],
+  ['output_kind', new Set(['release_summary', 'failure_triage'])],
+  ['allowed_output_kinds', new Set(['release_summary', 'failure_triage'])],
   ['missing', MISSING_CODES],
   // A pending-evidence reason is one of the same codes.
   ['reasons', MISSING_CODES],

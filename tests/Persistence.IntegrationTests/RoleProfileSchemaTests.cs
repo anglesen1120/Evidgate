@@ -136,7 +136,7 @@ public sealed partial class RoleProfileSchemaTests
         }
 
         (await ScalarAsync<long>(connection, "select count(*) from public.role_prompt_template"))
-            .ShouldBe(8, "the catalogue ships the eight reviewed seeds and no placeholder row");
+            .ShouldBe(12, "the catalogue ships the twelve reviewed seeds and no placeholder row");
     }
 
     /// <summary>The composite tenant keys refuse a cross-project or cross-org profile, version, author and use row; the same project is the control.</summary>
@@ -302,7 +302,7 @@ public sealed partial class RoleProfileSchemaTests
 
         var unset = await ReadCountsAsync(org: null, project: null);
         (unset.Profiles, unset.Versions, unset.Uses).ShouldBe((0L, 0L, 0L), "no tenant context returns zero rows");
-        unset.Templates.ShouldBe(9, "the eight shipped seeds and the arranged one stay readable without a tenant context");
+        unset.Templates.ShouldBe(13, "the twelve shipped seeds and the arranged one stay readable without a tenant context");
 
         var orgA = await ReadCountsAsync(world.OrgA, project: null);
         (orgA.Profiles, orgA.Versions, orgA.Uses).ShouldBe((1L, 1L, 1L), "the org sees its own rows only");

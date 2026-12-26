@@ -36,6 +36,12 @@ internal sealed record GenerationSource(
 
     /// <summary>The tracker bug a regression run reads, or null.</summary>
     internal Guid? BugId { get; init; }
+
+    /// <summary>
+    /// The numbered facts of a result text run as one JSON document, record i being <c>fact:i</c> of
+    /// <see cref="Records"/>; null for a run that writes drafts.
+    /// </summary>
+    internal string? FactsJson { get; init; }
 }
 
 /// <summary>

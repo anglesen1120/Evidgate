@@ -38,6 +38,18 @@
         "calls": 0,
         "credits_micro": 0,
         "unavailable_reason": null
+      },
+      {
+        "action": "release_summary",
+        "calls": 0,
+        "credits_micro": 0,
+        "unavailable_reason": null
+      },
+      {
+        "action": "failure_triage",
+        "calls": 0,
+        "credits_micro": 0,
+        "unavailable_reason": null
       }
     ]
   }

@@ -119,6 +119,9 @@ internal sealed partial class TenantRowFactory
             // authoring_generation (0148) closes action, output_kind and model_tier to token lists, holds the
             // intake ids as a JSON array and the content addresses in the sha256 grammar; the rest are generic
             // or defaulted, and the nullable AI run and accept columns stay unset.
+            // authoring_result_text (0213) holds one to twelve statements and one of the two text kinds.
+            ("public.authoring_result_text", "output_kind") => ResultRunKind,
+            ("public.authoring_result_text", "statements") => "[{}]",
             ("public.authoring_generation", "action") => "checklist",
             ("public.authoring_generation", "output_kind") => "checklist",
             ("public.authoring_generation", "model_tier") => "small",

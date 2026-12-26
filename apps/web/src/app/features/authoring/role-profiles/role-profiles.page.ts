@@ -14,6 +14,7 @@ import { HlmBadge } from '@evidgate/ui/badge';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCard, HlmCardContent, HlmCardHeader, HlmCardTitle } from '@evidgate/ui/card';
 
+import { isAiKindOffered } from '../../../shared/ai/run-result-kinds';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import {
   DataTableComponent,
@@ -27,6 +28,7 @@ import { EmptyPatternComponent } from '../../../shared/ui/states/empty-pattern.c
 import { ForbiddenPatternComponent } from '../../../shared/ui/states/forbidden-pattern.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { aiSettingsLink, roleProfilesLink } from './role-profile-scope';
 import { RoleProfileSeedsComponent } from './role-profile-seeds.component';
 import { copyLocale, reasonMessage } from './role-profiles.copy';
@@ -63,6 +65,7 @@ export class RoleProfilesPage {
   protected readonly store = inject(RoleProfilesStore);
   private readonly router = inject(Router);
   private readonly locale = copyLocale(inject(LOCALE_ID));
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   private destroyed = false;
   protected readonly escape = escapeFormatChars;
   protected readonly title = $localize`:@@authoring.role-profiles.title:Role profiles`;
@@ -109,8 +112,13 @@ export class RoleProfilesPage {
     if (this.store.seeds.isLoading()) return 'loading';
     return this.store.seeds.error() ? 'error' : 'ready';
   });
+  /** Only the templates whose kind this build offers: the others could not be used yet. */
   protected readonly seeds = computed(() =>
-    this.store.seeds.hasValue() ? this.store.seeds.value().items : [],
+    this.store.seeds.hasValue()
+      ? this.store.seeds
+          .value()
+          .items.filter((seed) => isAiKindOffered(seed.output_kind, this.entryActive))
+      : [],
   );
   protected readonly seedsCutOff = computed(
     () => this.store.seeds.hasValue() && !this.store.seeds.value().complete,

@@ -16,6 +16,7 @@ import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 
+import { isAiKindOffered } from '../../../shared/ai/run-result-kinds';
 import { FieldFeedbackComponent } from '../../../shared/forms/field-feedback.component';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
@@ -24,6 +25,7 @@ import {
   FormRequiredNoteComponent,
 } from '../../../shared/forms/form-requirement.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { count } from '../ai-settings/ai-settings.model';
 import { RoleProfileEditorStore } from './role-profile-editor.store';
 import { RoleProfileScopeNoticeComponent } from './role-profile-scope-notice.component';
@@ -95,9 +97,17 @@ const COUNTED: readonly ProfileTextField[] = [
 export class RoleProfileFormComponent {
   protected readonly store = inject(RoleProfileEditorStore);
   private readonly locale = copyLocale(inject(LOCALE_ID));
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   private destroyed = false;
   protected readonly languages = LANGUAGES;
-  protected readonly kinds = OUTPUT_KINDS;
+  protected readonly closedKinds: ReadonlySet<OutputKind> = new Set(
+    OUTPUT_KINDS.filter((kind) => !isAiKindOffered(kind, this.entryActive)),
+  );
+  /** A closed kind is listed, locked, only while the profile already allows it. */
+  protected readonly kinds = computed(() => {
+    const allowed = this.store.draft().allowed_output_kinds;
+    return OUTPUT_KINDS.filter((kind) => !this.closedKinds.has(kind) || allowed.includes(kind));
+  });
   protected readonly kindLabel = kindLabel;
   protected readonly languageLabel = languageLabel;
   protected readonly labels = FIELD_LABELS;

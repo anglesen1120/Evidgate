@@ -17,6 +17,7 @@ import { ApiRequestError } from '../../core/http/api-error';
 import { SessionStore } from '../../core/session/session.store';
 import { TenantStore } from '../../core/session/tenant.store';
 import { apiError } from '../../shared/testing/http-data.testing';
+import { ENTRY_ACTIVE } from '../../shell/nav/entry-active';
 import { UsageCreditsPage } from './usage-credits.page';
 
 const MICRO = 1_000_000;
@@ -107,12 +108,13 @@ interface Setup {
   readonly orgId: WritableSignal<string>;
 }
 
-function setUp(read: Mock, granted = true): Setup {
+function setUp(read: Mock, granted = true, openEntries: readonly string[] = []): Setup {
   const orgId = signal('o-1');
   TestBed.configureTestingModule({
     imports: [UsageCreditsPage],
     providers: [
       provideZonelessChangeDetection(),
+      { provide: ENTRY_ACTIVE, useValue: (id: string) => openEntries.includes(id) },
       provideRouter([{ path: '**', component: BlankPage }]),
       { provide: AiCreditDataService, useValue: { read } },
       {
@@ -189,6 +191,39 @@ describe('UsageCreditsPage', () => {
 
     expect(await page.actionText()).toContain('Rebuild');
     expect(await page.actionText()).toContain('Translate');
+  });
+
+  const resultKinds = (calls: number): AiCreditView => ({
+    ...VIEW,
+    usage_by_action: [
+      { action: 'release_summary', calls, credits_micro: 0, unavailable_reason: null },
+      { action: 'failure_triage', calls, credits_micro: 0, unavailable_reason: null },
+    ],
+  });
+
+  it('hides the run-result actions with no calls until their screens open', async () => {
+    const page = await harnessOf(setUp(serving(resultKinds(0))));
+
+    const actions = await page.actionText();
+    expect(actions).not.toContain('Release summary');
+    expect(actions).not.toContain('Failure triage');
+  });
+
+  it('names a run-result action that ran even while it is not offered', async () => {
+    const page = await harnessOf(setUp(serving(resultKinds(3))));
+
+    const actions = await page.actionText();
+    expect(actions).toContain('Release summary');
+    expect(actions).toContain('Failure triage');
+    expect(actions).not.toContain('_');
+  });
+
+  it('lists the run-result actions at zero once their screens open', async () => {
+    const page = await harnessOf(setUp(serving(resultKinds(0)), true, ['releases', 'runs']));
+
+    const actions = await page.actionText();
+    expect(actions).toContain('Release summary');
+    expect(actions).toContain('Failure triage');
   });
 
   it('names known projects and shows the id of a project the app does not hold', async () => {

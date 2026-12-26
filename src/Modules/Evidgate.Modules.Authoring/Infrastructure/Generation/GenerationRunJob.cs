@@ -47,7 +47,9 @@ internal sealed class GenerationRunJob(
         var answer = work.CachedContent is { } cached
             ? new RunAnswer(null, null, cached)
             : await PlaceCallAsync(orgId, generationId, work, cancellationToken).ConfigureAwait(false);
-        await SettleAsync(orgId, work.Row.ProjectId, generationId, answer).ConfigureAwait(false);
+
+        // Settlement judges and stores a result text against the facts that were sent, not against a second read.
+        await SettleAsync(orgId, work.Row.ProjectId, generationId, answer with { Sent = work.Source }).ConfigureAwait(false);
     }
 
     // A paid answer exists only in memory and its credit is spent, so the write does not follow the task's token and
@@ -130,7 +132,8 @@ internal sealed class GenerationRunJob(
                 content,
                 work.Source.ChecklistItemIds,
                 work.Source.Targets,
-                work.Criteria) is not null,
+                work.Criteria,
+                work.Source.Records) is not null,
             OnRefused = content => claim ??= InjectionDetector.ScanRefusedAnswer(content),
         };
 

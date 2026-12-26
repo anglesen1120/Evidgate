@@ -72,6 +72,7 @@ public sealed class SchemaConventionAllowListTests
         ("public.requirement_link_review", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.checklist_item_lineage", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.authoring_generation_cache", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.authoring_result_text", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.storage_usage_daily", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.invite_mail_secret", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.manual_run_case", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),

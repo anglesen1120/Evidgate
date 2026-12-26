@@ -38,7 +38,7 @@ public sealed class RolePromptEvaluationTests(PostgresTenancyFixture database)
         var seeds = await world.SeedsAsync();
         var sources = EvalLockSources.Of(Rubric, seeds);
         var committed = EvalLock.Read(EvalLock.CommittedPath);
-        committed.Seeds.Count.ShouldBe(8);
+        committed.Seeds.Count.ShouldBe(12);
         committed.StaleInputs(EvalLock.Build(sources, [])).ShouldBeEmpty();
 
         var seed = seeds[0];
