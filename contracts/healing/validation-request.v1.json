@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evidgate.dev/contracts/healing/validation-request.v1.json",
+  "title": "Patch validation request",
+  "description": "One line of standard input of evidgate-healing-validator: UTF-8, at most 1048576 bytes, no duplicate members. It carries exactly one of patch and patched_source. spec_version is the reason_spec_version of validation-reasons.json the caller expects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "spec_version", "baseline_source"],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,64}$"
+    },
+    "spec_version": {
+      "const": 2
+    },
+    "baseline_source": {
+      "type": "string"
+    },
+    "patch": {
+      "$ref": "healing-patch.v1.json"
+    },
+    "patched_source": {
+      "type": "string"
+    },
+    "known_test_ids": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": ["patch"]
+    },
+    {
+      "required": ["patched_source"]
+    }
+  ]
+}

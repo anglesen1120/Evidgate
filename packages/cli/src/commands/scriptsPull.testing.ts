@@ -1,5 +1,6 @@
 // The stubbed API and runner the `scripts pull` specs share.
-import { contentHashOf } from '../generate/scriptId.js';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
+
 import { main } from '../main.js';
 
 import {

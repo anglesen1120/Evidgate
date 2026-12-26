@@ -7,6 +7,7 @@ import { withinBudget } from './budget.js';
 import { FORBIDDEN_DETECTORS } from './detectors/forbidden.js';
 import { LOCATOR_DETECTORS } from './detectors/locator.js';
 import { grammarViolations } from './grammar.js';
+import { loadViolation } from './loadable.js';
 import { parseScript, resetParser } from './parse.js';
 import { MAX_FINDINGS, REASON_SPEC_VERSION, RULES, reasonFor, type RuleId } from './rules.js';
 
@@ -14,9 +15,9 @@ import type { CheckResult, Detector, Finding, LintResult, Violation } from './ty
 
 export const SCRIPT_DETECTORS: readonly Detector[] = [...FORBIDDEN_DETECTORS, ...LOCATOR_DETECTORS];
 
-const scriptRules: readonly RuleId[] = RULES.filter((rule) => rule.input !== 'baseline_pair').map(
-  (rule) => rule.rule_id,
-);
+const scriptRules: readonly RuleId[] = RULES.filter(
+  (rule) => rule.input === 'any' || rule.input === 'script',
+).map((rule) => rule.rule_id);
 
 interface StepSpan {
   readonly start: number;
@@ -115,6 +116,10 @@ function judge(source: ts.SourceFile): LintResult {
   }
   const grammar = grammarViolations(source);
   violations.push(...grammar);
+  if (violations.length === 0) {
+    const loadable = loadViolation(source);
+    if (loadable !== undefined) violations.push(loadable);
+  }
   const fired = new Set(violations.map((violation) => violation.rule_id));
   // The grammar stops at the cap, so it has not accepted what it did not reach.
   if (grammar.length >= MAX_FINDINGS) fired.add('closed_grammar');
@@ -127,13 +132,24 @@ function judge(source: ts.SourceFile): LintResult {
   );
 }
 
+export interface Inspected {
+  /** Absent when the text could not be parsed. */
+  readonly source?: ts.SourceFile;
+  readonly result: LintResult;
+}
+
+/** Parses and lints with no time budget of its own; the caller runs it inside one. */
+export function inspectScript(text: string): Inspected {
+  const parsed = parseScript(text);
+  return parsed.ok
+    ? { source: parsed.source, result: judge(parsed.source) }
+    : { result: refusedInput(parsed.rule) };
+}
+
 /** Judges one generated script on its own. Never throws and never passes what it cannot read. */
 export function lintScript(text: string): LintResult {
   try {
-    return withinBudget(() => {
-      const parsed = parseScript(text);
-      return parsed.ok ? judge(parsed.source) : refusedInput(parsed.rule);
-    });
+    return withinBudget(() => inspectScript(text).result);
   } catch {
     resetParser();
     return refusedInput('input_syntax');

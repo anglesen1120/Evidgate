@@ -4,10 +4,10 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, dirname, join, relative } from 'node:path';
 
 import type { ScriptRevisionPin } from '@evidgate/sdk';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
 
 import { readFileBounded } from '../boundedFile.js';
 import { CliError, escapeControlCharacters } from '../errors.js';
-import { contentHashOf } from '../generate/scriptId.js';
 import { markerIds, readHead, scriptMarkerLines } from '../run/scriptMarkers.js';
 import {
   maxListedScripts,

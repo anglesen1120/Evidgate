@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
 
 import { CliError } from '../errors.js';
-import { contentHashOf } from '../generate/scriptId.js';
 
 import { checkScriptsDir } from './scriptCheck.js';
 import { scriptFileName, scriptListName, serializeScriptList } from './scriptList.js';

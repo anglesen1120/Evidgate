@@ -1,7 +1,7 @@
 // The published rule ids and reason codes. `contracts/healing/validation-reasons.json` is the
 // same list for other components; a test keeps the two equal. A change to a rule's meaning
 // raises the version, so a stored verdict is never re-read under a newer rule set.
-export const REASON_SPEC_VERSION = 1;
+export const REASON_SPEC_VERSION = 2;
 /** Findings reported per judged input; the checks still name every rule that fired. */
 export const MAX_FINDINGS = 100;
 
@@ -23,6 +23,18 @@ export const RULES = [
   { rule_id: 'closed_grammar', reason_code: 'unknown_construct', input: 'script' },
   { rule_id: 'assertion_removed', reason_code: 'assertion_removed', input: 'baseline_pair' },
   { rule_id: 'assertion_weakened', reason_code: 'assertion_weakened', input: 'baseline_pair' },
+  { rule_id: 'patch_empty', reason_code: 'patch_empty', input: 'verdict' },
+  { rule_id: 'base_content_mismatch', reason_code: 'base_content_mismatch', input: 'patch' },
+  { rule_id: 'step_not_found', reason_code: 'step_not_found', input: 'patch' },
+  { rule_id: 'step_without_locator', reason_code: 'step_without_locator', input: 'patch' },
+  { rule_id: 'old_locator_mismatch', reason_code: 'old_locator_mismatch', input: 'patch' },
+  { rule_id: 'old_locator_ambiguous', reason_code: 'old_locator_ambiguous', input: 'patch' },
+  { rule_id: 'patch_scope', reason_code: 'patch_scope_exceeded', input: 'verdict' },
+  { rule_id: 'testid_change', reason_code: 'testid_change', input: 'verdict' },
+  { rule_id: 'build_config_change', reason_code: 'build_config_change', input: 'verdict' },
+  { rule_id: 'policy_change', reason_code: 'policy_change', input: 'verdict' },
+  { rule_id: 'data_change', reason_code: 'data_change', input: 'verdict' },
+  { rule_id: 'business_region_changed', reason_code: 'business_region_changed', input: 'verdict' },
 ] as const;
 
 export type Rule = (typeof RULES)[number];
