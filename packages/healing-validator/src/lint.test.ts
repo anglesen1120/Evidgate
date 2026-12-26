@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { inStep, script, step } from './grammar.testing.js';
+import { inStep, script, step, violationsOf } from './grammar.testing.js';
 import { comparePatchDetectors } from './compare.js';
 import { lintScript } from './lint.js';
 import { MAX_SOURCE_BYTES } from './parse.js';
 import { MAX_FINDINGS, REASON_SPEC_VERSION, RULES } from './rules.js';
+import { validatePatch } from './validate.js';
 
 const published = JSON.parse(
   readFileSync(
@@ -29,12 +30,15 @@ describe('published rules', () => {
     expect(published.rules).toEqual(RULES);
   });
 
-  it('EveryRule_AcrossBothEntryPoints_IsReportedAsACheck', () => {
+  it('EveryRule_AcrossTheEntryPoints_IsReportedAsACheck', () => {
     const lint = lintScript(inStep(click)).checks.map((check) => check.name);
     const compare = comparePatchDetectors(inStep(click), inStep(click)).checks.map(
       (check) => check.name,
     );
-    expect([...lint, ...compare].sort()).toEqual(RULES.map((rule) => rule.rule_id).sort());
+    const verdict = validatePatch(inStep(click), inStep(click)).checks.map((check) => check.name);
+    // A `patch` rule refuses a patch document before there is a patched text to judge.
+    const judged = RULES.filter((rule) => rule.input !== 'patch').map((rule) => rule.rule_id);
+    expect([...new Set([...lint, ...compare, ...verdict])].sort()).toEqual(judged.sort());
   });
 
   it('GrammarStoppedAtTheCap_Linted_IsNotReportedAsAccepted', () => {
@@ -177,6 +181,35 @@ describe('ways round a name-based check', () => {
     const text = inStep(`await page.locator(${JSON.stringify(selector)}).click();`);
     expect(lintScript(text).verdict).toBe('reject');
     expect(reasons(text).some((reason) => reason.startsWith('locator_'))).toBe(true);
+  });
+});
+
+describe('text Playwright cannot load', () => {
+  const unbound = 'throw new Error("evidgate: step 1 is unbound (no_candidate)");';
+  const unloadable: readonly (readonly [string, string])[] = [
+    ['LineBreakBeforeArrow', inStep(click).replace('async () =>', 'async ()\n=>')],
+    ['ZeroWidthSpaceBetweenTokens', inStep(click.replace('await ', 'await \u200b'))],
+    ['NextLineBetweenTokens', inStep(click.replace('await ', 'await \u0085'))],
+    ['NoBreakSpaceInTheImport', inStep(click).replace('{ expect', '{\u00a0expect')],
+  ];
+
+  it.each(unloadable)('%s_TheGrammarAccepts_IsRefusedAsInvalid', (_, text) => {
+    expect(violationsOf(text)).toEqual([]);
+    expect(reasons(text)).toEqual(['input_invalid']);
+  });
+
+  it('LegacyOctalEscape_Linted_IsRefusedAsInvalid', () => {
+    expect(reasons(inStep('await page.getByTestId("a").fill("\\01");'))).toEqual(['input_invalid']);
+  });
+
+  // The parser reads a bare `throw` and a second statement, so the grammar refuses it first.
+  it('LineBreakAfterThrow_Linted_IsRefused', () => {
+    expect(lintScript(inStep(unbound.replace('throw ', 'throw\n'))).verdict).toBe('reject');
+    expect(lintScript(inStep(unbound)).verdict).toBe('accept');
+  });
+
+  it('CrlfScript_Linted_IsStillAccepted', () => {
+    expect(lintScript(inStep(click).replaceAll('\n', '\r\n')).verdict).toBe('accept');
   });
 });
 

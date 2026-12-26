@@ -3,10 +3,10 @@
 // refuses the whole pull instead of half-replacing the directory.
 import { lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
 
 import { readFileBounded } from '../boundedFile.js';
 import { CliError } from '../errors.js';
-import { contentHashOf } from '../generate/scriptId.js';
 
 import {
   maxListedScripts,

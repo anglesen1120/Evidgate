@@ -2,11 +2,12 @@
 // text, checked against what the server says it is before anything touches the disk. A refusal
 // names the script id only: no script text, hash or path is ever put in a message.
 import { getGeneratedScriptRevision, listGeneratedScripts, type Client } from '@evidgate/sdk';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
 
 import { callApi, type CallApiDeps } from '../callApi.js';
 import { isRecord } from '../commands/catalogPushDiscovery.js';
 import { CliError } from '../errors.js';
-import { contentHashOf, scriptMarkerPrefix } from '../generate/scriptId.js';
+import { scriptMarkerPrefix } from '../generate/scriptId.js';
 import { markerIds } from '../run/scriptMarkers.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
 

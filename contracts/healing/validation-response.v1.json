@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evidgate.dev/contracts/healing/validation-response.v1.json",
+  "title": "Patch validation response",
+  "description": "The one line of standard output. It names rules, kinds and positions only, never text of either script. request_id is null when the request could not be read. assertion_subject_changed in the summary means an assertion now looks at another element and the page checks must confirm it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "verdict",
+    "reason_spec_version",
+    "checks",
+    "ast_diff_summary",
+    "patched_content_hash"
+  ],
+  "properties": {
+    "request_id": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9._-]{1,64}$"
+    },
+    "verdict": {
+      "enum": ["accept", "reject"]
+    },
+    "reason_code": {
+      "enum": [
+        "patch_too_large",
+        "input_invalid",
+        "skip_fixme_injected",
+        "force_true",
+        "catch_swallowed",
+        "business_mock",
+        "network_check_disabled",
+        "unbounded_retry",
+        "locator_preference_order",
+        "locator_xpath",
+        "locator_nth",
+        "locator_positional_css",
+        "locator_chain",
+        "locator_engine",
+        "unknown_construct",
+        "assertion_removed",
+        "assertion_weakened",
+        "patch_empty",
+        "base_content_mismatch",
+        "step_not_found",
+        "step_without_locator",
+        "old_locator_mismatch",
+        "old_locator_ambiguous",
+        "patch_scope_exceeded",
+        "testid_change",
+        "build_config_change",
+        "policy_change",
+        "data_change",
+        "business_region_changed"
+      ]
+    },
+    "reason_spec_version": {
+      "const": 2
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "verdict"],
+        "properties": {
+          "name": {
+            "enum": [
+              "input_size",
+              "input_syntax",
+              "skip_fixme",
+              "force_true",
+              "catch_swallowed",
+              "business_mock",
+              "network_check_disabled",
+              "unbounded_retry",
+              "locator_preference_order",
+              "locator_xpath",
+              "locator_nth",
+              "locator_positional_css",
+              "locator_chain",
+              "locator_engine",
+              "closed_grammar",
+              "assertion_removed",
+              "assertion_weakened",
+              "patch_empty",
+              "base_content_mismatch",
+              "step_not_found",
+              "step_without_locator",
+              "old_locator_mismatch",
+              "old_locator_ambiguous",
+              "patch_scope",
+              "testid_change",
+              "build_config_change",
+              "policy_change",
+              "data_change",
+              "business_region_changed"
+            ]
+          },
+          "verdict": {
+            "enum": ["accept", "reject"]
+          },
+          "reason_code": {
+            "enum": [
+              "patch_too_large",
+              "input_invalid",
+              "skip_fixme_injected",
+              "force_true",
+              "catch_swallowed",
+              "business_mock",
+              "network_check_disabled",
+              "unbounded_retry",
+              "locator_preference_order",
+              "locator_xpath",
+              "locator_nth",
+              "locator_positional_css",
+              "locator_chain",
+              "locator_engine",
+              "unknown_construct",
+              "assertion_removed",
+              "assertion_weakened",
+              "patch_empty",
+              "base_content_mismatch",
+              "step_not_found",
+              "step_without_locator",
+              "old_locator_mismatch",
+              "old_locator_ambiguous",
+              "patch_scope_exceeded",
+              "testid_change",
+              "build_config_change",
+              "policy_change",
+              "data_change",
+              "business_region_changed"
+            ]
+          },
+          "source": {
+            "enum": ["baseline", "patched"]
+          }
+        }
+      }
+    },
+    "ast_diff_summary": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "enum": [
+              "header",
+              "base_url",
+              "test_title",
+              "annotation",
+              "opening_url",
+              "steps",
+              "step_title",
+              "statements",
+              "operation",
+              "locator",
+              "assertion_subject_changed",
+              "value",
+              "url",
+              "unbound_message",
+              "text"
+            ]
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "patched_content_hash": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "if": {
+    "properties": {
+      "verdict": {
+        "const": "accept"
+      }
+    }
+  },
+  "then": {
+    "not": {
+      "required": ["reason_code"]
+    },
+    "properties": {
+      "patched_content_hash": {
+        "type": "string"
+      }
+    }
+  },
+  "else": {
+    "required": ["reason_code"],
+    "properties": {
+      "patched_content_hash": {
+        "type": "null"
+      }
+    }
+  }
+}

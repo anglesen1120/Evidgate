@@ -6,8 +6,8 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
 
-import { contentHashOf } from '../generate/scriptId.js';
 import { scriptFileName, scriptListName, serializeScriptList } from '../scripts/scriptList.js';
 
 import { deriveRunIdempotencyKey } from './runsCreate.js';

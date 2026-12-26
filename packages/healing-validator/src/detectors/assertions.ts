@@ -156,8 +156,8 @@ function expectKind(call: ts.CallExpression): string | undefined {
   return EXPECT_KINDS[memberName(callee) ?? ''];
 }
 
-/** One argument as its leaf tokens, so whitespace, comments and positions do not count. */
-function argumentText(node: ts.Node, source: ts.SourceFile): string {
+/** One node as its leaf tokens, so whitespace, comments and positions do not count. */
+export function argumentText(node: ts.Node, source: ts.SourceFile): string {
   const tokens: string[] = [];
   const stack: ts.Node[] = [node];
   while (stack.length > 0) {

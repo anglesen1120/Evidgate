@@ -100,6 +100,15 @@ describe('lint of emitted scripts', () => {
     expectAccepted({ title: 'Case', baseUrl, steps });
   });
 
+  it.each([0, 1.5, 1_000_000_000])('UnboundStepNumbered%s_Emitted_IsRefusedNotPrinted', (no) => {
+    const steps: BoundStep[] = [
+      { no, title: 'Lost', state: 'unbound', reason: 'no_candidate', operations: [] },
+    ];
+    expect(() => emitScriptBody({ title: 'Case', baseUrl, steps })).toThrow(
+      'a step carried an invalid number',
+    );
+  });
+
   it.each<StepReason>(['navigation_only', 'data_setup', 'assertion_on_absence'])(
     'NotApplicableStepWithReason_%s_IsAccepted',
     (reason) => {

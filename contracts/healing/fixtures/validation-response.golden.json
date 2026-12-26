@@ -1,0 +1,656 @@
+{
+  "cases": [
+    {
+      "name": "patch_accepted",
+      "response": {
+        "request_id": "req-patch",
+        "verdict": "accept",
+        "reason_spec_version": 2,
+        "checks": [
+          {
+            "name": "input_size",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "input_syntax",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "skip_fixme",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "force_true",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "catch_swallowed",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "business_mock",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "network_check_disabled",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "unbounded_retry",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_preference_order",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_xpath",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_nth",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_positional_css",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_chain",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_engine",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "closed_grammar",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "input_size",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "input_syntax",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "skip_fixme",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "force_true",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "catch_swallowed",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "business_mock",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "network_check_disabled",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "unbounded_retry",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_preference_order",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_xpath",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_nth",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_positional_css",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_chain",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_engine",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "closed_grammar",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "assertion_removed",
+            "verdict": "accept"
+          },
+          {
+            "name": "assertion_weakened",
+            "verdict": "accept"
+          },
+          {
+            "name": "build_config_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "policy_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "testid_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "business_region_changed",
+            "verdict": "accept"
+          },
+          {
+            "name": "data_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "patch_empty",
+            "verdict": "accept"
+          },
+          {
+            "name": "patch_scope",
+            "verdict": "accept"
+          }
+        ],
+        "ast_diff_summary": [
+          {
+            "kind": "locator",
+            "step": 1,
+            "position": 1
+          }
+        ],
+        "patched_content_hash": "sha256:e70c06ddfe84ef84a828abe50a81d41cf85dfa37826cdd5726adc36f75cff3b9"
+      }
+    },
+    {
+      "name": "patched_source_accepted",
+      "response": {
+        "request_id": "req-source",
+        "verdict": "accept",
+        "reason_spec_version": 2,
+        "checks": [
+          {
+            "name": "input_size",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "input_syntax",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "skip_fixme",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "force_true",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "catch_swallowed",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "business_mock",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "network_check_disabled",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "unbounded_retry",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_preference_order",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_xpath",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_nth",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_positional_css",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_chain",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_engine",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "closed_grammar",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "input_size",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "input_syntax",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "skip_fixme",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "force_true",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "catch_swallowed",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "business_mock",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "network_check_disabled",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "unbounded_retry",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_preference_order",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_xpath",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_nth",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_positional_css",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_chain",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_engine",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "closed_grammar",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "assertion_removed",
+            "verdict": "accept"
+          },
+          {
+            "name": "assertion_weakened",
+            "verdict": "accept"
+          },
+          {
+            "name": "build_config_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "policy_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "testid_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "business_region_changed",
+            "verdict": "accept"
+          },
+          {
+            "name": "data_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "patch_empty",
+            "verdict": "accept"
+          },
+          {
+            "name": "patch_scope",
+            "verdict": "accept"
+          }
+        ],
+        "ast_diff_summary": [
+          {
+            "kind": "locator",
+            "step": 1,
+            "position": 1
+          }
+        ],
+        "patched_content_hash": "sha256:e70c06ddfe84ef84a828abe50a81d41cf85dfa37826cdd5726adc36f75cff3b9"
+      }
+    },
+    {
+      "name": "assertion_removed",
+      "response": {
+        "request_id": "req-assertion",
+        "verdict": "reject",
+        "reason_code": "assertion_removed",
+        "reason_spec_version": 2,
+        "checks": [
+          {
+            "name": "input_size",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "input_syntax",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "skip_fixme",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "force_true",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "catch_swallowed",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "business_mock",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "network_check_disabled",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "unbounded_retry",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_preference_order",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_xpath",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_nth",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_positional_css",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_chain",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "locator_engine",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "closed_grammar",
+            "verdict": "accept",
+            "source": "baseline"
+          },
+          {
+            "name": "input_size",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "input_syntax",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "skip_fixme",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "force_true",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "catch_swallowed",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "business_mock",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "network_check_disabled",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "unbounded_retry",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_preference_order",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_xpath",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_nth",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_positional_css",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_chain",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "locator_engine",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "closed_grammar",
+            "verdict": "accept",
+            "source": "patched"
+          },
+          {
+            "name": "assertion_removed",
+            "verdict": "reject",
+            "reason_code": "assertion_removed"
+          },
+          {
+            "name": "build_config_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "policy_change",
+            "verdict": "accept"
+          },
+          {
+            "name": "patch_empty",
+            "verdict": "accept"
+          },
+          {
+            "name": "patch_scope",
+            "verdict": "reject",
+            "reason_code": "patch_scope_exceeded"
+          }
+        ],
+        "ast_diff_summary": [
+          {
+            "kind": "statements",
+            "step": 1
+          }
+        ],
+        "patched_content_hash": null
+      }
+    },
+    {
+      "name": "patch_for_another_baseline",
+      "response": {
+        "request_id": "req-mismatch",
+        "verdict": "reject",
+        "reason_code": "base_content_mismatch",
+        "reason_spec_version": 2,
+        "checks": [
+          {
+            "name": "base_content_mismatch",
+            "verdict": "reject",
+            "reason_code": "base_content_mismatch"
+          }
+        ],
+        "ast_diff_summary": [],
+        "patched_content_hash": null
+      }
+    },
+    {
+      "name": "request_refused",
+      "response": {
+        "request_id": null,
+        "verdict": "reject",
+        "reason_code": "input_invalid",
+        "reason_spec_version": 2,
+        "checks": [
+          {
+            "name": "input_syntax",
+            "verdict": "reject",
+            "reason_code": "input_invalid"
+          }
+        ],
+        "ast_diff_summary": [],
+        "patched_content_hash": null
+      }
+    },
+    {
+      "name": "request_too_large",
+      "response": {
+        "request_id": null,
+        "verdict": "reject",
+        "reason_code": "patch_too_large",
+        "reason_spec_version": 2,
+        "checks": [
+          {
+            "name": "input_size",
+            "verdict": "reject",
+            "reason_code": "patch_too_large"
+          }
+        ],
+        "ast_diff_summary": [],
+        "patched_content_hash": null
+      }
+    }
+  ]
+}
