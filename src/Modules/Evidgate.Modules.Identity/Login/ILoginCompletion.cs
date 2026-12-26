@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Identity.SignUp;
 using Microsoft.AspNetCore.Http;
 
 namespace Evidgate.Modules.Identity.Login;
@@ -65,6 +66,10 @@ internal interface ILoginCompletion
 /// only ever set on a state cookie whose purpose is <c>link</c>, and the callback refuses such a state
 /// unless the link seam is composed.
 /// </param>
+/// <param name="SignUp">
+/// What the person accepted when they started a sign-up, or null for a plain sign-in. Only a state cookie whose
+/// purpose is <c>sign_up</c> carries one.
+/// </param>
 internal sealed record LoginCompletionRequest(
     VerifiedIdentity Identity,
     string ReturnUrl,
@@ -72,4 +77,5 @@ internal sealed record LoginCompletionRequest(
     string? UserAgent,
     HttpContext HttpContext,
     string? InviteToken = null,
-    Guid? LinkUserId = null);
+    Guid? LinkUserId = null,
+    SignUpAcceptance? SignUp = null);

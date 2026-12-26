@@ -76,6 +76,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate_resolve.magic_link_consume"] = ["outcome", "user_id"],
         ["evidgate_resolve.email_is_suppressed"] = [],
         ["evidgate_resolve.email_suppression_record"] = [],
+        ["evidgate_resolve.sign_up_open"] = [],
     };
 
     /// <summary>
@@ -102,6 +103,7 @@ public sealed partial class ResolverTests : HarnessTest
         "evidgate_resolve.magic_link_consume",
         "evidgate_resolve.email_is_suppressed",
         "evidgate_resolve.email_suppression_record",
+        "evidgate_resolve.sign_up_open",
     };
 
     private readonly ITestOutputHelper _output;

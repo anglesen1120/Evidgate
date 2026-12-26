@@ -15,8 +15,10 @@ internal static class DefinerCatalogue
         "evidgate.provision_healing_llm_budget(p_org uuid, p_project uuid)",
         "evidgate.replay_dead_letter_task(p_task_id uuid, p_actor uuid)",
         "evidgate.replay_webhook_delivery(p_event_id uuid, p_actor uuid)",
+        "evidgate.sign_up_admit(p_org_id uuid, p_user_id uuid)",
         "evidgate.sweep_expired_exceptions(p_org_id uuid, p_limit integer)",
         "evidgate.tenant_admin_mail_recipients(p_limit integer)",
+        "evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_code text, p_assignment_id uuid)",
     ];
 
     /// <summary>Run without the table-driven probe: a test of their own says why and what they may answer.</summary>
@@ -33,6 +35,8 @@ internal static class DefinerCatalogue
         "evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text, p_cap integer)",
         // The platform stop switch: no argument and no org column.
         "evidgate_resolve.hosted_execution_open()",
+        // The platform sign-up switch: no argument and no org column.
+        "evidgate_resolve.sign_up_open()",
     ];
 
     /// <summary>
@@ -40,6 +44,9 @@ internal static class DefinerCatalogue
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> AcceptedUnbound = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["evidgate.sign_up_admit(p_org_id uuid, p_user_id uuid)"] =
+            "the user id is any user's: the answer says whether that account already has a self-made workspace; "
+                + "reachable only with SQL as evidgate_app, the sign-up passes the account it has just authenticated",
         ["evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text, p_cap integer)"] =
             "a live worker id gets job ids of any organization while hosted execution is open; reachable only with SQL "
                 + "as evidgate_app, HTTP authenticates the worker first",

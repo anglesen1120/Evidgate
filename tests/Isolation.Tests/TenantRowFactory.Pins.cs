@@ -2,6 +2,15 @@ namespace Isolation.Tests;
 
 internal sealed partial class TenantRowFactory
 {
+    /// <summary>A recorded acceptance closes its document, version, hash and language in CHECKs (0215).</summary>
+    private static readonly Dictionary<string, string> AcceptanceValues = new(StringComparer.Ordinal)
+    {
+        ["document"] = "terms",
+        ["version"] = "2026-01",
+        ["sha256"] = new('a', 64),
+        ["language"] = "vi",
+    };
+
     // References a CHECK demands of the generated row despite the nullable columns: the custom profile version and the
     // saved settings row of a pin (0145, 0163), the environment revision of a component that has a digest (0176), and the
     // source of a tracker filing (0183): exactly one of a manual result or one attempt, so the attempt replaces the result
@@ -18,6 +27,9 @@ internal sealed partial class TenantRowFactory
             // A candidate id requires its incident (0054 CHECK), and the corrupt row's own-org incident must already
             // exist when the candidate moves, so every generated call names one.
             or ("public.healing_llm_call", "healing_llm_call_incident_fk")
+            // The operator shape of an assignment names its support grant (0215 made the column nullable for a
+            // sign-up row); the operator shape keeps the composite grant key under test.
+            or ("public.usage_plan_assignment", "usage_plan_assignment_grant_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)
@@ -32,7 +44,9 @@ internal sealed partial class TenantRowFactory
             or ("public.generated_script_step", "reason")
             or ("public.release_component", "digest")
             or ("public.project_testability_snapshot", "score")
-            or ("public.generated_script_run", "reason");
+            or ("public.generated_script_run", "reason")
+            // The operator shape of an assignment names its operator too (0215 CHECK; the column is nullable since).
+            or ("public.usage_plan_assignment", "operator_id");
 
     /// <summary>
     /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a

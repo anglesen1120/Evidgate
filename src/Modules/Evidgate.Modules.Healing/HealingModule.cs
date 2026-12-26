@@ -10,6 +10,7 @@ using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Infrastructure;
 using Evidgate.Modules.Healing.Infrastructure.Persistence;
 using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Usage.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -56,6 +57,7 @@ internal static class HealingModule
         // The one writer of an AI credit balance: entry, account and usage ledger row in the caller's transaction.
         services.TryAddScoped<AiCreditWriter>();
         services.TryAddScoped<IAiCreditMeter, AiCreditMeter>();
+        services.TryAddScoped<IPlanAiCreditGrant, PlanAiCreditGrant>();
 
         // The Contracts seam other modules resolve to ask "may healing act for this project?".
         services.TryAddScoped<IHealingAvailabilityResolver, HealingAvailabilityResolver>();

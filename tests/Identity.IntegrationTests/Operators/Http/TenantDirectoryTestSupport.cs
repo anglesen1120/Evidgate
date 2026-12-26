@@ -178,7 +178,7 @@ internal static class TenantDirectoryTestSupport
         foreach (var item in answer.Root.GetProperty("items").EnumerateArray())
         {
             item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal)
-                .ShouldBe(["id", "status"]);
+                .ShouldBe(["id", "self_signed_up", "status"]);
         }
 
         return answer.Root.GetProperty("items");

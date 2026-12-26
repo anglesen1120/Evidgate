@@ -263,12 +263,13 @@ public static partial class LoginEndpoints
             UserAgent(context),
             context,
             inviteToken,
-            pending.LinkUserId);
+            pending.LinkUserId,
+            pending.Acceptance);
 
         // The purpose the SIGNED state cookie carries decides which seam may complete this attempt, and only
         // that seam: a link is never completed by the login completion (it would bind a provider to an account
         // without the explicit confirm of AC6), and a sign-in is never completed by the link one. Unprotect
-        // already refused every purpose but these two, so "not link" is "login" here.
+        // already refused every purpose it does not know, so "not link" is a sign-in here, a sign-up included.
         var isLink = string.Equals(pending.Purpose, LoginStatePayload.PurposeLink, StringComparison.Ordinal);
         var completed = isLink
             ? await CompleteLinkAsync(context, request, selected.Name, login, cancellationToken).ConfigureAwait(false)

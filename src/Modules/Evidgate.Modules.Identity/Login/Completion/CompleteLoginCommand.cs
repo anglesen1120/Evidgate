@@ -1,3 +1,5 @@
+using Evidgate.Modules.Identity.SignUp;
+
 namespace Evidgate.Modules.Identity.Login.Completion;
 
 /// <summary>
@@ -41,13 +43,18 @@ namespace Evidgate.Modules.Identity.Login.Completion;
 /// session row, a log line, a metric, a body or the redirect. A client-supplied session ID is never honoured
 /// here, which is what makes fixation impossible: only the value the browser already held can die.
 /// </param>
+/// <param name="SignUp">
+/// Set when the attempt is a sign-up: the account and its workspace are made before the sign-in, and only
+/// against this acceptance.
+/// </param>
 internal sealed record CompleteLoginCommand(
     VerifiedIdentity Identity,
     string ReturnUrl,
     string? ClientIpAddress,
     string? UserAgent,
     string? InviteToken = null,
-    string? PredecessorCookieValue = null);
+    string? PredecessorCookieValue = null,
+    SignUpAcceptance? SignUp = null);
 
 /// <summary>What a completed login hands back to the protocol: the session to cookie and where to redirect.</summary>
 /// <param name="UserId">The platform user the identity resolved to (the same one a later login reuses).</param>

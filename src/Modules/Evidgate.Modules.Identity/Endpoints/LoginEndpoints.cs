@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Settings;
+using Evidgate.Modules.Identity.SignUp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -139,6 +140,9 @@ public static partial class LoginEndpoints
 
         InviteTokenEndpoints.Map(group);
 
+        // Self-service sign-up starts here and comes back through the shared callback.
+        SignUpEndpoints.Map(group);
+
         // The e-mail one-time link sign-in: same group, same pre-tenant composition.
         MagicLinkEndpoints.Map(group);
 
@@ -240,7 +244,8 @@ public static partial class LoginEndpoints
         IOptions<LoginOptions> options,
         TimeProvider clock,
         string returnUrl,
-        Guid? linkUserId)
+        Guid? linkUserId,
+        SignUpAcceptance? acceptance = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(provider);
@@ -281,7 +286,10 @@ public static partial class LoginEndpoints
             return Result.Failure<Uri>(LoginErrors.Unavailable(context, provider.Name, login).Error!);
         }
 
-        cookie.Write(context, NewPending(provider.Name, state, nonce, verifier, returnUrl, issuedAt, linkUserId, pin));
+        var pending = NewPending(provider.Name, state, nonce, verifier, returnUrl, issuedAt, linkUserId, pin);
+        cookie.Write(
+            context,
+            acceptance is null ? pending : pending with { Purpose = LoginStatePayload.PurposeSignUp, Acceptance = acceptance });
 
         return Result.Success(authorization);
     }

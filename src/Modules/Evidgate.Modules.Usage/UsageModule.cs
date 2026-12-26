@@ -6,6 +6,7 @@ using Evidgate.Modules.Usage.Application;
 using Evidgate.Modules.Usage.Application.Billing;
 using Evidgate.Modules.Usage.Application.GateMetrics;
 using Evidgate.Modules.Usage.Application.MissingUsage;
+using Evidgate.Modules.Usage.Application.Plans;
 using Evidgate.Modules.Usage.Application.Queries;
 using Evidgate.Modules.Usage.Application.Quota;
 using Evidgate.Modules.Usage.Application.Rollup;
@@ -100,6 +101,12 @@ internal static class UsageModule
             .ValidateOnStart();
         services.AddHostedService<QuotaGateStartupNotice>();
         services.TryAddSingleton(TimeProvider.System);
+
+        services.TryAddScoped<IFreePlanAssigner, FreePlanAssigner>();
+        services.AddOptions<SignUpPlanOptions>()
+            .BindConfiguration(SignUpPlanOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return services;
     }

@@ -32,6 +32,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         [("POST", "/v1/agents/token")] = "the pre-tenant agent exchange itself",
         [("POST", "/v1/hosted-workers/token")] = "the hosted worker exchange: it takes no bearer credential",
         [("POST", "/v1/auth/invite-token")] = "pre-tenant invite token",
+        [("POST", "/v1/auth/sign-up")] = "pre-tenant sign-up start",
         [("POST", "/v1/auth/link/confirm")] = "pre-tenant link confirm",
         [("POST", "/v1/auth/link/{provider}")] = "pre-tenant link start",
         [("POST", "/v1/auth/logout")] = "pre-tenant logout",

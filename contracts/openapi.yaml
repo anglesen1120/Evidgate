@@ -265,8 +265,13 @@ paths:
         deployment composes no link seam or the session lookup faults — and answers a **session-less 302**
         whose `Set-Cookie` stages the identity in `__Host-evidgate_link` for `POST /auth/link/confirm` to
         write. There is no 200 body at any point: the browser flow ends in a redirect, and a
-        verified-but-refused identity is never reported as signed in. No `Idempotency-Key` (see
-        `contracts/README.md`): the route is a `GET` whose one-time `state` makes a replay a 401.
+        verified-but-refused identity is never reported as signed in. A state of purpose `sign_up`, the
+        shape `POST /auth/sign-up` writes: in one transaction, before the sign-in steps, the account, its
+        workspace and first project, its free plan, the two acceptance rows and the
+        `organization.sign_up` / `project.create` audit rows are made, and the sign-in then runs as for
+        purpose `login`; an account that already has a self-made workspace gets no second one and is just
+        signed in. A refused sign-up leaves no row. No `Idempotency-Key` (see `contracts/README.md`): the
+        route is a `GET` whose one-time `state` makes a replay a 401.
       x-permission: none
       x-auth: anonymous
       x-version: v1
@@ -331,12 +336,14 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '403':
           description: >-
-            Purpose `login` only, both `retryable: false`, both without a `session` row or a session
+            Purpose `login` or `sign_up`, all `retryable: false`, all without a `session` row or a session
             cookie: 403 `no_membership` — the identity is verified but the account holds no membership in
             an active organization (02.3.1 AC3); or 403 `account_disabled` — the account's `user.status`
-            is `disabled` (02.3.1 §6). A refusal from the invite bind, or from the audit write that must
-            precede the session, is not a 403: the bind's seat limit does not stop the login, and an audit
-            that cannot commit is 503 `unavailable`.
+            is `disabled` (02.3.1 §6). Purpose `sign_up` only: 403 `sign_up_closed` — new accounts are not
+            admitted (the platform switch is shut, no document is released or no free plan exists) — or 403
+            `sign_up_email_unverified` — the provider did not vouch for a usable address. A refusal from the
+            invite bind, or from the audit write that must precede the session, is not a 403: the bind's
+            seat limit does not stop the login, and an audit that cannot commit is 503 `unavailable`.
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
@@ -348,6 +355,33 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            Purpose `sign_up` only: 409 `sign_up_full` — the platform's ceiling of self-made workspaces is
+            reached. The same answer whether or not the address is known.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: >-
+            Purpose `sign_up` only: 422 `acceptance_required` — the staged acceptance does not cover both
+            released documents — or 422 `acceptance_outdated` — a newer version was released during the
+            provider round-trip.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -441,6 +475,65 @@ paths:
                 type: string
             Cache-Control:
               $ref: '#/components/headers/NoStore'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /auth/sign-up:
+    post:
+      operationId: startSignUp
+      tags: [identity]
+      summary: Start a self-service sign-up with Google after accepting the released documents
+      description: >-
+        Anonymous, pre-tenant browser route: no session, no bearer token and no tenant exist yet, so
+        `x-permission: none` / `x-auth: anonymous`, `security: []` and never `X-XSRF-TOKEN`. The body names
+        the terms of service and the privacy notice the person accepted (version, content hash and
+        language), checked against the list this release ships. Nothing is written: the answer is Google's
+        authorization URL, and the acceptance travels inside the protected `__Host-evidgate_login` cookie
+        (purpose `sign_up`) to the shared callback, which checks it again and makes the account. Refusals:
+        403 `sign_up_closed` (the platform switch is shut, or no document is released), 422
+        `acceptance_required` (a document is missing or a member of one is empty), 422
+        `acceptance_outdated` (not the current version, language or hash). A present `Origin` header that is
+        not this deployment's public origin is 403 `forbidden`. The body is bounded at 4096 bytes (else
+        413) and must be `application/json` (else 422); a cross-site form post cannot be labelled that way.
+        Throttled per client address from the sign-in budget under its own key prefix at one unit. Every
+        response carries `Cache-Control: no-store`. No `Idempotency-Key` (see `contracts/README.md`):
+        nothing is created and a repeat replaces the browser's own pending state.
+      x-permission: none
+      x-auth: anonymous
+      x-version: v1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpStartRequest'
+      responses:
+        '200':
+          description: The authorization URL to send the browser to next, and the pending state cookie.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Set-Cookie:
+              description: >-
+                `__Host-evidgate_login=<protected payload>; Path=/; Secure; HttpOnly; SameSite=Lax;
+                Max-Age=<EVIDGATE__LOGIN__STATELIFETIMESECONDS>` (600 s default), here carrying purpose
+                `sign_up` and the acceptance.
+              schema:
+                type: string
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUpStartResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '413':
           $ref: '#/components/responses/TooLarge'
         '422':
@@ -25134,6 +25227,47 @@ components:
           description: >-
             The value of `EVIDGATE__DEVLOGIN__SECRET` for this deployment. Compared in constant time
             against SHA-256 digests of both sides; never logged, echoed or stored.
+    SignUpAcceptedDocument:
+      type: object
+      description: One released document as the person accepted it.
+      required: [version, sha256, language]
+      properties:
+        version:
+          type: string
+          maxLength: 64
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: SHA-256 of the released file, lowercase hex.
+        language:
+          type: string
+          enum: [vi, en]
+    SignUpStartRequest:
+      type: object
+      description: >-
+        Body of `POST /v1/auth/sign-up`. Both documents are required; a member this schema does not
+        declare is ignored.
+      required: [terms, privacy]
+      properties:
+        terms:
+          $ref: '#/components/schemas/SignUpAcceptedDocument'
+        privacy:
+          $ref: '#/components/schemas/SignUpAcceptedDocument'
+        return_url:
+          type: [string, 'null']
+          maxLength: 512
+          description: >-
+            Where the app lands after the sign-up, allowlisted like `returnUrl` of the sign-in route; a
+            refused value lands on `/` and is not an error.
+    SignUpStartResponse:
+      type: object
+      description: The 200 body of `POST /v1/auth/sign-up`.
+      required: [authorization_url]
+      properties:
+        authorization_url:
+          type: string
+          format: uri
+          description: Google's authorization URL; it carries no token, subject or email.
     LinkStartRequest:
       type: object
       description: >-

@@ -46,7 +46,8 @@ public sealed partial class HealingSwitchSchemaTests
             """))
             .ShouldBe(
                 "id,actor,action,old_mode,new_mode,version,created_at,operator_id,session_id,reason,"
-                + "setting_group,setting_revision_id,request_id,plan_revision_id,page_limit,row_count,target_org_id,hosted_worker_id");
+                + "setting_group,setting_revision_id,request_id,plan_revision_id,page_limit,row_count,target_org_id,hosted_worker_id,"
+                + "sign_up_max_total,sign_up_max_per_day");
 
         // A refused call appends none: the switch write and its row share one transaction.
         await using (var platformOperator = await TenantScope.BeginAsync(_fixture.PlatformOperatorConnectionString(world.Database)))

@@ -572,6 +572,10 @@ internal static class RouteRequests
     private const string InviteTokenProbe =
         "evgi_probe1234567_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
+    // Shape-valid only: no document with this hash is released, so the sign-up start refuses it.
+    private static JsonObject AcceptedDocumentProbe() =>
+        new() { ["version"] = "0.0", ["sha256"] = new string('0', 64), ["language"] = "en" };
+
     /// <summary>Every classified route and how to build its request.</summary>
     internal static Dictionary<(string Method, string Template), Func<RouteRequestContext, RouteRequest>> All { get; } =
         Build();
@@ -759,6 +763,8 @@ internal static class RouteRequests
         // the bodiless answers of the staged-link cookie (none of these hosts mints a session).
         Add("POST", "/v1/auth/invite-token", _ => new(HttpMethod.Post, "/v1/auth/invite-token",
             new JsonObject { ["invite_token"] = InviteTokenProbe }));
+        Add("POST", "/v1/auth/sign-up", _ => new(HttpMethod.Post, "/v1/auth/sign-up",
+            new JsonObject { ["terms"] = AcceptedDocumentProbe(), ["privacy"] = AcceptedDocumentProbe() }));
         Add("POST", "/v1/auth/magic-link/request", _ => new(HttpMethod.Post, "/v1/auth/magic-link/request",
             new JsonObject { ["email"] = "member@example.test" }));
         Add("POST", "/v1/auth/magic-link/verify", _ => new(HttpMethod.Post, "/v1/auth/magic-link/verify",

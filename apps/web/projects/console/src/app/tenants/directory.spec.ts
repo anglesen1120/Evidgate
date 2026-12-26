@@ -46,6 +46,33 @@ describe('the organization directory', () => {
     expect(document.querySelector(open)).not.toBeNull();
   });
 
+  it('marks only the workspaces their owners made by signing up', async () => {
+    await arrive({ rows: [row(ORG_A, 'active', true), row(ORG_B)] });
+
+    await settle(() => expect(cells()).toHaveLength(2));
+    const marks = [...document.querySelectorAll('ops-tenant-directory tbody tr')].map((line) =>
+      line.querySelector('th [data-self-signed-up]')?.textContent?.trim(),
+    );
+    expect(marks).toEqual(['Self sign-up', undefined]);
+  });
+
+  it.each([
+    ['no', undefined],
+    ['a non-boolean', 'true'],
+  ])('refuses a directory row with %s sign-up origin', async (_, origin) => {
+    const app = await arrive({ cursor: 'next' });
+    await settle(() => page.button('Next page'));
+
+    page.button('Next page').click();
+    (await app.request('GET', `${DIRECTORY_URL}&cursor=next`)).flush({
+      items: [{ id: ORG_A, status: 'active', self_signed_up: origin }],
+      next_cursor: null,
+    });
+
+    await settle(() => page.button('Try again'));
+    expect(cells()).toEqual([]);
+  });
+
   it('says when there is no organization at all', async () => {
     await arrive({ rows: [] });
 

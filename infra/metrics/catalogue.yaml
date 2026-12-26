@@ -705,6 +705,16 @@ entries:
     labels: [result]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
 
+  # --- self-service sign-up ------------------------------------------------------------------
+  - id: sign_ups_total
+    instrument: evidgate_sign_ups_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: Self-service sign-up attempts by outcome (created, already, closed, full, acceptance_required, acceptance_outdated, email_unverified, account_disabled, plan_missing); never an address, a user or an organization.
+    labels: [outcome]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.SignUp.cs
+
   # --- request budgets at the API edge ------------------------------------------------------
   - id: ingress_rejected_total
     instrument: evidgate_ingress_rejected_total

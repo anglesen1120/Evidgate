@@ -74,3 +74,4 @@ public.email_suppression platform # platform-wide suppressed addresses (0170): n
 public.mail_diagnostic platform # operator mail test sends (0177): no org_id and no address, key or provider text; no runtime-role table grant, written by evidgate.mail_diagnostic_request, read and finished by the app role and viewed by the operator through definers
 public.hosted_worker platform # hosted workers (0209): no org_id and no table privilege for any runtime role; reached only through the `evidgate` and `evidgate_resolve` functions
 public.hosted_worker_token_issue platform # spent hosted worker assertion ids (0209): no org_id; written only by `evidgate.spend_hosted_worker_assertion`
+public.sign_up_switch platform # the one platform row of the sign-up switch: no org_id; no evidgate_app grant, read through evidgate_resolve.sign_up_open() and written only by evidgate.sign_up_switch_set_operator

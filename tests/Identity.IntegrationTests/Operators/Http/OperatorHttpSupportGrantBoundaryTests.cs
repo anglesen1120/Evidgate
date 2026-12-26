@@ -37,6 +37,8 @@ public sealed class OperatorHttpSupportGrantBoundaryTests(DatabaseFixture fixtur
         "POST /internal/operator/hosted-workers",
         "POST /internal/operator/hosted-workers/{id:guid}/revoke",
         "POST /internal/operator/hosted-execution/switch",
+        // A platform command of any signed-in operator: the switch for self sign-up.
+        "POST /internal/operator/sign-up/switch",
         // Checks for a billing grant in its own database function; refused under a read grant by the plan tests.
         "PUT /internal/operator/orgs/{o:guid}/plan-assignment",
     ];
