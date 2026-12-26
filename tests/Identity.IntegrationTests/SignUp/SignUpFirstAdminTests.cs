@@ -40,6 +40,19 @@ public sealed class SignUpFirstAdminTests(DatabaseFixture fixture)
         credit.Status.ShouldBe(HttpStatusCode.OK, credit.Body);
         using var figures = JsonDocument.Parse(credit.Body);
         figures.RootElement.GetProperty("balance_micro").GetInt64().ShouldBe(1000, "the free plan's AI credit");
+        // What a lone member needs to consent to AI: to be the one active member, and to reach the consent route.
+        (await world.ScalarAsync<long>(
+            "select count(*) from public.membership where org_id = @org and status = 'active'", ("org", admin.Org)))
+            .ShouldBe(1);
+        var consent = await SendAsync(
+            world,
+            admin,
+            HttpMethod.Post,
+            $"/v1/orgs/{admin.Org}/healing/optin-requests",
+            new { provider = "anthropic", scope = new { all = true } });
+        // This host states no AI provider, so the handler refuses the destination: authorization already passed.
+        consent.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, consent.Body);
+        consent.Body.ShouldContain("optin_invalid");
     }
 
     [Fact]
