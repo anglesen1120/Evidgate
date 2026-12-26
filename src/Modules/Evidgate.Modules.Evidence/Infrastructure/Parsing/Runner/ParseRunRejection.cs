@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.Persistence.Tasks;
+
 namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 
 /// <summary>
@@ -12,6 +14,11 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 /// reason, so a caller cannot accidentally persist a limit verdict for a host that never ran.
 /// </para>
 /// <para>
+/// <b>Not a verdict either: a kill from outside.</b> A <c>SIGKILL</c> or <c>SIGTERM</c> death the runner did not
+/// issue (the kernel's out-of-memory killer, an operator, a dying container) says nothing about the file, so it is
+/// retried too, at most <see cref="KilledAttemptCap"/> times, and then dead-letters with the report still unread.
+/// </para>
+/// <para>
 /// <b>Exit codes (measured in a Linux arm64 container, .NET 10; a signal elsewhere is 128 + signal).</b>
 /// The child's own contract is 0 streamed, 2 usage, 3 internal/EPIPE and 4 heap limit; a signal death arrives
 /// as <c>128 + signal</c>. The mapping reads:
@@ -21,13 +28,9 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 /// the heap limit is <see cref="Oom"/>. An uncaught escape from that path is a <c>SIGABRT</c> (134) and stays
 /// <see cref="Crashed"/>: a death the child could not report is never read as a limit that was applied.</item>
 /// <item>152 — <c>128 + SIGXCPU</c>: the CPU limit, <see cref="Timeout"/>.</item>
-/// <item>137 — <c>128 + SIGKILL</c>, <see cref="Crashed"/>, because it is not attributable. A kernel OOM kill
-/// produces it, and so does <c>RLIMIT_CPU</c> once its hard value is reached (<c>ResourceLimits</c> sets the CPU
-/// soft value one second below the hard one, so the limit itself arrives as <c>152</c> first; 137 remains for the
-/// escalation and for a foreign kill). A parent cannot read the
-/// child's CPU time after it exited (<c>Process.TotalProcessorTime</c> throws
-/// <see cref="InvalidOperationException"/> on Linux once the child is reaped — measured), so the runner has no
-/// evidence that would separate the two. The wall clock is not affected: the runner records its own expiry as
+/// <item>137 and 143 — <c>128 + SIGKILL</c> / <c>SIGTERM</c>, no verdict (above). The child's own limits do not
+/// arrive this way: the heap limit is exit 4 and the CPU limit 152, because <c>ResourceLimits</c> sets the CPU
+/// soft value one second below the hard one. The wall clock is not affected: the runner records its own expiry as
 /// <see cref="ParseRunFailureKind.WallClockExceeded"/> before the exit code is consulted, and every other kill it
 /// issues is likewise attributed before this point.</item>
 /// <item>3 — the internal-error and closed-stdout (EPIPE) exit, <see cref="Crashed"/>.</item>
@@ -55,6 +58,13 @@ internal static class ParseRunRejection
     /// </summary>
     public const string Crashed = "parse_crashed";
 
+    /// <summary>How many times a parse killed from outside is attempted before its task dead-letters.</summary>
+    public const int KilledAttemptCap = 3;
+
+    private const int ExitKillSignal = 128 + 9;
+
+    private const int ExitTerminateSignal = 128 + 15;
+
     /// <summary>
     /// The child's heap-limit exit (<c>Program.ExitMemoryLimit</c>): the one non-zero code that carries a limit
     /// verdict rather than a crash.
@@ -74,7 +84,7 @@ internal static class ParseRunRejection
     /// </param>
     /// <returns>
     /// <see langword="true"/> when <paramref name="reason"/> is the artifact's reason;
-    /// <see langword="false"/> for <see cref="ParseRunFailureKind.SpawnFailed"/>, which the caller retries.
+    /// <see langword="false"/> for a run that judged nothing, which the caller retries with <see cref="Retry"/>.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="failed"/> is <see langword="null"/>.</exception>
     public static bool TryMap(ParseRunFailed failed, out string reason)
@@ -92,6 +102,9 @@ internal static class ParseRunRejection
             case ParseRunFailureKind.WallClockExceeded:
                 reason = Timeout;
                 return true;
+
+            case ParseRunFailureKind.ExitedAbnormally when IsForeignKill(failed):
+                return false;
 
             case ParseRunFailureKind.ExitedAbnormally:
                 reason = failed.ChildExitCode switch
@@ -111,4 +124,19 @@ internal static class ParseRunRejection
                 return true;
         }
     }
+
+    /// <summary>The exception that sends a run <see cref="TryMap"/> did not judge back to the queue.</summary>
+    /// <param name="failed">A run <see cref="TryMap"/> answered <see langword="false"/> for.</param>
+    /// <returns>For a kill from outside, a capped retry; for a child that never started, the row's own retry.</returns>
+    public static Exception Retry(ParseRunFailed failed)
+    {
+        ArgumentNullException.ThrowIfNull(failed);
+
+        return IsForeignKill(failed)
+            ? new TaskRetryException("parse_child_killed", TimeSpan.Zero) { AttemptCap = KilledAttemptCap }
+            : new InvalidOperationException("the parse child could not be started, so nothing was judged; the task is retried");
+    }
+
+    private static bool IsForeignKill(ParseRunFailed failed) =>
+        failed is { Failure: ParseRunFailureKind.ExitedAbnormally, ChildExitCode: ExitKillSignal or ExitTerminateSignal };
 }

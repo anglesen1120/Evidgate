@@ -60,7 +60,7 @@ public sealed partial class ReportComparisonTests
         var answer = await ListAsync(world, runId);
 
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
-        Keys(answer.Body).ShouldBe(["items", "next_cursor"]);
+        Keys(answer.Body).ShouldBe(["items", "next_cursor", "unread"]);
         Keys(Items(answer)[0]).ShouldBe(
         [
             "created_at", "outcome", "parser_id", "parser_version", "producer_kind", "raw_report_artifact_id",

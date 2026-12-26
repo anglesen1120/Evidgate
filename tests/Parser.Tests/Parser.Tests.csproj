@@ -17,6 +17,9 @@
          process. -->
     <ProjectReference Include="..\..\src\Modules\Evidgate.Modules.Evidence\Evidgate.Modules.Evidence.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\CapturingLoggerProvider.cs" Link="CapturingLoggerProvider.cs" />
+  </ItemGroup>
   <!-- No TestData copy: the corpus (fixtures/reports/junit/**, fixtures/hostile/**) is read from the
        repository through RepoPaths, the same way the canonicalization vectors are, so one fixture serves every
        runtime that asserts it. -->

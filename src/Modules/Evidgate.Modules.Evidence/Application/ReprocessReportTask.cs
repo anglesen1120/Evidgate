@@ -208,9 +208,8 @@ internal sealed partial class ReprocessReportHandler(
         {
             if (!ParseRunRejection.TryMap(failed, out var failure))
             {
-                // SpawnFailed: no child existed, so the document was never judged; the queue retries with backoff.
-                throw new InvalidOperationException(
-                    "the parse child could not be started, so the reprocessed report was not judged; the task is retried");
+                // No child, or a kill from outside: the document was never judged.
+                throw ParseRunRejection.Retry(failed);
             }
 
             LogRefused(logger, prepared.ParsingId, failure);

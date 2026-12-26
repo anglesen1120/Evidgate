@@ -132,8 +132,8 @@ public sealed partial class EvidenceFreezeTests
                 null,
                 null));
 
-            // No row was even a candidate, so the call issued the read only and never resolved the attempt.
-            Statements(world).Count.ShouldBe(1);
+            // No row was even a candidate, so the call issued its two reads only and never resolved the attempt.
+            Statements(world).Count.ShouldBe(2);
             UpdateStatements(Statements(world)).ShouldBeEmpty();
             (await scope.AttemptIdAsync(artifact)).ShouldBeNull();
 

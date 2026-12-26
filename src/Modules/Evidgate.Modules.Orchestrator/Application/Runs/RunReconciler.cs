@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
@@ -28,7 +29,7 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// </summary>
 /// <param name="db">The Dapper path over the ambient scope; it demands an active scope before it touches the database.</param>
 /// <param name="scopes">The tenant-scope accessor; <c>Require()</c> is the guard that throws before any statement.</param>
-internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) : IRunReconciler
+internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes, IEvidenceFreeze freeze) : IRunReconciler
 {
     /// <inheritdoc />
     public async ValueTask<ReconcileOutcome> ReconcileAsync(
@@ -113,6 +114,17 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) :
                 slot.StoppedBy);
         }
 
+        var open = !late && !reprocess && HasOpenShard(planned) && !locked.DeadlinePassed;
+
+        // A report still being parsed is waited for on every path, a late or reprocess append included: a revision
+        // taken now would name it missing although it is about to be read. Only a passed deadline forces the decision.
+        // Asked before the events are aggregated, because a waiting attempt comes back every few seconds.
+        var forced = !late && !reprocess && locked.DeadlinePassed;
+        if (!open && !forced && await freeze.AwaitsReportAsync(runId, cancellationToken).ConfigureAwait(false))
+        {
+            return new ReconcileOutcome(ReconcileDisposition.AwaitsReport, Comparison: null);
+        }
+
         var observed = await db
             .QueryAsync<ObservedEventRow>(ReconcileSql.ObservedEvents, parameters, cancellationToken)
             .ConfigureAwait(false);
@@ -144,7 +156,7 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) :
         // reason: no finalize will ever close what it left open. A reprocess on a live run compares too, and appends
         // beside the run: the marker is the evidence of a deliberate re-reading, and the comparison itself names whatever
         // shard is still open, so the revision it appends can never read complete.
-        if (!late && !reprocess && HasOpenShard(planned) && !locked.DeadlinePassed)
+        if (open)
         {
             return new ReconcileOutcome(
                 ReconcileDisposition.Pending,

@@ -61,7 +61,13 @@ public sealed partial class EvidenceFreezeTests
         var after = await FreezeAsync(world, plan.RunId, spec);
         after.Ready.ShouldBeEmpty();
         after.Orphans.ShouldBeEmpty();
-        after.Missing.ShouldHaveSingleItem().ShouldBe(expectedGap);
+        // The rejected report is named too: the requirement says what was asked, this says which file was not read.
+        after.Missing.ShouldBe(
+        [
+            expectedGap,
+            new MissingReason(
+                FreezeCodes.ArtifactMissing, MissingSource.Report, key, ArtifactKind.RawReport, 1, report),
+        ]);
     }
 
     [Theory]

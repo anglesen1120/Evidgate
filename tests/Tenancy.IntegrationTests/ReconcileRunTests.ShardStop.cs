@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Orchestrator.Application.Runs;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,7 +75,8 @@ public sealed partial class ReconcileRunTests
                 services.AddScoped<IRunReconciler>(provider => new CapturingReconciler(
                     new RunReconciler(
                         provider.GetRequiredService<ITenantDb>(),
-                        provider.GetRequiredService<ITenantScopeAccessor>()),
+                        provider.GetRequiredService<ITenantScopeAccessor>(),
+                        provider.GetRequiredService<IEvidenceFreeze>()),
                     provider.GetRequiredService<ReconciliationCapture>()));
             });
         var runId = world.RunId;

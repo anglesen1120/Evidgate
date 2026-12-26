@@ -314,10 +314,10 @@ public sealed partial class EvidenceRawReportParseTests(PostgresTenancyFixture f
         outcome.Status.ShouldBe(ParseRawReportOutcome.Parsed);
         outcome.Events.ShouldBe(0);
         (await CountAsync(world, "event", artifactId)).ShouldBe(0);
-        // The report that mapped nothing moved the run on, so its transition row is the commit's only outbox row: no
-        // reconcile trigger and nothing metered.
+        // The report that mapped nothing moved the run on and says it was read: its transition row and one trigger,
+        // nothing metered.
         (await OutboxRowsAsync(world, RunStateTransitionContract.OutboxTaskType)).ShouldBe(1);
-        (await OutboxRowsAsync(world, RunReconcileContract.OutboxTaskType)).ShouldBe(0);
+        (await OutboxRowsAsync(world, RunReconcileContract.OutboxTaskType)).ShouldBe(1);
         (await CountAsync(world, "event_batch")).ShouldBe(0);
     }
 

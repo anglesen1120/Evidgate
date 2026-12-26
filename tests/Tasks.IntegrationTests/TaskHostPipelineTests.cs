@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Evidgate.Testing;
 using Evidgate.Worker;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
@@ -90,6 +91,8 @@ public sealed class TaskHostPipelineTests
                 $"--EVIDGATE:Worker:HealthPort={FreePort()}",
                 "--EVIDGATE:Worker:ReadinessPollMilliseconds=100",
                 "--EVIDGATE:Tasks:PollIntervalMilliseconds=50",
+                // The test output holds no parser/ directory beside the binary, unlike the Worker's own.
+                $"--EVIDGATE:Parse:ChildPath={ParseChildAssembly.Locate()}",
             ]).Build();
 
             try
