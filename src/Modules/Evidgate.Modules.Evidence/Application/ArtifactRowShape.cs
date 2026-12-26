@@ -1,9 +1,9 @@
 namespace Evidgate.Modules.Evidence.Application;
 
 /// <summary>
-/// The three row shapes a completion may address: a run-bound producer artifact, a run-less requirement input and
-/// a run-less manual result file. Each completion route names the one shape it may touch, so a row of another
-/// shape is one 404 and can never be completed through the wrong route.
+/// The four row shapes a completion may address: a run-bound producer artifact, a run-less requirement input, a
+/// run-less manual result file and a generated script's page file. Each completion route names the one shape it may
+/// touch, so a row of another shape is one 404 and can never be completed through the wrong route.
 /// </summary>
 internal enum ArtifactCompletionRow
 {
@@ -15,25 +15,35 @@ internal enum ArtifactCompletionRow
 
     /// <summary>A manual result file owned by a run case of an open manual run.</summary>
     ManualResult,
+
+    /// <summary>A page file owned by a generated script.</summary>
+    GeneratedScript,
 }
 
 /// <summary>The single row-shape rule the completion writer and verifier both apply.</summary>
 internal static class ArtifactRow
 {
-    /// <summary>The shape of a row from its two run-less owner columns.</summary>
+    /// <summary>The shape of a row from its owner columns.</summary>
     /// <param name="runId">The row's <c>run_id</c>.</param>
     /// <param name="manualRunCaseId">The row's <c>manual_run_case_id</c>.</param>
-    public static ArtifactCompletionRow Of(Guid? runId, Guid? manualRunCaseId) =>
+    /// <param name="generatedScriptId">The row's <c>generated_script_id</c>.</param>
+    public static ArtifactCompletionRow Of(Guid? runId, Guid? manualRunCaseId, Guid? generatedScriptId) =>
         runId is not null ? ArtifactCompletionRow.RunBound
         : manualRunCaseId is not null ? ArtifactCompletionRow.ManualResult
+        : generatedScriptId is not null ? ArtifactCompletionRow.GeneratedScript
         : ArtifactCompletionRow.RequirementInput;
 
-    /// <summary>True when <paramref name="runId"/>/<paramref name="manualRunCaseId"/> is exactly <paramref name="shape"/>.</summary>
+    /// <summary>True when the row's owner columns are exactly <paramref name="shape"/>.</summary>
     /// <param name="runId">The row's <c>run_id</c>.</param>
     /// <param name="manualRunCaseId">The row's <c>manual_run_case_id</c>.</param>
+    /// <param name="generatedScriptId">The row's <c>generated_script_id</c>.</param>
     /// <param name="shape">The shape the route addresses.</param>
-    public static bool Matches(Guid? runId, Guid? manualRunCaseId, ArtifactCompletionRow shape) =>
-        Of(runId, manualRunCaseId) == shape;
+    public static bool Matches(
+        Guid? runId,
+        Guid? manualRunCaseId,
+        Guid? generatedScriptId,
+        ArtifactCompletionRow shape) =>
+        Of(runId, manualRunCaseId, generatedScriptId) == shape;
 
     /// <summary>
     /// True when <paramref name="callerIdentity"/> may complete a row of <paramref name="shape"/>: a run-bound row

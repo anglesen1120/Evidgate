@@ -7,11 +7,24 @@ namespace Evidgate.Modules.Authoring.Contracts;
 /// <param name="ManualCase">The approved case version the script is generated from.</param>
 /// <param name="Environment">The environment's current revision and approved origins.</param>
 /// <param name="Caps">The exploration caps in force.</param>
+/// <param name="Capture">What the project lets a session store beside the script.</param>
 public sealed record ScriptGenerationContextResponse(
     Guid OrgId,
     ScriptGenerationCaseDto ManualCase,
     ScriptGenerationEnvironmentDto Environment,
-    ScriptGenerationCapsDto Caps);
+    ScriptGenerationCapsDto Caps,
+    ScriptGenerationCaptureDto Capture);
+
+/// <summary>The page files a generation session may store with its script.</summary>
+/// <param name="A11ySnapshot">True when the project captures page outlines.</param>
+/// <param name="Screenshot">True only when the project's own policy switches screenshots on.</param>
+/// <param name="MaxFiles">Files one script may hold.</param>
+/// <param name="MaxScreenshots">Screenshots one session takes at most.</param>
+public sealed record ScriptGenerationCaptureDto(
+    [property: JsonPropertyName("a11y_snapshot")] bool A11ySnapshot,
+    bool Screenshot,
+    int MaxFiles,
+    int MaxScreenshots);
 
 /// <summary>The approved case of a generation context: its identity and the steps of the approved version only.</summary>
 /// <param name="Id">The manual test case.</param>

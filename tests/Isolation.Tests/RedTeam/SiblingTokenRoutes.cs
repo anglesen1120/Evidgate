@@ -142,6 +142,7 @@ internal static class SiblingTokenRoutes
         By("GET /v1/projects/{p}/deploy-targets/{t}", _ => [D(Guid.CreateVersion7())], OwnAnswer.Reaches, realIds: false),
         By("GET /v1/projects/{p}/generated-scripts/{s}", t => [D(t.Project.GeneratedScriptIds[0])], OwnAnswer.Rows),
         By("GET /v1/projects/{p}/generated-scripts/{s}/revision", t => [D(t.Project.ApprovedScriptId)], OwnAnswer.Rows),
+        By("GET /v1/projects/{p}/generated-scripts/{s}/artifacts", t => [D(t.Project.GeneratedScriptIds[0])], OwnAnswer.Rows),
         By("GET /v1/projects/{p}/role-profiles/{id}", t => [D(t.Project.RoleProfileId)], OwnAnswer.Rows),
         By("GET /v1/projects/{p}/role-profiles/{id}/versions", t => [D(t.Project.RoleProfileId)], OwnAnswer.Rows),
         By("GET /v1/projects/{p}/tracker-connections/{c}/resources", _ => [D(Guid.CreateVersion7())], OwnAnswer.Reaches, realIds: false),
@@ -151,6 +152,11 @@ internal static class SiblingTokenRoutes
             body: t => t.Project.ScriptRegistration.Body(t.Project.ManualRunApprovedCaseId)),
         By("POST /v1/projects/{p}/generated-scripts/context", None, OwnAnswer.Reaches,
             body: t => GeneratedScriptSeed.ContextBody(t.Project.ManualRunApprovedCaseId)),
+        By("POST /v1/projects/{p}/generated-scripts/{s}/artifacts/upload-url", t => [D(t.Project.GeneratedScriptIds[0])],
+            OwnAnswer.Reaches, body: _ => PageFile()),
+        // The seeded file is its member's: the token's own request is refused as an unknown file.
+        By("POST /v1/projects/{p}/generated-scripts/{s}/artifacts/{a}/complete",
+            t => [D(t.Project.GeneratedScriptIds[0]), D(t.Project.ScriptFileArtifactId)], OwnAnswer.Reaches),
     ];
 
     /// <summary>Every route a <c>ci_producer</c> may open, found by the permissions of <see cref="CiPermissions"/>.</summary>
@@ -248,6 +254,15 @@ internal static class SiblingTokenRoutes
         bool realIds = true,
         Func<SiblingTarget, JsonNode?>? body = null,
         string? ifMatch = null) => new(key, ids, own, realIds, body, ifMatch);
+
+    private static JsonObject PageFile() => new()
+    {
+        ["kind"] = "a11y_snapshot",
+        ["media_type"] = "application/json",
+        ["bytes"] = 1024,
+        ["sha256"] = "sha256:" + new string('b', 64),
+        ["step_nos"] = new JsonArray(1),
+    };
 
     private static JsonObject EventBatch() => new()
     {

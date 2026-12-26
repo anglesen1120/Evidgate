@@ -389,6 +389,10 @@ const EXPECTED = [
   ['/projects/{p}/generated-scripts/{s}/stability-check', 'post', 'script:generate', 'v1'],
   ['/projects/{p}/generated-scripts/{s}/activate', 'post', 'script:generate', 'v1'],
   ['/projects/{p}/generated-scripts/{s}/retire', 'post', 'script:generate', 'v1'],
+  // The page files of a generated script: the two uploads and their list, in a 00 §9.3 row of their own.
+  ['/projects/{p}/generated-scripts/{s}/artifacts/upload-url', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts/{s}/artifacts/{a}/complete', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts/{s}/artifacts', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/testability', 'get', 'authoring:read', 'v1'],
   ['/manual-runs/{r}/close', 'post', 'manual_run:write', 'v1'],
 ];

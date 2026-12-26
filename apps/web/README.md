@@ -119,6 +119,12 @@ with **no collector origin committed**: the deploy sets this variable to the ori
 origin itself is owned by 10.3.1-T2, still open. A collector, object store or IdP origin a later
 task talks to stays unreachable until it is declared here.
 
+Some screens talk to object storage from the browser: requirement upload and manual-run file upload
+send a presigned `PUT`, and the generated script's page files are read with a presigned `GET`
+(**Show outline**, **Show screenshot**). Each needs the storage origin in this variable and bucket
+CORS for the web origin with that method. Without them an upload fails; a script's page file is not
+shown, and its **Download** still works.
+
 **Nonce rules.** The server generates a fresh 16-byte base64 nonce per response and writes it into
 both the header and every `__CSP_NONCE__` occurrence of the served locale `index.html`, so `/en/` and
 `/vi/` each get their own nonce on each request — no shared, cached or build-time value. The header

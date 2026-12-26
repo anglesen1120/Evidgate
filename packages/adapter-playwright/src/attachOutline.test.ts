@@ -5,11 +5,11 @@ import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { SNAPSHOT_ROLES } from '@evidgate/cli/shared';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 
 import { MAX_ERROR_CONTEXT_BYTES } from './attachOutline.js';
-import { SNAPSHOT_ROLES } from './ariaSnapshot.js';
 import {
   attachment,
   codesOf,

@@ -45,11 +45,15 @@ public sealed record RedactionRule(string RuleType, string NamePattern);
 /// </param>
 /// <param name="RedactionRules">The kind's declared rules, ordered by type and name; empty when none is declared.</param>
 /// <param name="MaxBytes">The size cap the upload route applies to the kind; null for a kind it resolves no policy for.</param>
+/// <param name="HasProjectPolicy">
+/// True when the project has its own policy row for the kind, so the switch is the project's choice and not a default.
+/// </param>
 public sealed record CaptureOptionsKind(
     string Kind,
     bool CaptureEnabled,
     IReadOnlyList<RedactionRule> RedactionRules,
-    long? MaxBytes);
+    long? MaxBytes,
+    bool HasProjectPolicy);
 
 /// <summary>
 /// A project's capture options as another module reads them, one entry per contract kind. A cross-module service call,

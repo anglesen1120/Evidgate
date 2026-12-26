@@ -73,6 +73,7 @@ internal static class ErrorsSlots
         ["versions/{v}"] = Id(s => s.Project.AuthoringVersionId),
         ["role-profiles/{id}"] = Id(s => s.Project.RoleProfileId),
         ["generated-scripts/{s}"] = Id(s => s.Project.GeneratedScriptIds[0]),
+        ["generated-scripts/artifacts/{a}"] = Id(s => s.Project.ScriptFileArtifactId),
         ["sessions/{s}"] = Row("session"),
         ["users/{u}"] = Id(s => s.Org.Admin.UserId),
         ["hosted-origins/{origin}"] = Row("origin"),

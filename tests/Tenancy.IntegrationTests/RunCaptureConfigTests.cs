@@ -25,16 +25,16 @@ public sealed class RunCaptureConfigTests
 
     private static IReadOnlyList<CaptureOptionsKind> VectorOptions =>
     [
-        new("trace", true, [new RedactionRule("header", "Authorization"), new RedactionRule("query_param", "resume+token*")], 104857600),
-        new("video", false, [], null),
-        new("screenshot", true, [], 10485760),
-        new("raw_report", true, [], 268435456),
-        new("dom_snapshot", false, [], null),
-        new("a11y_snapshot", false, [], null),
-        new("patch", false, [], null),
-        new("ui_hierarchy", false, [], null),
-        new("requirement_document", true, [], 26214400),
-        new("requirement_image", true, [], 10485760),
+        new("trace", true, [new RedactionRule("header", "Authorization"), new RedactionRule("query_param", "resume+token*")], 104857600, false),
+        new("video", false, [], null, false),
+        new("screenshot", true, [], 10485760, false),
+        new("raw_report", true, [], 268435456, false),
+        new("dom_snapshot", false, [], null, false),
+        new("a11y_snapshot", false, [], null, false),
+        new("patch", false, [], null, false),
+        new("ui_hierarchy", false, [], null, false),
+        new("requirement_document", true, [], 26214400, false),
+        new("requirement_image", true, [], 10485760, false),
     ];
 
     [Fact]
