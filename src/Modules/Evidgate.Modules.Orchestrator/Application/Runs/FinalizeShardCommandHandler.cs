@@ -14,6 +14,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Ingestion.Contracts;
+using Evidgate.Modules.Orchestrator.Application.Hosted;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
@@ -58,6 +59,10 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// A finalize that arrives before any event of a still-<c>queued</c> run steps the state
 /// <c>queued → running → collecting</c> (AC7): <c>queued → collecting</c> is an undeclared forward-skip in the 00 §8.1
 /// machine, and the transition command refuses forward-skips rather than widening the table ([DECISION] Q4).
+/// </para>
+/// <para>
+/// <b>Stop.</b> While the platform has stopped hosted execution, a hosted job's finalize is 409 <c>stale_lease</c>,
+/// as for a canceled job.
 /// </para>
 /// <para>
 /// <b>Audit.</b> The applied transitions write their own canonical <c>run.state_changed</c> rows. This handler's own
@@ -112,6 +117,13 @@ internal sealed partial class FinalizeShardCommandHandler(
         var request = parsed.Value;
         var orgId = scopes.Require().OrgId;
         var holder = JobHolder.From(principal);
+
+        // Read before the run lock. A stopped hosted job closes nothing, so its run cannot complete.
+        if (holder?.Hosted is not null
+            && !await HostedExecution.IsOpenAsync(db, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Failure(AgentJobErrors.StaleLease);
+        }
 
         // An agent or hosted worker closes only a slot of a job of this run whose lease it holds or held; an unknown,
         // foreign or never-held job is the one 404 before the run is read, so the answer says nothing about the run.

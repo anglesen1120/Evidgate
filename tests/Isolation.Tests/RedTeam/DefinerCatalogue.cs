@@ -30,7 +30,9 @@ internal static class DefinerCatalogue
             "p_effective_from timestamp with time zone, p_effective_to timestamp with time zone, p_included_quota numeric, " +
             "p_rate_card_version text)",
         // Cross-organization by purpose, for a platform worker.
-        "evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text)",
+        "evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text, p_cap integer)",
+        // The platform stop switch: no argument and no org column.
+        "evidgate_resolve.hosted_execution_open()",
     ];
 
     /// <summary>
@@ -38,8 +40,9 @@ internal static class DefinerCatalogue
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> AcceptedUnbound = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text)"] =
-            "any worker id gets job ids; reachable only with SQL as evidgate_app, HTTP authenticates the worker first",
+        ["evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text, p_cap integer)"] =
+            "a live worker id gets job ids of any organization while hosted execution is open; reachable only with SQL "
+                + "as evidgate_app, HTTP authenticates the worker first",
         ["evidgate_resolve.session_require_rotation(p_user_id uuid, p_now timestamp with time zone)"] =
             "any user id; reachable only with SQL as evidgate_app, HTTP handlers name a member of their own tenant",
         ["evidgate_resolve.session_revoke_all_for_user(p_user_id uuid, p_now timestamp with time zone)"] =
