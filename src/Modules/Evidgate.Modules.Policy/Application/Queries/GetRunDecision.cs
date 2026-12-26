@@ -33,6 +33,7 @@ internal sealed class GetRunDecisionQueryHandler(
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
     IOrchestratorEvaluationPlan plans,
+    IEvidenceFreshnessReader evidence,
     IOptions<RunDecisionOptions> options)
     : IQueryHandler<GetRunDecisionQuery, Result<Decision>>
 {
@@ -55,7 +56,21 @@ internal sealed class GetRunDecisionQueryHandler(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return Result.Success(row is null ? Decision.Pending(url, plan.RunState) : Evaluated(row, url, plan.RunState));
+        if (row is null)
+        {
+            return Result.Success(Decision.Pending(url, plan.RunState));
+        }
+
+        // Read after the verdict, so a revision frozen between the two is reported rather than missed.
+        var facts = await evidence
+            .ReadAsync(null, [new EvidenceUse(query.RunId, null, row.EvidenceRevision)], cancellationToken)
+            .ConfigureAwait(false);
+        var newest = facts.Count == 0 ? null : facts[0].NewestRevision;
+
+        return Result.Success(Evaluated(row, url, plan.RunState) with
+        {
+            NewerEvidenceRevision = newest > row.EvidenceRevision ? newest : null,
+        });
     }
 
     /// <summary>

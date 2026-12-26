@@ -1504,7 +1504,7 @@ export type ReleaseComponentDetail = {
 };
 
 /**
- * One declared component of a release and what the aggregation found for it.
+ * One declared component of a release, what the aggregation found for it and what is true about that evidence now. The first six members are copied from the stored row; the others are read when the body is served and never change the stored decision.
  */
 export type ReleaseComponentDecision = {
     /**
@@ -1525,6 +1525,30 @@ export type ReleaseComponentDecision = {
      */
     decision: 'PASS' | 'FAIL' | 'INCONCLUSIVE' | null;
     reasons: Array<'component_digest_mismatch' | 'component_run_unbound' | 'component_not_evaluated' | 'component_failed' | 'component_inconclusive' | 'aggregation_bound_exceeded'>;
+    /**
+     * Completeness of the evaluation used; null when the component used none.
+     */
+    completeness: 'complete' | 'incomplete' | null;
+    /**
+     * Outcome of the evaluation used; null when the component used none.
+     */
+    outcome: 'all_passed' | 'has_failures' | 'no_results' | null;
+    /**
+     * Policy hash of the evaluation used; null when the component used none.
+     */
+    policy_hash: string | null;
+    /**
+     * `no_run`: the decision names no run for the component. `run_canceled`: that run is canceled. `not_evaluated`: its newest frozen evidence revision has no evaluation yet, or it has frozen none. `newer_evidence`: it has a newer evaluated revision than the one the decision used. `predates_build`: it ended before the release recorded the component's build digest. `current`: none of these. When several apply, the first of `run_canceled`, `not_evaluated`, `newer_evidence`, `predates_build` is served.
+     */
+    evidence_state: 'current' | 'newer_evidence' | 'not_evaluated' | 'run_canceled' | 'predates_build' | 'no_run';
+    /**
+     * When the used evidence revision was frozen; null when the component used none.
+     */
+    evidence_at: string | null;
+    /**
+     * The end of the window in which the run still accepts late results. Null when no window is open: the run has not finished, the window has passed, or the run is canceled. No age limit is applied to evidence.
+     */
+    late_until: string | null;
 };
 
 /**
@@ -1602,6 +1626,10 @@ export type Decision = unknown & {
      * Run page URL; null when the deployment has no public base URL.
      */
     url: string | null;
+    /**
+     * The run's newest frozen evidence revision when it is above `evidence_revision`: the answer no longer covers all the evidence and a client must not treat it as final. Null otherwise and while pending. Not required, so a client of an older server still reads the body.
+     */
+    newer_evidence_revision?: number | null;
     /**
      * The run's current state (00 §8.1), filled for pending and evaluated runs alike. It is not copied from the evaluation row: the CLI polls it to stop the tests of a canceled run. Optional, so a client of an older server still reads the body.
      */

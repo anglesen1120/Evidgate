@@ -27,6 +27,7 @@
       [columns]="columns()"
       [rowId]="rowId"
       [caption]="copy.matrix"
+      [fitToContainer]="true"
     />
   } @else {
     <div class="border-t border-border p-5">
@@ -74,14 +75,17 @@
   }
 </ng-template>
 
-<ng-template #buildCell let-row>
+<ng-template #buildCell let-row let-stacked="stacked">
   @if (row.digest) {
-    <app-copyable-identifier
-      [value]="row.digest"
-      [label]="copy.digestOf(escape(row.componentKey))"
-      [compact]="true"
-      [iconOnlyCopy]="true"
-    />
+    <!-- The preview shrinks to nothing, so a wide matrix would otherwise squeeze the digest away. -->
+    <div [class.min-w-44]="!stacked">
+      <app-copyable-identifier
+        [value]="row.digest"
+        [label]="copy.digestOf(escape(row.componentKey))"
+        [compact]="true"
+        [iconOnlyCopy]="true"
+      />
+    </div>
   } @else {
     <span class="block">{{ copy.noDigest }}</span>
     @if (row.label) {
@@ -153,9 +157,63 @@
   }
 </ng-template>
 
+<ng-template #freshnessCell let-row>
+  @if (freshness(row); as word) {
+    <app-status-pill
+      [tone]="word.tone"
+      [label]="word.label"
+      [attr.data-evidence-state]="row.evaluation.evidenceState"
+    />
+    @if (row.evaluation.evidenceAt; as at) {
+      <span class="block text-xs text-muted-foreground" data-evidence-at>
+        {{ copy.frozen }} <app-absolute-time [value]="at" />
+      </span>
+    }
+    @if (row.evaluation.lateUntil; as until) {
+      <span class="block text-xs text-muted-foreground" data-late-until>
+        {{ copy.lateUntil }} <app-absolute-time [value]="until" />
+      </span>
+    }
+  } @else if (row.evaluation) {
+    <span class="text-muted-foreground">{{ copy.noneStored }}</span>
+  } @else {
+    <ng-container *ngTemplateOutlet="unread" />
+  }
+</ng-template>
+
+<ng-template #completenessCell let-row>
+  @if (row.evaluation?.completeness; as completeness) {
+    <app-evidence-badge [completeness]="completeness" [compact]="true" />
+  } @else if (row.evaluation) {
+    <span class="text-muted-foreground">{{ copy.noneStored }}</span>
+  } @else {
+    <ng-container *ngTemplateOutlet="unread" />
+  }
+</ng-template>
+
+<ng-template #outcomeCell let-row>
+  @if (row.evaluation?.outcome; as outcome) {
+    <app-outcome-pill [outcome]="outcome" [compact]="true" />
+  } @else if (row.evaluation) {
+    <span class="text-muted-foreground">{{ copy.noneStored }}</span>
+  } @else {
+    <ng-container *ngTemplateOutlet="unread" />
+  }
+</ng-template>
+
 <ng-template #decisionCell let-row>
   @if (row.evaluation?.status === 'evaluated' && row.evaluation.decision) {
-    <app-decision-chip [decision]="row.evaluation.decision" [compact]="true" />
+    <!-- A pass on evidence that is not current is never shown as a plain pass. -->
+    @if (row.evaluation.decision === 'PASS' && stale(row)) {
+      <app-status-pill [tone]="'warning'" [label]="copy.storedPass" data-decision-qualified />
+    } @else {
+      <app-decision-chip [decision]="row.evaluation.decision" [compact]="true" />
+    }
+    @if (stale(row)) {
+      <span class="block text-xs text-muted-foreground" data-decision-note>{{
+        copy.evidenceNotCurrent
+      }}</span>
+    }
   } @else if (row.evaluation) {
     <span class="text-muted-foreground">{{ copy.noneStored }}</span>
   } @else {

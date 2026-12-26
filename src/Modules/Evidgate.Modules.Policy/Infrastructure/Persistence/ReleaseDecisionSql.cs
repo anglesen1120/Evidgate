@@ -6,6 +6,21 @@ namespace Evidgate.Modules.Policy.Infrastructure.Persistence;
 /// </summary>
 internal static class ReleaseDecisionSql
 {
+    /// <summary>The live evaluations of the given run revisions, in one statement whatever their number.</summary>
+    internal const string EvaluationsOfRevisions = """
+        select e.run_id as "RunId",
+               e.evidence_revision as "EvidenceRevision",
+               e.completeness as "Completeness",
+               e.outcome as "Outcome",
+               e.policy_hash as "PolicyHash"
+          from jsonb_to_recordset(@keys::jsonb) as k(run_id uuid, evidence_revision integer)
+          join public.evaluation e
+            on e.org_id = @org_id
+           and e.run_id = k.run_id
+           and e.evidence_revision = k.evidence_revision
+           and e.mode = 'live'
+        """;
+
     /// <summary>
     /// The newest live verdict of each named run, with the policy revision it was reached under: driven from the id
     /// array and probing the partial <c>evaluation_live_key</c> once per run, so the read costs one statement however
