@@ -204,7 +204,7 @@ public sealed partial class LayoutTests
             fixture.Directory.ShouldBe(directory);
             fixture.ReportFiles.ShouldBe(["report.xml"]);
 
-            fixture.Meta.ShouldBe(new CaseMeta("junit-pytest", "junit_pytest", "3.1", "captured from a real run", null));
+            fixture.Meta.ShouldBe(new CaseMeta("junit-pytest", "junit_pytest", "3.1", "captured from a real run", null, null));
             fixture.Expected.RawReportStatus.ShouldBe("parsed");
             fixture.Expected.DeclaredCount.ShouldBe(1);
             fixture.Expected.Events.ShouldBe(

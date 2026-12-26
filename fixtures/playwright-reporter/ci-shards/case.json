@@ -1,0 +1,8 @@
+{
+  "producer_id": "playwright-reporter",
+  "parser_id": "playwright-reporter",
+  "parser_version": "playwright/1",
+  "runner": "adapter-playwright",
+  "shards": 3,
+  "rationale": "Three shards run last-first, each its own producer with its own sequence."
+}

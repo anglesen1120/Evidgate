@@ -3,6 +3,7 @@ using System.Text.Json;
 using Evidgate.GoldenHarness;
 using Shouldly;
 using Xunit;
+using static GoldenHarness.UnitTests.TempCorpus;
 
 namespace GoldenHarness.UnitTests;
 
@@ -22,7 +23,7 @@ public sealed class LargeReportParserTests
         {
             RunGenerator(root);
             GoldenParsers.Create().TryGet(GoldenParsers.PytestParserId, out var parse).ShouldBeTrue();
-            var meta = new CaseMeta("junit-pytest", GoldenParsers.PytestParserId, "1.0.0", "generated", null);
+            var meta = new CaseMeta("junit-pytest", GoldenParsers.PytestParserId, "1.0.0", "generated", null, null);
             var fixture = new FixtureCase(
                 "junit-pytest", "large", root, meta, new ExpectedDoc("parsed", 0, []), ["input.xml"]);
 
@@ -47,7 +48,7 @@ public sealed class LargeReportParserTests
     private static void RunGenerator(string outDirectory)
     {
         var start = new ProcessStartInfo("node") { RedirectStandardOutput = true, RedirectStandardError = true };
-        start.ArgumentList.Add(Path.Combine(LocateRepoRoot(), "scripts", "dev", "gen-large-report", "gen-large-report.mjs"));
+        start.ArgumentList.Add(Path.Combine(RepoRoot, "scripts", "dev", "gen-large-report", "gen-large-report.mjs"));
         start.ArgumentList.Add("--out-dir");
         start.ArgumentList.Add(outDirectory);
         start.ArgumentList.Add($"--tests={Tests}");
@@ -57,21 +58,5 @@ public sealed class LargeReportParserTests
         process.StandardOutput.ReadToEnd();
         process.WaitForExit();
         process.ExitCode.ShouldBe(0, stderr);
-    }
-
-    private static string LocateRepoRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Evidgate.slnx")))
-            {
-                return directory.FullName;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException($"Evidgate.slnx not found above '{AppContext.BaseDirectory}'");
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="2" tests="4" time="0.000" timestamp="2026-01-01T00:00:00" hostname="host"><testcase classname="test_ledger" name="test_total_adds_entries" time="0.000" /><testcase classname="test_ledger" name="test_total_rounds_half_up" time="0.000"><failure message="assert 2 == 3&#10; +  where 2 = round(2.5)">def test_total_rounds_half_up():
+        # Fails on purpose: Python rounds half to even.
+&gt;       assert round(2.5) == 3
+E       assert 2 == 3
+E        +  where 2 = round(2.5)
+
+test_ledger.py:12: AssertionError</failure></testcase><testcase classname="test_ledger" name="test_refund_after_capture" time="0.000"><skipped type="pytest.skip" message="needs the sandbox gateway">/repo/fixtures/evidgate-ci/pytest/test_ledger.py:15: needs the sandbox gateway</skipped></testcase><testcase classname="test_ledger" name="test_converts_currency" time="0.000"><skipped type="pytest.xfail" message="currency conversion is not implemented" /></testcase></testsuite></testsuites>

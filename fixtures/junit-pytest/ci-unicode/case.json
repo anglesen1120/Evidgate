@@ -1,0 +1,6 @@
+{
+  "producer_id": "junit-pytest",
+  "parser_id": "junit-pytest",
+  "parser_version": "1.0.0",
+  "rationale": "Recorded pytest ids that differ only by a combining accent, and one with an emoji: identity is byte-exact."
+}

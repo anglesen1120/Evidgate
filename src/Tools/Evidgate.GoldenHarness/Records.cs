@@ -17,13 +17,15 @@ public sealed record FixtureCase(
 /// <c>case.json</c>: the producer and parser the expectation was captured against, and
 /// why the case exists. <see cref="ParserStatus"/> stays <c>pending</c> while no parser
 /// implements <see cref="ParserId"/> yet, which is what lets a case land before its adapter.
+/// <see cref="Runner"/> names the runner that owns the case when it is not this process.
 /// </summary>
 public sealed record CaseMeta(
     string ProducerId,
     string ParserId,
     string ParserVersion,
     string Rationale,
-    string? ParserStatus);
+    string? ParserStatus,
+    string? Runner);
 
 /// <summary><c>expected.json</c>: what the parser must produce for this case.</summary>
 public sealed record ExpectedDoc(
@@ -106,6 +108,9 @@ public enum Verdict
 
     /// <summary>No parser is registered yet and the case says it is <c>pending</c>.</summary>
     Pending,
+
+    /// <summary>Another runner replays the case, so this one judges only its layout.</summary>
+    Elsewhere,
 
     /// <summary>The case could not be run: a layout refusal or an unregistered parser that claims no pending state.</summary>
     Error,

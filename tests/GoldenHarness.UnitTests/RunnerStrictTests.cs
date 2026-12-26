@@ -2,6 +2,7 @@ using System.Globalization;
 using Evidgate.GoldenHarness;
 using Shouldly;
 using Xunit;
+using static GoldenHarness.UnitTests.TempCorpus;
 
 namespace GoldenHarness.UnitTests;
 
@@ -15,7 +16,7 @@ public sealed partial class RunnerTests
     [Fact]
     public void Run_Declared_Malformed_Case_Passes_When_The_Parser_Refuses_The_Report()
     {
-        CopySeededCase("junit-pytest", "truncated");
+        CopySeededCase(_root, "junit-pytest", "truncated");
 
         var registry = new ParserRegistry().Register(
             "junit-pytest",
@@ -69,7 +70,7 @@ public sealed partial class RunnerTests
     [Fact]
     public void Run_Parser_Refusal_On_A_Parsed_Case_Fails_With_Malformed()
     {
-        CopySeededCase("junit-pytest", "happy");
+        CopySeededCase(_root, "junit-pytest", "happy");
 
         var registry = new ParserRegistry().Register(
             "junit-pytest",
@@ -88,7 +89,7 @@ public sealed partial class RunnerTests
     [Fact]
     public void Run_Unexpected_Parser_Exception_On_A_Declared_Malformed_Case_Is_An_Error()
     {
-        CopySeededCase("junit-pytest", "truncated");
+        CopySeededCase(_root, "junit-pytest", "truncated");
 
         var registry = new ParserRegistry().Register(
             "junit-pytest",
