@@ -1,0 +1,6 @@
+{
+  "producer_id": "junit-pytest",
+  "parser_id": "junit-pytest",
+  "parser_version": "1.0.0",
+  "rationale": "The ci-pytest report cut mid-document: a half report is never read as passed tests."
+}

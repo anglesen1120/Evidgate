@@ -4,13 +4,13 @@
 
 Evidgate collects automated test results (web, API, mobile, unit) from customer CI or agents, keeps them as immutable evidence bound to exact builds, and turns that evidence into a release decision (PASS / FAIL / INCONCLUSIVE) through versioned policies. It adds **safe healing**: repairing test mechanics (for example a changed locator) without changing test intent, shadow first, never hiding a product bug.
 
-**Current state (2026-12-22).** Phase: the MVP is G1 + G2; G3 and G4 wait until after it (D-POST-MVP, `DECISIONS.md` §8.6, plan 13 §4.5). Task-level state and every landed or progress count live only in `STATUS.md` §1 (ready-next list in §5); blocked and carried items in `docs/status-carried.md`. This file keeps no counts.
+**Current state (2026-12-26).** Phase: the MVP is G1 + G2; G3 and G4 wait until after it (D-POST-MVP, `DECISIONS.md` §8.6, plan 13 §4.5). Task-level state and every landed or progress count live only in `STATUS.md` §1 (ready-next list in §5); blocked and carried items in `docs/status-carried.md`. This file keeps no counts.
 
 - Stack (DECISIONS CR-D-1, §4): .NET 10 CQRS server, Angular web app, PostgreSQL 18 with FORCE RLS, plain SQL migrations plus outbox; customer-side packages on Node/TS.
 - Built: foundation and local gates; tenancy (orgs, projects, memberships, permissions, audit chain, ingest tokens); catalog and authoring (cases, suites, drafts, requirement import and workspace, tracker connections and import, test reports with renderers); run intake and reconciler; evidence upload with safe parsing and redaction; policy revisions, waivers, quarantine, the evaluator and the CLI `gate` command; the web screens listed in `STATUS.md` §2.
 - Healing is not live: only the kill switch (08.6.3-T1) and the AI gateway groundwork exist; apply stays off until its kill switches are in (D-POST-MVP resume step 5).
 - No customer repository connection (D-NO-GITHUB): the GitHub App and the OIDC exchange are removed (02.11.1-T2/T3, migrations `0134`, `0137`); GitHub OAuth login stays until 02.11.1-T1 (OI-02-38, owner). CI of any provider uploads with a project ingest token and its refs are "declared".
-- Migrations `0001`–`0140` are contiguous; `0141` is taken by lane S716 (AI credit gateway). Never pick a number yourself: the coordinator hands them out.
+- Migrations `0001`–`0212` are contiguous; the next free number is `0213`. Never pick a number yourself: the coordinator hands them out.
 - GitHub Actions is off during the MVP (D-MVP-NO-CI, `DECISIONS.md` §8.5); local gate `scripts/verify.sh` (`--stage` for partial runs); estimates, buffer and roll-up: `plans/00-overview.md` §14.
 
 ## Where things are
