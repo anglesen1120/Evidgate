@@ -44,7 +44,7 @@ public sealed class OperatorReevaluationAccessTests(DatabaseFixture fixture)
         using var client = host.CreateOperatorClient();
         var subject = await SeedSubjectAsync(host);
         var signed = await host.SignInAsync(client, subject);
-        await OperatorSignInAge.AgeAsync(host, subject, TimeSpan.FromMinutes(16));
+        await OperatorSignInAge.AgeAsync(host, subject, TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
 
         using var response = await SendPostAsync(client, signed);
 
