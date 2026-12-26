@@ -28,6 +28,7 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/releases/{id}",
         "GET /v1/releases/{id}/decision",
         "GET /v1/runs/{r}",
+        "GET /v1/runs/{r}/artifacts",
         "GET /v1/runs/{r}/attempts",
         "GET /v1/runs/{r}/decision",
         "GET /v1/runs/{r}/reports",
@@ -155,7 +156,7 @@ public sealed class ApiTokenOpenRouteTableTests
 
         var expected = PinnedOpenRoutes.OrderBy(value => value, StringComparer.Ordinal).ToList();
         var observed = actual.OrderBy(value => value, StringComparer.Ordinal).ToList();
-        expected.Count.ShouldBe(73);
+        expected.Count.ShouldBe(74);
 
         var added = observed.Except(expected, StringComparer.Ordinal).ToList();
         var removed = expected.Except(observed, StringComparer.Ordinal).ToList();

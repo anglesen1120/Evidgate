@@ -3127,6 +3127,61 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /runs/{r}/artifacts:
+    get:
+      operationId: listRunArtifacts
+      tags: [artifacts]
+      summary: Cursor list of a run's stored files (newest first)
+      description: >-
+        Cursor list (00 §9.1) of every file the run stored, in every lifecycle state, newest first (`created_at`, then
+        `id`, both descending). The page is what the run page shows and what a trace or a report opens from:
+        `view` names the page a file can open in on this deployment (`report` or `trace`), and is `null` when the
+        file cannot open (not ready, flagged by the secret scan, not a report or trace, or the origin it needs is
+        not configured on this deployment); it does not depend on `content_gated`. `unavailable_reason` is not
+        `null` when the file offers the caller no action at all: `not_ready` (`pending_upload`, `uploaded`),
+        `rejected`, `deleted` (`pending_delete`, `deleted`) or `flagged` (ready, and the secret scan flagged it).
+        `sensitivity` is the effective classification of `GET /v1/artifacts/{a}`; `content_gated` is true when the
+        caller holds `run:read` but not `artifact:read_sensitive` for a sensitive file, or the file is being or
+        already deleted, and `bytes` is then `null`. No item carries an object key, a checksum, a file name or an
+        address: `GET /v1/artifacts/{a}/download-url` stays the only route that issues one. `execution_key` and
+        `attempt_no` are optional filters and go together: one without the other is 422 `request_invalid`. An unknown
+        run, another tenant's run and, for a project-scoped credential, a sibling project's run are the one 404
+        `not_found` envelope (00 §5.4, no existence oracle); `403` comes only from the permission stage. A run with no
+        stored file answers 200 with `items: []`. A cursor this endpoint did not issue is 422 `request_invalid`
+        (`details[].path` = `cursor`), as is an integer `limit` outside 1–200 (`limit`); a `limit` that is not the
+        canonical spelling of an integer is 400 `request_invalid`. The answer is per-caller and is never cached.
+      x-permission: run:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+        - $ref: '#/components/parameters/RunArtifactCursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/RunArtifactExecutionKey'
+        - $ref: '#/components/parameters/RunArtifactAttemptNo'
+      responses:
+        '200':
+          description: Page of the run's stored files, newest first
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunArtifactPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /runs/{r}/reports:
     get:
       operationId: listRunReports
@@ -15423,6 +15478,36 @@ components:
         `request_invalid` (`details[].path` = `cursor`).
       schema:
         type: string
+    RunArtifactCursor:
+      name: cursor
+      in: query
+      required: false
+      description: >-
+        Opaque cursor from `next_cursor` of `GET /v1/runs/{r}/artifacts`; ordering `(created_at, id)` descending
+        (00 §9.1). The query scopes it to the run named in the path. A value this endpoint did not issue is 422
+        `request_invalid` (`details[].path` = `cursor`).
+      schema:
+        type: string
+    RunArtifactExecutionKey:
+      name: execution_key
+      in: query
+      required: false
+      description: >-
+        Only the files of this execution, 64 lowercase hex. Goes with `attempt_no`: one without the other, a blank,
+        repeated or malformed value is 422 `request_invalid`.
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{64}$'
+    RunArtifactAttemptNo:
+      name: attempt_no
+      in: query
+      required: false
+      description: >-
+        Only the files of this attempt, a positive integer. Goes with `execution_key`: one without the other, a blank,
+        repeated or malformed value is 422 `request_invalid`.
+      schema:
+        type: integer
+        minimum: 1
     ReportComparisonCursor:
       name: cursor
       in: query
@@ -17951,6 +18036,95 @@ components:
           type: integer
           minimum: 1
           description: The stored occurrence count of the code.
+    RunArtifactPage:
+      type: object
+      additionalProperties: false
+      description: One page of `GET /v1/runs/{r}/artifacts`.
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/RunArtifact'
+        next_cursor:
+          type: [string, 'null']
+          description: The opaque cursor of the next page, or `null` on the last page.
+    RunArtifact:
+      type: object
+      additionalProperties: false
+      description: >-
+        One stored file of a run, as the run page lists it. It carries no object key, checksum, file name or address;
+        `GET /v1/artifacts/{a}/download-url` is the only route that issues one.
+      required:
+        - artifact_id
+        - kind
+        - media_type
+        - bytes
+        - state
+        - sensitivity
+        - content_gated
+        - execution_key
+        - attempt_no
+        - created_at
+        - view
+        - unavailable_reason
+      properties:
+        artifact_id: { type: string, format: uuid }
+        kind:
+          type: string
+          enum:
+            [
+              trace,
+              video,
+              screenshot,
+              raw_report,
+              dom_snapshot,
+              a11y_snapshot,
+              patch,
+              ui_hierarchy,
+              requirement_document,
+              requirement_image,
+            ]
+        media_type: { type: string }
+        bytes:
+          type: [integer, 'null']
+          description: The stored length; `null` when `content_gated` is true, as in `GET /v1/artifacts/{a}`.
+        state:
+          type: string
+          enum: [pending_upload, uploaded, ready, rejected, pending_delete, deleted]
+        sensitivity:
+          type: string
+          enum: [normal, sensitive]
+          description: The effective classification, by the rule of `GET /v1/artifacts/{a}`.
+        content_gated:
+          type: boolean
+          description: >-
+            True when the caller may not read the content: the file is sensitive and the caller lacks
+            `artifact:read_sensitive`, or the file is being or already deleted.
+        execution_key:
+          type: [string, 'null']
+          description: The execution the file belongs to, 64 lowercase hex.
+        attempt_no:
+          type: [integer, 'null']
+          description: The attempt of that execution the file belongs to.
+        created_at: { type: string, format: date-time }
+        view:
+          type: [string, 'null']
+          enum: [report, trace, null]
+          description: >-
+            The page the file can open in on this deployment: `report` for a ready HTML raw report, `trace` for a
+            ready zipped trace, each not flagged by the secret scan and only when the viewer origin it needs is
+            configured; otherwise `null`. Independent of `content_gated`.
+        unavailable_reason:
+          type: [string, 'null']
+          enum: [not_ready, rejected, flagged, deleted, null]
+          description: >-
+            Why the file offers no action at all; `null` when it does. `not_ready` is `pending_upload` or `uploaded`,
+            `rejected` is `rejected`, `deleted` is `pending_delete` or `deleted`, `flagged` is a ready file the secret
+            scan flagged.
     RunReportPage:
       type: object
       additionalProperties: false

@@ -55,6 +55,11 @@ public static class EvidenceEndpoints
             .Produces<DownloadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Issue a short-lived presigned download URL for one artifact");
 
+        group.MapGet("/runs/{r:guid}/artifacts", RunArtifactEndpoints.ListRunArtifactsAsync)
+            .AllowApiToken()
+            .Produces<RunArtifactPage>(StatusCodes.Status200OK)
+            .WithSummary("List one run's stored files, newest first");
+
         group.MapGet("/runs/{r:guid}/reports", ReportReadEndpoints.ListRunReportsAsync)
             .AllowApiToken()
             .Produces<RunReportPage>(StatusCodes.Status200OK)

@@ -1202,6 +1202,10 @@ public static partial class IsolationRouteCases
         // control answers 200 with the pending body because the world stores no evaluation.
         ObjectCase("GET", "/v1/runs/{r}/decision", p => [("run", p.RunId)], id =>
             new(HttpMethod.Get, $"/v1/runs/{id}/decision"), ownControl: true),
+        // The run's file page is the same read shape: another org's run is the 404 not_found of GET /v1/runs/{r}, and
+        // the own-project control answers 200.
+        ObjectCase("GET", "/v1/runs/{r}/artifacts", p => [("run", p.RunId)], id =>
+            new(HttpMethod.Get, $"/v1/runs/{id}/artifacts"), ownControl: true),
         // The run's report page is addressed by the run id alone: another org's run is the 404 not_found of
         // GET /v1/runs/{r}, and the own-project control answers 200 with an empty page because the world stores no
         // raw_report row.
