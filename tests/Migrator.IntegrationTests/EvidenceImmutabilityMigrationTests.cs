@@ -13,7 +13,7 @@ namespace Migrator.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class EvidenceImmutabilityMigrationTests
 {
-    private const string Migration = "0208_evidence_immutability.sql";
+    private const string Migration = "0210_evidence_immutability.sql";
 
     private const string Rows = """
         select (select string_agg(to_jsonb(a)::text, E'\n' order by a.id) from public.artifact a)

@@ -39,6 +39,12 @@ public sealed partial class ReconcileRunTests
             "{\"evidence_revision\":1.5}",
             "{\"other\":1}",
             "{\"evidence_revision\":1,\"other\":1}",
+            "",
+            "{",
+            "{\"evidence_revision\":1,\"evidence_revision\":2}",
+            "{\"evidence_revision\":null}",
+            "{\"evidence_revision\":true}",
+            "{\"evidence_revision\":2147483648}",
         ];
 
         foreach (var body in bodies)
@@ -49,6 +55,22 @@ public sealed partial class ReconcileRunTests
             answer.ErrorCode.ShouldBe("request_invalid", body);
         }
 
+        await ShouldHaveQueuedNothingAsync(world);
+    }
+
+    [Fact]
+    public async Task Post_RevisionDecidedByAnotherEvaluatorVersion_Is409_AndQueuesNothing()
+    {
+        await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartWithQueueAsync(attemptsSkip: 1, database: owned.Name);
+        await StartFrozenUnevaluatedRunAsync(world);
+        await SeedEvaluationAsync(world, world.RunId);
+        await using var host = await OperatorReevaluationHost.StartAsync(_fixture, owned.Name);
+
+        var answer = await host.AskAsync(world.Org, world.RunId);
+
+        answer.Status.ShouldBe(HttpStatusCode.Conflict, answer.ErrorMessage);
+        answer.ErrorCode.ShouldBe("evaluator_changed");
         await ShouldHaveQueuedNothingAsync(world);
     }
 

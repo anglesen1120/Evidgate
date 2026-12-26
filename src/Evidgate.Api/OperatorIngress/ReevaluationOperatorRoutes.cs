@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Evaluation;
 using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.Extensions.Options;
@@ -64,7 +65,7 @@ internal static class ReevaluationOperatorRoutes
 
         await using var command = staff.DataSource.CreateCommand(
             "select outcome, task_id, revision_no from evidgate.run_reevaluation_request("
-            + "@hashes, @org_id, @run_id, @revision, @queue, @task_type, @request_id, @trace_id)");
+            + "@hashes, @org_id, @run_id, @revision, @queue, @evaluator_version, @request_id, @trace_id)");
         command.Parameters.Add(new NpgsqlParameter("hashes", NpgsqlDbType.Array | NpgsqlDbType.Bytea) { Value = hashes });
         command.Parameters.AddWithValue("org_id", o);
         command.Parameters.AddWithValue("run_id", r);
@@ -74,7 +75,7 @@ internal static class ReevaluationOperatorRoutes
         });
         command.Parameters.AddWithValue(
             "queue", TaskQueueRouting.QueueFor(tasks.Value, EvidenceRevisionFrozenContract.OutboxTaskType));
-        command.Parameters.AddWithValue("task_type", EvidenceRevisionFrozenContract.OutboxTaskType);
+        command.Parameters.AddWithValue("evaluator_version", IPolicyEvaluator.EvaluatorVersion);
         command.Parameters.Add(new NpgsqlParameter<string?>("request_id", SupportRequestIds.RequestId));
         command.Parameters.Add(new NpgsqlParameter<string?>("trace_id", SupportRequestIds.TraceId));
 
@@ -111,6 +112,8 @@ internal static class ReevaluationOperatorRoutes
                 Error.Conflict("no_frozen_revision", "the run has no frozen evidence revision yet")),
             "revision_unknown" => Result.Failure<ReevaluationAccepted>(
                 Error.Unprocessable("revision_unknown", "the run has no frozen evidence revision with that number")),
+            "evaluator_changed" => Result.Failure<ReevaluationAccepted>(Error.Conflict(
+                "evaluator_changed", "the revision holds the verdict of another evaluator version, which stays")),
             var other => throw new InvalidOperationException($"run_reevaluation_request answered '{other}'"),
         };
     }

@@ -39,6 +39,23 @@ public sealed partial class ReconcileRunTests
     }
 
     [Fact]
+    public async Task LateUpload_AfterTheLateWindow_StoresTheFileAndAsksForNoRevision()
+    {
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartWithQueueAsync(attemptsSkip: 1, database: database.Name);
+        var runId = (await StartIncompleteRunAsync(world)).RunId;
+        await CloseLateWindowAsync(world, runId);
+        var late = await SeedFileAsync(world, "screenshot", "uploaded");
+        const string asked = "task_type = 'orchestrator.run.reconcile' and payload ->> 'late_evidence' = 'true'";
+        var before = await world.CountAsync("outbox", asked);
+
+        await InTenantAsync(world, services => CompleteUploadAsync(services, late));
+
+        (await world.ScalarAsync<string>($"select state from public.artifact where id = '{late}'")).ShouldBe("ready");
+        (await world.CountAsync("outbox", asked)).ShouldBe(before);
+    }
+
+    [Fact]
     public async Task CountedFileWithdrawn_OnAFinishedRun_AppendsARevisionWithoutIt()
     {
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();

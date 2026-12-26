@@ -16,10 +16,12 @@ public sealed partial class ReconcileRunTests
         await using var world = await StartWithQueueAsync(attemptsSkip: 1, database: owned.Name);
         await StartFrozenUnevaluatedRunAsync(world);
         await using var host = await OperatorReevaluationHost.StartAsync(_fixture, owned.Name);
+        var announced = await world.CountAsync("outbox", "true");
 
         var answer = await host.AskAsync(world.Org, world.RunId);
 
         answer.Status.ShouldBe(HttpStatusCode.Accepted, answer.ErrorMessage);
+        (await world.CountAsync("outbox", "true")).ShouldBe(announced, "other subscribers of a freeze do not run again");
         answer.Body.GetProperty("evidence_revision").GetInt32().ShouldBe(1);
         (await FrozenEvaluationTaskCountAsync(world)).ShouldBe(1);
         (await EvaluationRowsAsync(world)).ShouldBe(0, "the ask queues; the handler decides");

@@ -1,4 +1,4 @@
--- 0208_evidence_immutability.sql
+-- 0210_evidence_immutability.sql
 --
 -- A stored result file can no longer be changed behind a decision. Once an artifact has left `pending_upload` and
 -- `uploaded` (so `ready` and every later state), the columns that say which file it is and where it belongs are
@@ -123,7 +123,8 @@ alter table public.evidence_revision add column if not exists attempt_watermark 
 -- Admits one ask for a new evaluation of a run: a live operator session with a sign-in at most 15 minutes old
 -- (database clock), a run of the named org that is not canceled, and a frozen evidence revision (the newest, or the
 -- one named). The task and the org's audit row commit together; nothing is written on a refusal.
--- Outcomes: queued, unauthenticated, sign_in_required, not_found, run_canceled, no_frozen_revision, revision_unknown.
+-- Outcomes: queued, unauthenticated, sign_in_required, not_found, run_canceled, no_frozen_revision, revision_unknown,
+-- evaluator_changed.
 -- Grants: execute to evidgate_operator_auth only. No table privilege changes.
 -- Lock: a new function locks nothing existing.
 -- Rollback: drop function evidgate.run_reevaluation_request(bytea[], uuid, uuid, integer, text, text, text, text).
@@ -133,7 +134,7 @@ create or replace function evidgate.run_reevaluation_request(
   p_run_id uuid,
   p_revision integer,
   p_queue text,
-  p_task_type text,
+  p_evaluator_version text,
   p_request_id text,
   p_trace_id text)
 returns table (outcome text, task_id uuid, revision_no integer)
@@ -194,10 +195,19 @@ begin
     return;
   end if;
 
+  -- A revision holds one live verdict. One made by another evaluator version keeps that place, and the task could
+  -- only fail on it.
+  if exists (select 1 from public.evaluation v
+              where v.org_id = p_org_id and v.run_id = p_run_id and v.evidence_revision = v_revision_no
+                and v.mode = 'live' and v.evaluator_version <> p_evaluator_version) then
+    return query select 'evaluator_changed'::text, null::uuid, null::integer;
+    return;
+  end if;
+
   -- Its own task, not the reconcile event: the outbox row of a frozen revision is announced once and also feeds
   -- other subscribers, which must not run again.
   insert into public.task (id, org_id, queue, task_type, payload, idempotency_key)
-  values (v_task, p_org_id, p_queue, p_task_type,
+  values (v_task, p_org_id, p_queue, 'orchestrator.evidence.revision_frozen',
           pg_catalog.jsonb_build_object(
             'org_id', p_org_id, 'project_id', v_project, 'run_id', p_run_id,
             'evidence_revision_id', v_revision_id, 'evidence_revision_no', v_revision_no),

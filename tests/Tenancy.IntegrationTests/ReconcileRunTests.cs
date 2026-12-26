@@ -971,6 +971,20 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         comparison.ShardsClosed.ShouldBe(0);
     }
 
+    [Fact]
+    public async Task Reconcile_ChangedFileWhileAShardIsOpen_WaitsWithoutComparingEvents()
+    {
+        await using var world = await StartAsync();
+        var runId = world.RunId;
+        await SetRunStateAsync(world, runId, "collecting");
+        await StoreEventsAsync(world, runId, new StoredEvent(Producer, 1, "test.started", null));
+
+        var outcome = await ReconcileAsync(world, runId, lateTrigger: true);
+
+        outcome.Disposition.ShouldBe(ReconcileDisposition.Pending, Describe(outcome));
+        outcome.Comparison.ShouldBeNull("a file that finished cannot close a shard, so no event is aggregated for it");
+    }
+
     /// <summary>
     /// A <c>test.finished</c> reported by <b>another</b> producer of the same run clears the attempt: the status is the
     /// run's, not the shard's, so a started attempt that finished anywhere in the run reported its status and no
