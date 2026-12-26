@@ -20,7 +20,7 @@ import {
   validateEnvelope,
   warningsOf,
 } from './identity-resolve.testing.js';
-import { computeExecutionKey } from './executionKey.js';
+import { computeExecutionKey } from '@evidgate/variant';
 import type { SidecarFs } from './sidecar.js';
 
 describe('reporter identity wiring', () => {

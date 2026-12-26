@@ -152,7 +152,7 @@ function stoppedByFlag(values: ParsedValues): StoppedByValue | undefined {
   return raw;
 }
 
-function flagSwitch(values: ParsedValues, flag: string): boolean {
+export function flagSwitch(values: ParsedValues, flag: string): boolean {
   const value = values[flag];
   if (value === undefined) {
     return false;

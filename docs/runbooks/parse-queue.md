@@ -66,8 +66,8 @@ The server picks the parser from the run manifest, `shard_plan.shards[].producer
 `artifact_missing`, so it cannot pass. An HTML page with no producer word, and a named producer that has no parser (for
 example `playwright`), count as nothing to read. `producer_ambiguous` (shards name different producers),
 `producer_invalid` (not lowercase letters, digits and `-`) and `parser_unavailable` (this Worker has not loaded the
-parser) also count as unread. `evidgate manifests build` does not write the word yet: add it to the manifest before
-`manifests upload`.
+parser) also count as unread. `evidgate manifests build --producer-kind <word>` writes the word on every shard
+(`contracts/cli.md`, `manifests build`).
 
 ## Cap and slots
 

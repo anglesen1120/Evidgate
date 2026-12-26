@@ -11,7 +11,7 @@ export const MAX_TESTS = 10_000;
 /** Members accepted from one execution-plan read. */
 export const MAX_MEMBERS = 10_000;
 /** Offending tests named in a refusal; the rest are counted, not printed. */
-const MAX_DETAILS = 20;
+export const MAX_DETAILS = 20;
 /** File and each title segment are clipped to this many characters in a refusal. */
 const MAX_DESCRIBED_CHARS = 200;
 
@@ -258,7 +258,7 @@ export function assertMembersExercised(
 }
 
 /** At most `MAX_DETAILS` named items, then one line counting the rest (`total` if given). */
-function boundedDetails(named: readonly string[], total = named.length): string[] {
+export function boundedDetails(named: readonly string[], total = named.length): string[] {
   const shown = named.slice(0, MAX_DETAILS);
   const remaining = total - shown.length;
   return remaining > 0 ? [...shown, `(${remaining} more)`] : shown;
