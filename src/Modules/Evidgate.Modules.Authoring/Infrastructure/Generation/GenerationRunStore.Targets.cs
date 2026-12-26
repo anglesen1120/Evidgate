@@ -18,6 +18,7 @@ internal sealed partial class GenerationRunStore
         Guid projectId,
         AuthoringGenerationSql.RunRow row,
         string? content,
+        GenerationSource? sent,
         CancellationToken cancellationToken)
     {
         var criteria = await ReadCriteriaAsync(orgId, projectId, row.AiSettingsRef, cancellationToken).ConfigureAwait(false);
@@ -54,7 +55,8 @@ internal sealed partial class GenerationRunStore
             content,
             current?.ChecklistItemIds ?? refs.ItemIds,
             current?.Targets ?? [],
-            criteria);
+            criteria,
+            sent?.Records ?? []);
         return output is null
             ? new ReadAnswer(null, [], new GenerationTerminal(
                 "failed", "llm_schema_violation", GenerationRunMapping.ValidateStage, "llm_schema_violation", false, null, null))

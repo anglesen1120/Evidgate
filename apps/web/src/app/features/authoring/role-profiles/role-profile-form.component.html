@@ -126,7 +126,7 @@
         <app-field-requirement [convention]="'mostly-optional'" [required]="true" />
       </legend>
       <div class="flex flex-wrap gap-x-(--eg-space-5) gap-y-(--eg-space-3)">
-        @for (kind of kinds; track kind) {
+        @for (kind of kinds(); track kind) {
           <label
             class="flex min-h-(--eg-control-sm) items-center gap-(--eg-space-2) pointer-coarse:min-h-(--eg-control-touch)"
             [for]="'role-kind-' + kind"
@@ -135,10 +135,20 @@
               [inputId]="'role-kind-' + kind"
               [aria-labelledby]="'role-kind-label-' + kind"
               [checked]="store.draft().allowed_output_kinds.includes(kind)"
-              [disabled]="locked()"
+              [disabled]="locked() || closedKinds.has(kind)"
               (checkedChange)="chooseKind(kind, $event === true)"
             />
-            <span [id]="'role-kind-label-' + kind">{{ kindLabel(kind) }}</span>
+            <span [id]="'role-kind-label-' + kind"
+              >{{ kindLabel(kind) }}
+              @if (closedKinds.has(kind)) {
+                <span
+                  class="text-muted-foreground"
+                  data-role-kind-closed
+                  i18n="@@authoring.role-profiles.kind-closed"
+                  >(not available yet)</span
+                >
+              }
+            </span>
           </label>
         }
       </div>

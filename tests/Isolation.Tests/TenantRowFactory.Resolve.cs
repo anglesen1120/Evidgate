@@ -486,6 +486,12 @@ internal sealed partial class TenantRowFactory
         }
 
         CopyScriptRevisionFields(table, org, scriptSibling, values);
+        ApplyResultTextRunKind(table, values);
+        if (createMissingParents && string.Equals(table, "public.authoring_result_text", StringComparison.Ordinal))
+        {
+            await GiveResultTextItsRunAsync(org, values, cancellationToken);
+        }
+
         return values;
     }
 

@@ -103,6 +103,38 @@
         },
         "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423007",
+        "seed_code": "pm",
+        "seed_version": 1,
+        "output_kind": "release_summary",
+        "locale": "vi",
+        "profile_defaults": {
+          "name": "Tóm tắt phát hành PM (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "vi",
+          "style_instructions": "Nêu phạm vi và phần còn thiếu bằng câu ngắn.",
+          "allowed_output_kinds": ["release_summary"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423008",
+        "seed_code": "developer",
+        "seed_version": 1,
+        "output_kind": "failure_triage",
+        "locale": "en",
+        "profile_defaults": {
+          "name": "Developer failure triage (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "en",
+          "style_instructions": "Name the observed failure and one next check.",
+          "allowed_output_kinds": ["failure_triage"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
       }
     ],
     "next_cursor": null

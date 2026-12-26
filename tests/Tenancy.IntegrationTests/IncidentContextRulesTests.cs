@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Domain;
+using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Shouldly;
 using Xunit;
@@ -15,10 +16,10 @@ public sealed class IncidentContextRulesTests
     public void Clean_StripsAnsiControlsAndBidi_KeepsNewlineAndTab()
     {
         var raw = "\x1B[31mError\x1B[0m\nline\t2\r\x00\x7F\u0085\u061C\u202E end\u2066";
-        IncidentErrorText.Clean(raw).ShouldBe("Error\nline\t2 end");
-        IncidentErrorText.Clean("a\x1B]0;title\u0007b").ShouldBe("ab");
-        IncidentErrorText.Clean("a\x1B]0;title\x1B\\b").ShouldBe("ab");
-        IncidentErrorText.Clean(null).ShouldBeEmpty();
+        UntrustedErrorText.Clean(raw).ShouldBe("Error\nline\t2 end");
+        UntrustedErrorText.Clean("a\x1B]0;title\u0007b").ShouldBe("ab");
+        UntrustedErrorText.Clean("a\x1B]0;title\x1B\\b").ShouldBe("ab");
+        UntrustedErrorText.Clean(null).ShouldBeEmpty();
     }
 
     [Fact]
@@ -50,9 +51,9 @@ public sealed class IncidentContextRulesTests
     [Fact]
     public void TruncateRunes_CountsCodePointsNotUtf16Units()
     {
-        IncidentErrorText.TruncateRunes(new string('e', 600), 512).Length.ShouldBe(512);
+        UntrustedErrorText.TruncateRunes(new string('e', 600), 512).Length.ShouldBe(512);
         var emoji = char.ConvertFromUtf32(0x1F600);
-        var cut = IncidentErrorText.TruncateRunes(string.Concat(Enumerable.Repeat(emoji, 513)), 512);
+        var cut = UntrustedErrorText.TruncateRunes(string.Concat(Enumerable.Repeat(emoji, 513)), 512);
         cut.ShouldBe(string.Concat(Enumerable.Repeat(emoji, 512)));
         cut.Length.ShouldBe(1024);
     }

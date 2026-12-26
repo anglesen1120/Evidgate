@@ -173,12 +173,20 @@ internal static class ReleaseDecisionSql
     /// <summary>
     /// The same row for a caller that names a project: a decision taken under another project's policy matches nothing.
     /// </summary>
-    internal const string LatestOfProject = LatestColumns + LatestWhere + """
+    internal const string LatestOfProject = LatestColumns + LatestWhere + OfProject + LatestOrder;
+
+    /// <summary>One stored aggregate of the release by id, under the same project rule.</summary>
+    internal const string ByIdOfProject = LatestColumns + LatestWhere + OfProject + """
+
+           and d.id = @decision_id
+        """;
+
+    private const string OfProject = """
 
            and exists (
                  select 1 from public.policy_revision p
                   where p.org_id = d.org_id and p.id = d.policy_revision_id and p.project_id = @project_id)
-        """ + LatestOrder;
+        """;
 
     private const string LatestColumns = """
         select d.id as "Id",

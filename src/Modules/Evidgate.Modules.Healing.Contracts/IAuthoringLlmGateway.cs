@@ -76,6 +76,8 @@ public enum AuthoringOutputSchema
     TestCasesV1,
     ChecklistTranslationV1,
     TestCasesTranslationV1,
+    ReleaseSummaryV1,
+    FailureTriageV1,
 }
 
 /// <summary>Why the gateway placed no answer.</summary>

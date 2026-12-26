@@ -10235,7 +10235,21 @@ paths:
         translate writes new drafts under the same parent and leaves its sources unchanged;
         `target_language` is required and must be enabled in the AI settings
         (`language_not_enabled`), and an answer that loses a step, number, placeholder, URL or quoted
-        identifier fails the run. An absent `action` is `required` and an unknown one `invalid`. A
+        identifier fails the run.
+        `action = release_summary` (`release_id`) and `action = failure_triage` (`run_id`, and
+        `evidence_revision`, else the newest frozen one) write cited text from stored results and no
+        draft. Beside `authoring:generate` a summary needs `decision:read` and `run:read` and a
+        triage needs `run:read` (403 `forbidden`, checked before anything is read). The facts sent are
+        those of `authoring-generation-result-facts.v1.json`; a triage lists at most 20 failed test
+        cases. Refused with 422: `release_not_found` or `run_not_found` (unknown, another tenant's and
+        another project's read the same), `no_decision` at `/release_id`, `no_evidence_revision` or
+        `nothing_to_triage` at `/run_id`, `revision_not_found` at `/evidence_revision`.
+        `target_language` is optional for both: it must be enabled in the AI settings, and absent it
+        is the role profile's language, else the project's first one. An answer with a statement that
+        cites no sent fact, with a number written in digits that no cited fact holds, or with any extra
+        member is refused as a whole like any unusable answer. Such a generation is never accepted
+        into a checklist or case.
+        An absent `action` is `required` and an unknown one `invalid`. A
         member another action reads is `not_supported` at its own path. A request
         whose stored answer exists in the project is served from it: `cache_hit` is true,
         `credit_cost_micro` 0, no credit is checked and no call is placed. The stored-answer key
@@ -15624,7 +15638,7 @@ components:
       description: Narrows the catalogue to one output kind.
       schema:
         type: string
-        enum: [checklist, test_case]
+        enum: [checklist, test_case, release_summary, failure_triage]
     Limit:
       name: limit
       in: query
@@ -16645,11 +16659,12 @@ components:
       in: query
       required: false
       description: >-
-        The action filter: `checklist`, `test_case`, `rebuild` or `translate`. Any other value is
+        The action filter: `checklist`, `test_case`, `rebuild`, `translate`, `release_summary` or
+        `failure_triage`. Any other value is
         422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
       schema:
         type: string
-        enum: [checklist, test_case, rebuild, translate]
+        enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage]
     GenerationStateFilter:
       name: state
       in: query
@@ -23289,7 +23304,23 @@ components:
       additionalProperties: false
       required: [action]
       properties:
-        action: { type: string, enum: [checklist, test_case, rebuild, translate] }
+        action:
+          {
+            type: string,
+            enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage],
+          }
+        release_id:
+          type: string
+          format: uuid
+          description: The release a release_summary reads.
+        run_id:
+          type: string
+          format: uuid
+          description: The run a failure_triage reads.
+        evidence_revision:
+          type: integer
+          minimum: 1
+          description: The frozen evidence revision a failure_triage reads; absent means the newest one.
         intake_id: { type: string, format: uuid }
         requirement_ids:
           type: array
@@ -23360,7 +23391,11 @@ components:
         [generation_id, action, state, outcome_code, model_tier, cost_micro, cache_hit, created_at]
       properties:
         generation_id: { type: string, format: uuid }
-        action: { type: string, enum: [checklist, test_case, rebuild, translate] }
+        action:
+          {
+            type: string,
+            enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage],
+          }
         state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
         outcome_code:
           type: [string, 'null']
@@ -23441,7 +23476,11 @@ components:
       properties:
         generation_id: { type: string, format: uuid }
         version: { type: integer, minimum: 1 }
-        action: { type: string, enum: [checklist, test_case, rebuild, translate] }
+        action:
+          {
+            type: string,
+            enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage],
+          }
         state: { type: string, enum: [queued, running, succeeded, failed, blocked, canceled] }
         outcome_code:
           type: [string, 'null']
@@ -23497,6 +23536,121 @@ components:
           type: string
           format: uuid
           description: The tracker bug a regression run read; absent when none.
+        result_text:
+          $ref: '#/components/schemas/GenerationResultTextDto'
+    GenerationResultTextDto:
+      type: object
+      description: >-
+        The stored text of a succeeded release_summary or failure_triage generation, absent otherwise.
+        It is served only to a caller who may read the facts behind it (403 `forbidden` otherwise).
+        `decision`, `completeness`, `missing_evidence` and `tests` come from the stored facts, never from
+        the model's text. The text does not change when newer evidence arrives; `newer_evidence` says so.
+      additionalProperties: false
+      required:
+        [
+          kind,
+          suggestion,
+          statements,
+          facts,
+          decision,
+          completeness,
+          missing_evidence,
+          tests,
+          newer_evidence,
+        ]
+      properties:
+        kind: { type: string, enum: [release_summary, failure_triage] }
+        suggestion:
+          type: boolean
+          description: Always true; the text is a suggestion written by a model, not a finding.
+        statements:
+          type: array
+          items: { $ref: '#/components/schemas/GenerationResultStatementDto' }
+        facts:
+          type: array
+          description: The numbered facts the model was given; a citation names one by `number`.
+          items: { $ref: '#/components/schemas/GenerationResultFactDto' }
+        decision:
+          type: [string, 'null']
+          enum: [PASS, FAIL, INCONCLUSIVE, null]
+          description: The stored release decision the summary read; null for a triage.
+        completeness: { type: string, enum: [complete, incomplete] }
+        missing_evidence:
+          type: array
+          description: What the stored facts say is missing; empty when nothing is.
+          items: { $ref: '#/components/schemas/GenerationResultMissingEvidenceDto' }
+        tests: { $ref: '#/components/schemas/GenerationResultTestsDto' }
+        newer_evidence:
+          type: boolean
+          description: True when the release has a newer decision or evidence, or the run a newer revision, than was read.
+    GenerationResultStatementDto:
+      type: object
+      description: One cited statement of a result text.
+      additionalProperties: false
+      required: [text, citations]
+      properties:
+        text: { type: string }
+        citations:
+          type: array
+          items: { type: integer, minimum: 1 }
+        hypothesis:
+          type: string
+          enum: [product, test, environment, data, unknown]
+          description: A triage observation's suggested kind of cause; it classifies nothing.
+        next_check:
+          type: string
+          description: What a developer could look at next; triage only.
+    GenerationResultFactDto:
+      type: object
+      description: One numbered stored fact; which members are present depends on `type`.
+      additionalProperties: false
+      required: [number, type]
+      properties:
+        number: { type: integer, minimum: 1 }
+        type: { type: string, enum: [release, component, run, failed_case] }
+        component: { type: string }
+        status: { type: string }
+        decision: { type: string, enum: [PASS, FAIL, INCONCLUSIVE] }
+        completeness: { type: string, enum: [complete, incomplete] }
+        reasons: { type: array, items: { type: string } }
+        missing: { type: array, items: { type: string } }
+        tests: { $ref: '#/components/schemas/GenerationResultTestsDto' }
+        components_total: { type: integer, minimum: 0 }
+        components_listed: { type: integer, minimum: 0 }
+        evidence_revision: { type: integer, minimum: 1 }
+        failed_total: { type: integer, minimum: 0 }
+        failed_listed: { type: integer, minimum: 0 }
+        title: { type: string }
+        attempts: { type: integer, minimum: 1 }
+        error_text: { type: string }
+        error_text_withheld:
+          type: boolean
+          description: True when the error text was not sent because it could not be masked safely.
+    GenerationResultMissingEvidenceDto:
+      type: object
+      description: One gap in the stored evidence.
+      additionalProperties: false
+      required: [component, codes]
+      properties:
+        component:
+          type: [string, 'null']
+          description: The release component, or null for the run or release as a whole.
+        codes: { type: array, items: { type: string } }
+    GenerationResultTestsDto:
+      type: object
+      description: Test counts of the stored facts, by outcome.
+      additionalProperties: false
+      required: [passed, failed, timed_out, error, blocked, skipped, flaky, unknown, no_result]
+      properties:
+        passed: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        timed_out: { type: integer, minimum: 0 }
+        error: { type: integer, minimum: 0 }
+        blocked: { type: integer, minimum: 0 }
+        skipped: { type: integer, minimum: 0 }
+        flaky: { type: integer, minimum: 0 }
+        unknown: { type: integer, minimum: 0 }
+        no_result: { type: integer, minimum: 0 }
     GenerationOutputRef:
       type: object
       description: One draft the run produced; identity only, the draft is read through its own route.
@@ -25767,7 +25921,7 @@ components:
           type: [array, 'null']
           description: >-
             One entry per generation action for this UTC month, zero entries included, or null without an account.
-          maxItems: 4
+          maxItems: 6
           items:
             $ref: '#/components/schemas/AiCreditActionUsageView'
     AiCreditActionUsageView:
@@ -25781,7 +25935,7 @@ components:
       properties:
         action:
           type: string
-          enum: [checklist, test_case, rebuild, translate]
+          enum: [checklist, test_case, rebuild, translate, release_summary, failure_triage]
         calls:
           type: integer
           format: int64
@@ -25844,7 +25998,7 @@ components:
           minimum: 1
         output_kind:
           type: string
-          enum: [checklist, test_case]
+          enum: [checklist, test_case, release_summary, failure_triage]
         locale:
           type: string
           enum: [vi, en]
@@ -25962,7 +26116,7 @@ components:
           minItems: 1
           items:
             type: string
-            enum: [checklist, test_case]
+            enum: [checklist, test_case, release_summary, failure_triage]
         seed:
           anyOf:
             - $ref: '#/components/schemas/RoleProfileSeed'
@@ -26093,7 +26247,7 @@ components:
           minimum: 1
         output_kind:
           type: string
-          enum: [checklist, test_case]
+          enum: [checklist, test_case, release_summary, failure_triage]
         locale:
           type: string
           enum: [vi, en]

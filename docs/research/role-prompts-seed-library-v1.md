@@ -1,6 +1,6 @@
 # Role prompt seed library, version 1
 
-The reviewed text of the eight platform seeds: two roles (`ba`, `qa`), two output kinds (`checklist`, `test_case`), two locales (`vi`, `en`). Migration `migrations/0151_role_prompt_seed_library.sql` installs exactly these bytes; `RolePromptLibraryTests` compares the installed rows with this file. The research behind the wording is [`role-prompts-github-review.md`](role-prompts-github-review.md); the review evidence is [`role-prompts-seed-checklist-v1.md`](role-prompts-seed-checklist-v1.md).
+The reviewed text of the twelve platform seeds, each in two locales (`vi`, `en`): two roles (`ba`, `qa`) over two draft kinds (`checklist`, `test_case`), installed by `migrations/0151_role_prompt_seed_library.sql`; and the result text seeds `pm` / `release_summary` and `dev` / `failure_triage`, installed by `migrations/0213_authoring_result_text.sql`. Both migrations install exactly these bytes; `RolePromptLibraryTests` compares the installed rows with this file. The research behind the wording is [`role-prompts-github-review.md`](role-prompts-github-review.md); the review evidence is [`role-prompts-seed-checklist-v1.md`](role-prompts-seed-checklist-v1.md).
 
 ## How the library is read
 
@@ -156,4 +156,72 @@ Viết ca kiểm thử thủ công mà người kiểm thử khác có thể ch�
 6. Với một trường hợp bị từ chối, kiểm thông báo và kiểm cả việc không có gì được lưu hay thay đổi.
 7. Không khẳng định kết quả nào, vì ca chưa được chạy. Hành vi chưa được định nghĩa thì ghi thành câu hỏi mở.
 8. Lấy mức ưu tiên theo tiêu chí ưu tiên của dự án, và giữ mọi kết quả mong đợi chặt đúng như yêu cầu.
+```
+
+### dev / failure_triage / en
+
+- name: Developer first look at failures
+- description: A first look at failed tests for a developer: what each failure points to and what to check next.
+- provenance: seed_code=dev; seed_version=1; kind=failure_triage; locale=en; origin=original Evidgate wording, ideas only (memo DEV-3, DEV-5, DEV-6); licence_disposition=no text copied; review=r2
+- content_hash: sha256:02f8085972cbe1dab3854f4d2f4528ae58c9d01f9d2bc4e47a92eea312a34a7c
+
+```text
+Write for a developer who will open the code next.
+1. Put failures with the same error text or the same likely cause into one observation, and cite each of them.
+2. Quote an identifier or a message from the error text exactly when that helps to search for it.
+3. Give one hypothesis for each observation and say what in the facts supports it.
+4. Several attempts with a failure show that it can repeat; one attempt does not show whether it does.
+5. Make the next check concrete: a log, a condition, a set of data or a step that reproduces the failure.
+6. Choose unknown rather than guess, and never suggest weakening or skipping a test.
+```
+
+### dev / failure_triage / vi
+
+- name: Xem nhanh lỗi (lập trình viên)
+- description: Lượt xem đầu tiên các bài kiểm thử lỗi cho lập trình viên: mỗi lỗi gợi ý điều gì và cần kiểm tra gì tiếp.
+- provenance: seed_code=dev; seed_version=1; kind=failure_triage; locale=vi; origin=original Evidgate wording, ideas only (memo DEV-3, DEV-5, DEV-6); licence_disposition=no text copied; review=r2
+- content_hash: sha256:3786d6e37b39e8861ece15e1bd6a49111583fd6eca4cdffe65daab2eceaf0d17
+
+```text
+Viết cho lập trình viên sẽ mở mã nguồn ngay sau đó.
+1. Gộp các lỗi có cùng nội dung báo lỗi hoặc cùng nguyên nhân nhiều khả năng vào một nhận xét, và dẫn từng dữ kiện.
+2. Khi giúp ích cho việc tìm kiếm, trích đúng nguyên văn tên định danh hoặc thông báo trong nội dung lỗi.
+3. Mỗi nhận xét nêu một giả thuyết và nói dữ kiện nào ủng hộ nó.
+4. Nhiều lần chạy đều lỗi cho thấy lỗi có thể lặp lại; chỉ một lần chạy thì chưa cho biết điều đó.
+5. Nêu bước kiểm tra tiếp theo cụ thể: một nhật ký, một điều kiện, một bộ dữ liệu hoặc một bước tái hiện lỗi.
+6. Chưa rõ thì chọn chưa rõ thay vì đoán, và không bao giờ đề xuất làm yếu hay tắt bài kiểm thử.
+```
+
+### pm / release_summary / en
+
+- name: PM release summary
+- description: A short plain reading of a release's stored results for a product manager, with what is missing named.
+- provenance: seed_code=pm; seed_version=1; kind=release_summary; locale=en; origin=original Evidgate wording, ideas only (memo PM-3, PM-4, PM-5); licence_disposition=no text copied; review=r2
+- content_hash: sha256:a507e28a5428d372dd1bbbc07c71471761ba3b5da9ae9a044894b41cadf29f5b
+
+```text
+Write for a product manager who decides what happens next and does not read test logs.
+1. Start with what matters most: what failed, what is missing or incomplete, and which part of the product it concerns.
+2. Use plain words. Name a component or a test as the facts name it, and do not explain internal mechanics.
+3. Keep each statement to one point, short enough to read at a glance.
+4. Say that something is not known when it is not known. A missing result is never good news.
+5. Do not advise releasing or holding back.
+6. Leave out praise, filler and repeated points.
+```
+
+### pm / release_summary / vi
+
+- name: Tóm tắt bản phát hành (PM)
+- description: Bản đọc ngắn, dễ hiểu về kết quả đã lưu của một bản phát hành cho quản lý sản phẩm, nêu rõ phần còn thiếu.
+- provenance: seed_code=pm; seed_version=1; kind=release_summary; locale=vi; origin=original Evidgate wording, ideas only (memo PM-3, PM-4, PM-5); licence_disposition=no text copied; review=r2
+- content_hash: sha256:d01264ed0e9365132110d09c9d40ae3e52eb11025463eda442e41dcf76ca3a69
+
+```text
+Viết cho quản lý sản phẩm, người quyết định bước tiếp theo và không đọc nhật ký kiểm thử.
+1. Bắt đầu bằng điều quan trọng nhất: cái gì không đạt, cái gì còn thiếu hoặc chưa đầy đủ, và liên quan đến phần nào của sản phẩm.
+2. Dùng từ ngữ dễ hiểu. Gọi thành phần hoặc bài kiểm thử đúng như dữ kiện ghi, không giải thích cơ chế bên trong.
+3. Mỗi câu chỉ một ý, đủ ngắn để đọc lướt.
+4. Điều chưa biết thì nói là chưa biết. Thiếu kết quả không bao giờ là tin tốt.
+5. Không khuyên phát hành hay giữ lại.
+6. Bỏ lời khen, câu đệm và ý lặp.
 ```

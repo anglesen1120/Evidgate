@@ -39,7 +39,8 @@ internal sealed record ListGenerationsQuery(
 internal static class GenerationVocabulary
 {
     /// <summary>The actions the table accepts.</summary>
-    internal static readonly string[] Actions = ["checklist", "test_case", "rebuild", "translate"];
+    internal static readonly string[] Actions =
+        ["checklist", "test_case", "rebuild", "translate", "release_summary", "failure_triage"];
 
     /// <summary>The states the table accepts.</summary>
     internal static readonly string[] States = ["queued", "running", "succeeded", "failed", "blocked", "canceled"];
@@ -138,12 +139,14 @@ internal sealed record GetGenerationQuery(Guid ProjectId, Guid GenerationId) : I
 /// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The caller, whose credential may be narrowed to one project.</param>
 /// <param name="tenant">The request's own tenant context.</param>
+/// <param name="resultTexts">The stored text of a result text run.</param>
 [Permission(Permissions.Authoring.Read)]
 internal sealed class GetGenerationQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant) : IQueryHandler<GetGenerationQuery, Result<GenerationDetailDto>>
+    IRequestTenantContextAccessor tenant,
+    ResultTextReader resultTexts) : IQueryHandler<GetGenerationQuery, Result<GenerationDetailDto>>
 {
     private const int ShortWaitBound = 1;
 
@@ -178,7 +181,29 @@ internal sealed class GetGenerationQueryHandler(
             : await RequirementPinsAsync(orgId, query.ProjectId, pins.RequirementVersionIds, cancellationToken)
                 .ConfigureAwait(false);
 
-        return Result.Success(new GenerationDetailDto(
+        GenerationResultTextDto? resultText = null;
+        if (row.State == "succeeded" && GenerationActionSpec.IsResultTextKind(row.Action))
+        {
+            var (text, denied) = await resultTexts
+                .ReadAsync(orgId, query.ProjectId, row.Id, row.Action, pins, cancellationToken)
+                .ConfigureAwait(false);
+            if (denied is not null)
+            {
+                return Result.Failure<GenerationDetailDto>(denied);
+            }
+
+            resultText = text;
+        }
+
+        return Result.Success(Detail(row, etaClass, requirements, pins.BugId) with { ResultText = resultText });
+    }
+
+    private static GenerationDetailDto Detail(
+        AuthoringGenerationQuerySql.DetailRow row,
+        string? etaClass,
+        IReadOnlyList<GenerationRequirementPinDto>? requirements,
+        Guid? bugId) =>
+        new(
             row.Id,
             row.Version,
             row.Action,
@@ -202,8 +227,7 @@ internal sealed class GetGenerationQueryHandler(
             row.AcceptedRefs is null ? [] : Elements(row.AcceptedRefs),
             row.Error is null ? null : ErrorOf(row.Error),
             requirements,
-            pins.BugId));
-    }
+            bugId);
 
     // One extra query only when the run pinned requirements; a version gone from the project is omitted.
     private async Task<IReadOnlyList<GenerationRequirementPinDto>> RequirementPinsAsync(
