@@ -1,0 +1,22 @@
+{
+  "name": "@evidgate/load-generator",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "dist/main.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@evidgate/cli": "*",
+    "@evidgate/sdk": "*",
+    "@evidgate/variant": "*"
+  }
+}
