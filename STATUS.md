@@ -175,7 +175,6 @@ Not counted: #1574 (13.10.2-T5/T7, migration `0176`) and the other open PRs.
 | 04.1.3-T2 | T2.2c batch write half (open) and T2.2b AC5 O(1) counts | #961, #989, #993 |
 | 04.1.3-T3 | AC6/AC8 reconcile peak-memory proof; 100k walk and p95 proof | #979, #1004 |
 | 04.2.2-T3 | T3.2 Pilot-0 hand-builder removal and sidecar parity | #963, #970, #982, #987 |
-| 07.5.1-T1 | T1.2 operator route blocked on platform-operator auth (02.8.1) | #996, #1002 |
 | 09.2.1-T6 | T6.1 revision/platform/level/purpose/rename-history columns | #897, #902 |
 | 09.3.1-T7 | T7.3 rerun and T7.4 reprocess with the AC5 e2e | #903 |
 | 10.3.1-T5 | ruleset, routing and staging-every-rule drill | #1044, #1059, #1061 |
