@@ -41,6 +41,10 @@ internal sealed partial class ResultFactsReader(
     private const string ComponentMissingCode = "component_missing";
     private const string Missing = "missing";
 
+    // The reason codes of a stored decision that name evidence the release as a whole did not have.
+    private static readonly string[] ReleaseGaps =
+        ["manual_evidence_missing", "manual_case_not_executed", "aggregation_bound_exceeded"];
+
     /// <summary>
     /// The same facts a queued run was priced over, or null when they can no longer be read as they were. The stored
     /// references name the decision or the revision, so only what a fact holds can differ, and the hash shows it.
@@ -125,34 +129,46 @@ internal sealed partial class ResultFactsReader(
         var revisions = (await runs.ReadRevisionsAsync(projectId, counted, cancellationToken).ConfigureAwait(false))
             .ToDictionary(revision => new ReleaseRunRevision(revision.RunId, revision.RevisionNo));
         var byRun = executions.ToLookup(execution => execution.RunId);
-        var listed = components
+        var ordered = components
             .OrderBy(Rank)
             .ThenBy(component => component.ComponentId, StringComparer.Ordinal)
-            .Take(MaxComponents)
+            .Select(component => ComponentFact(component, revisions, byRun))
             .ToList();
+        var listed = ordered.Take(MaxComponents).ToList();
 
-        List<JsonObject> facts =
-        [
-            new JsonObject
-            {
-                ["type"] = "release",
-                ["decision"] = decision.DecisionValue,
-                ["completeness"] = decision.Completeness,
-                ["reasons"] = Codes(decision.Reasons),
-                ["components_total"] = components.Count,
-                ["components_listed"] = listed.Count,
-                ["tests"] = Tests(executions),
-            },
-            .. listed.Select(component => ComponentFact(component, revisions, byRun)),
-        ];
+        var release = new JsonObject
+        {
+            ["type"] = "release",
+            ["decision"] = decision.DecisionValue,
+            ["completeness"] = decision.Completeness,
+            ["reasons"] = Codes(decision.Reasons),
+            ["components_total"] = components.Count,
+            ["components_listed"] = listed.Count,
+            ["tests"] = Tests(executions),
+        };
+        var gaps = decision.Reasons.Where(ReleaseGaps.Contains).ToList();
+        if (gaps.Count > 0)
+        {
+            release[Missing] = Codes(gaps);
+        }
 
         var refs = new JsonObject
         {
             ["release_id"] = Id(decision.ReleaseId),
             ["decision_id"] = Id(decision.Id!.Value),
         };
-        return (Source(refs, facts, language), null);
+        return (Source(refs, [release, .. listed], Unlisted(ordered.Skip(MaxComponents)), language), null);
     }
+
+    // The cap bounds what the model reads, never what the answer says is missing.
+    private static JsonArray Unlisted(IEnumerable<JsonObject> components) =>
+        [.. components
+            .Where(fact => fact[Missing] is JsonArray { Count: > 0 })
+            .Select(fact => (JsonNode)new JsonObject
+            {
+                ["component"] = fact["component"]!.DeepClone(),
+                [Missing] = fact[Missing]!.DeepClone(),
+            })];
 
     private JsonObject ComponentFact(
         ReleaseComponentDecision component,
@@ -217,14 +233,21 @@ internal sealed partial class ResultFactsReader(
             outcome => KeyValuePair.Create(outcome, (JsonNode?)counts.GetValueOrDefault(outcome))));
     }
 
-    private static GenerationSource Source(JsonObject inputRefs, List<JsonObject> facts, string language)
+    private static GenerationSource Source(
+        JsonObject inputRefs, List<JsonObject> facts, JsonArray? unlistedGaps, string language)
     {
         var records = facts
             .Select((fact, index) => new AuthoringLlmInput(
                 string.Create(CultureInfo.InvariantCulture, $"fact:{index + 1}"),
                 GenerationEnvelopeBuilder.PromptText(fact)))
             .ToList();
-        var factsJson = new JsonObject { ["records"] = new JsonArray([.. facts]) }.ToJsonString();
+        var document = new JsonObject { ["records"] = new JsonArray([.. facts]) };
+        if (unlistedGaps is { Count: > 0 })
+        {
+            document["unlisted_gaps"] = unlistedGaps;
+        }
+
+        var factsJson = document.ToJsonString();
 
         // The digest of the facts is a reference of the run, so the cache key and the claim both see any change.
         inputRefs["target_language"] = language;

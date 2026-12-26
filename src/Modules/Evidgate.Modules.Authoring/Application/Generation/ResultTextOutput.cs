@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -21,8 +20,9 @@ internal sealed record ResultTextStatement(
 
 /// <summary>
 /// Parses the only output a release summary or failure triage accepts from a model. The schema keeps the shape
-/// closed; the two checks below keep the content tied to the facts that were sent: a statement names facts that
-/// exist, and every number it writes in digits occurs in one of the facts it names.
+/// closed; the checks below keep the content tied to the facts that were sent: a statement names facts that
+/// exist, and every number it writes in digits occurs in one of the facts it names. No statement carries a URL or a
+/// control or format character: the facts hold neither, and the text is shown without a human review.
 /// </summary>
 internal static partial class ResultTextOutput
 {
@@ -65,8 +65,9 @@ internal static partial class ResultTextOutput
             && statement.Citations.All(number => number >= 1 && number <= factCount));
 
     /// <summary>
-    /// True when no statement writes a decimal digit outside 0-9 and every number it writes occurs, as a whole
-    /// token, in the text of one fact it cites. The <c>fact:n</c> label does not count: only the record's text does.
+    /// True when no statement writes a numeric character outside 0-9 and every number it writes occurs, as a whole
+    /// token, in a value of one fact it cites. Neither the <c>fact:n</c> label nor a member name, which holds the
+    /// position of a list item, counts.
     /// </summary>
     /// <param name="statements">The statements, whose citations are already known to name a fact.</param>
     /// <param name="facts">The numbered fact records.</param>
@@ -85,7 +86,8 @@ internal static partial class ResultTextOutput
                 }
 
                 var cited = statement.Citations
-                    .SelectMany(number => NumberTokens().Matches(facts[number - 1].Text).Select(match => match.Value))
+                    .SelectMany(number => facts[number - 1].Text.Split('\n'))
+                    .SelectMany(line => NumberTokens().Matches(Value(line)).Select(match => match.Value))
                     .ToHashSet(StringComparer.Ordinal);
                 if (written.Any(field => field is not null
                         && NumberTokens().Matches(field).Any(match => !cited.Contains(match.Value))))
@@ -102,11 +104,19 @@ internal static partial class ResultTextOutput
         }
     }
 
-    // A decimal digit of another script would pass for a number and escape the token match.
+    // A record is one `member: value` line per member.
+    private static string Value(string line)
+    {
+        var at = line.IndexOf(": ", StringComparison.Ordinal);
+        return at < 0 ? line : line[(at + 2)..];
+    }
+
+    // A digit of another script, a superscript or a numeral sign would pass for a number and escape the token match.
     private static bool HasForeignDigit(string? text) =>
-        text is not null
-        && text.EnumerateRunes().Any(rune => !rune.IsAscii
-            && Rune.GetUnicodeCategory(rune) == UnicodeCategory.DecimalDigitNumber);
+        text is not null && text.EnumerateRunes().Any(rune => !rune.IsAscii && Rune.IsNumber(rune));
+
+    private static bool IsShowable(string text) =>
+        RoleProfileText.IsClean(text, allowLineBreaks: true) && !ResultFactText.HasUrl(text);
 
     // The schema has bounded the array, typed every member and made the citations unique.
     private static List<ResultTextStatement>? Read(string content)
@@ -126,7 +136,8 @@ internal static partial class ResultTextOutput
                 var nextCheck = item.TryGetProperty("next_check", out var check)
                     ? AuthoringText.Normalize(check.GetString())
                     : null;
-                if (string.IsNullOrWhiteSpace(text) || (nextCheck is not null && string.IsNullOrWhiteSpace(nextCheck)))
+                if (string.IsNullOrWhiteSpace(text) || (nextCheck is not null && string.IsNullOrWhiteSpace(nextCheck))
+                    || !IsShowable(text) || (nextCheck is not null && !IsShowable(nextCheck)))
                 {
                     return null;
                 }

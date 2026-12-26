@@ -33,7 +33,8 @@ internal static class ResultTextDocuments
         string factsJson,
         bool newerEvidence)
     {
-        var facts = Facts(factsJson);
+        using var document = JsonDocument.Parse(factsJson);
+        var facts = Facts(document.RootElement);
         var summary = kind == GenerationActionSpec.ReleaseSummaryAction;
 
         // The first record of the run's own type carries the figures of the whole answer.
@@ -47,15 +48,19 @@ internal static class ResultTextDocuments
             head.Completeness!,
             [.. facts
                 .Where(fact => fact.Missing is { Count: > 0 })
-                .Select(fact => new GenerationResultMissingEvidenceDto(fact.Component, fact.Missing!))],
+                .Select(fact => new GenerationResultMissingEvidenceDto(fact.Component, fact.Missing!)),
+                .. UnlistedGaps(document.RootElement)],
             head.Tests!,
             newerEvidence);
     }
 
-    private static List<GenerationResultFactDto> Facts(string factsJson)
-    {
-        using var document = JsonDocument.Parse(factsJson);
-        return [.. document.RootElement.GetProperty("records").EnumerateArray()
+    private static List<GenerationResultFactDto> Facts(JsonElement document) =>
+        [.. document.GetProperty("records").EnumerateArray()
             .Select((record, index) => record.Deserialize<GenerationResultFactDto>(Wire)! with { Number = index + 1 })];
-    }
+
+    // The components beyond what one summary lists: no fact of the model's, but still missing.
+    private static IEnumerable<GenerationResultMissingEvidenceDto> UnlistedGaps(JsonElement document) =>
+        document.TryGetProperty("unlisted_gaps", out var gaps)
+            ? gaps.Deserialize<List<GenerationResultMissingEvidenceDto>>(Wire)!
+            : [];
 }

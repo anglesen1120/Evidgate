@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "authoring-generation-release-summary.v1.json",
   "title": "Generated release summary v1",
-  "description": "The only output a release_summary generation accepts from a model: 1..12 short statements, each citing one or more of the numbered facts the server sent (authoring-generation-result-facts.v1.json). The document holds no decision, completeness or count member: those are shown from the stored facts. Unknown members are refused at both levels. The server also refuses the whole answer when a citation names no sent fact or when a number written in digits does not occur in a cited fact.",
+  "description": "The only output a release_summary generation accepts from a model: 1..12 short statements, each citing one or more of the numbered facts the server sent (authoring-generation-result-facts.v1.json). The document holds no decision, completeness or count member: those are shown from the stored facts. Unknown members are refused at both levels. The server also refuses the whole answer when a citation names no sent fact or when a number written in digits does not occur in a value of a cited fact, or when a text holds a URL or a control or format character.",
   "type": "object",
   "additionalProperties": false,
   "required": ["statements"],

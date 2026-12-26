@@ -68,7 +68,7 @@ internal sealed partial class ResultFactsReader
             .. await CaseFactsAsync(orgId, projectId, revision, listed, cancellationToken).ConfigureAwait(false),
         ];
         var refs = new JsonObject { ["run_id"] = Id(runId), ["evidence_revision"] = revision.RevisionNo };
-        return (Source(refs, facts, language), null);
+        return (Source(refs, facts, unlistedGaps: null, language), null);
     }
 
     private async Task<(RunRevisionFacts? Revision, Error? Refusal)> RevisionAsync(
