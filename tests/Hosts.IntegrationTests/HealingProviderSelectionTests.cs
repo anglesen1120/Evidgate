@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -154,6 +156,9 @@ public sealed class HealingProviderSelectionTests
         // Every host registers tenant scopes, and a module task that opens one is built with them; nothing connects.
         services.AddSingleton(NpgsqlDataSource.Create("Host=composition.invalid"));
         services.AddEvidgateTenancy();
+
+        // The snapshot tasks read page outlines through the evidence module, which this composition leaves out.
+        services.AddSingleton(Substitute.For<ISnapshotArtifactReader>());
         services.AddHealingModule(configuration, environment);
 
         return services;
