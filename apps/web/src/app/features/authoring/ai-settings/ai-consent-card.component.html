@@ -18,7 +18,7 @@
       [title]="failureText(failure)"
       [description]="requestIdText(failure.error.requestId)"
     />
-    @if (throttled(); as error) {
+    @if (retryPanel(); as error) {
       <app-retry-after
         [kind]="error.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
         [retryAfterSeconds]="error.retryAfterSeconds"
@@ -68,7 +68,11 @@
             <bdi class="font-medium">{{ provider() }}</bdi
             >.
           </p>
-          @if (view.pending) {
+          @if (view.byOther) {
+            <p class="m-0" i18n="@@authoring.ai-consent.offer-pending-other">
+              Another member made the waiting request. Turning AI on approves it.
+            </p>
+          } @else if (view.pending) {
             <p class="m-0" i18n="@@authoring.ai-consent.offer-pending">
               A request is already waiting. Turning AI on approves it.
             </p>
@@ -106,52 +110,84 @@
                   [inputId]="'ai-consent-test-data'"
                   [aria-labelledby]="'ai-consent-test-data-label'"
                   [checked]="testData()"
-                  [disabled]="store.busy()"
+                  [disabled]="store.busy() || retryPanel() !== null"
                   (checkedChange)="testData.set($event)"
                 />
                 <label
-                  hlmLabel
                   id="ai-consent-test-data-label"
                   for="ai-consent-test-data"
                   i18n="@@authoring.ai-consent.ack-test-data"
-                  >Only test data will be sent.</label
+                  >I confirm that only test data may be sent: no real personal or production
+                  data.</label
                 >
               </div>
-              <div class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)">
-                <hlm-checkbox
-                  [inputId]="'ai-consent-sole'"
-                  [aria-labelledby]="'ai-consent-sole-label'"
-                  [checked]="soleMember()"
-                  [disabled]="store.busy()"
-                  (checkedChange)="soleMember.set($event)"
-                />
-                <label
-                  hlmLabel
-                  id="ai-consent-sole-label"
-                  for="ai-consent-sole"
-                  i18n="@@authoring.ai-consent.ack-sole"
-                  >I am the only member and I approve this myself.</label
+              @if (!view.byOther) {
+                <div
+                  class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)"
                 >
-              </div>
-            </fieldset>
-            <button
-              hlmBtn
-              type="button"
-              data-ai-consent-turn-on
-              class="h-auto max-w-full justify-self-start whitespace-normal max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
-              [disabled]="!acknowledged()"
-              [attr.aria-disabled]="store.busy() || !store.retryWait.ready()"
-              [attr.aria-busy]="store.busy()"
-              (click)="turnOn()"
-            >
-              @if (store.busy()) {
-                <ng-container i18n="@@authoring.ai-consent.turning-on">Turning AI on…</ng-container>
-              } @else {
-                <ng-container i18n="@@authoring.ai-consent.turn-on"
-                  >Turn AI on for the organization</ng-container
-                >
+                  <hlm-checkbox
+                    [inputId]="'ai-consent-sole'"
+                    [aria-labelledby]="'ai-consent-sole-label'"
+                    [checked]="soleMember()"
+                    [disabled]="store.busy() || retryPanel() !== null"
+                    (checkedChange)="soleMember.set($event)"
+                  />
+                  <label
+                    id="ai-consent-sole-label"
+                    for="ai-consent-sole"
+                    i18n="@@authoring.ai-consent.ack-sole"
+                    >I am the only member of this organization and I approve this myself.</label
+                  >
+                </div>
               }
-            </button>
+            </fieldset>
+            @if (retryPanel() === null) {
+              <button
+                hlmBtn
+                type="button"
+                data-ai-consent-turn-on
+                class="h-auto max-w-full justify-self-start whitespace-normal max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
+                [disabled]="!acknowledged()"
+                [attr.aria-disabled]="store.busy() || !store.retryWait.ready()"
+                [attr.aria-busy]="store.busy()"
+                [attr.aria-describedby]="acknowledged() ? null : 'ai-consent-prerequisite'"
+                (click)="turnOn()"
+              >
+                <!-- Both labels hold one cell, so the button keeps its size while busy. -->
+                <span class="grid">
+                  <span class="col-start-1 row-start-1" [class.invisible]="store.busy()">
+                    @if (pendingProjects() === null) {
+                      <ng-container i18n="@@authoring.ai-consent.turn-on"
+                        >Turn AI on for the organization</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@authoring.ai-consent.turn-on-selected"
+                        >Turn AI on for the selected projects</ng-container
+                      >
+                    }
+                  </span>
+                  <span
+                    class="col-start-1 row-start-1"
+                    [class.invisible]="!store.busy()"
+                    i18n="@@authoring.ai-consent.turning-on"
+                    >Turning AI on…</span
+                  >
+                </span>
+              </button>
+              @if (!acknowledged()) {
+                <p id="ai-consent-prerequisite" class="m-0 text-sm text-muted-foreground">
+                  @if (view.byOther) {
+                    <ng-container i18n="@@authoring.ai-consent.tick-one"
+                      >Tick the box to turn AI on.</ng-container
+                    >
+                  } @else {
+                    <ng-container i18n="@@authoring.ai-consent.tick-both"
+                      >Tick both boxes to turn AI on.</ng-container
+                    >
+                  }
+                </p>
+              }
+            }
           } @else {
             <p class="m-0 text-muted-foreground" i18n="@@authoring.ai-consent.narrow">
               Use a wider screen to change consent.
@@ -225,14 +261,14 @@
           }
         }
       }
-
-      @if (view.kind === 'offer' || view.kind === 'manual' || view.kind === 'unconfigured') {
-        <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.ai-consent.manual-authoring">
-          Saving guidance does not turn AI on. Manual authoring remains available.
-        </p>
-      }
     </div>
   </app-request-state>
+
+  @if (showManualNote()) {
+    <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.ai-consent.manual-authoring">
+      Saving guidance does not turn AI on. Manual authoring remains available.
+    </p>
+  }
 </div>
 
 @if (withdrawing(); as id) {

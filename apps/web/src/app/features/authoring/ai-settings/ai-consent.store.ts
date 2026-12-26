@@ -62,10 +62,14 @@ export const AiConsentStore = signalStore(
       params: () => (canRead() ? store.session.currentOrg()?.id : undefined),
       loader: ({ params, abortSignal }) => readConsent(store.data, params, abortSignal),
     });
-    // Only an existing consent names people, and only "you" is ever named.
+    // Only "you" is ever named: by an existing consent, or to tell whose request is waiting.
     const me = resource({
-      params: () =>
-        consent.hasValue() && consent.value().latest?.state === 'active' ? true : undefined,
+      params: () => {
+        if (!consent.hasValue()) return undefined;
+        const { latest, soleConsentAvailable } = consent.value();
+        const offers = soleConsentAvailable && store.session.has(CONSENT_CONFIGURE);
+        return latest?.state === 'active' || offers ? true : undefined;
+      },
       loader: ({ abortSignal }) => store.identity.getMyProfile(abortSignal),
     });
     return { canRead, consent, me };
@@ -77,6 +81,14 @@ export const AiConsentStore = signalStore(
       return isApiRequestError(error) ? error.error : null;
     }),
     myId: computed(() => (store.me.hasValue() ? store.me.value().id : null)),
+    /** A failure that says how long to wait: the wait panel is then the one way to retry. */
+    throttled: computed(() => {
+      const error = store.failure()?.error;
+      return error?.kind === 'rate_limited' ||
+        (error?.kind === 'unavailable' && error.retryAfterSeconds !== null)
+        ? error
+        : null;
+    }),
   })),
   withProps((store) => ({
     view: computed((): ConsentView => {
@@ -86,10 +98,16 @@ export const AiConsentStore = signalStore(
       const { provider, soleConsentAvailable, latest } = store.consent.value();
       if (provider === null) return { kind: 'unconfigured' };
       if (latest?.state === 'active') return { kind: 'active', provider, row: latest };
+      const offers = soleConsentAvailable && store.canConfigure();
+      const pending = latest?.state === 'requested' ? latest : null;
+      // Whose request is waiting decides which statements are asked for, so do not ask yet.
+      if (offers && pending !== null && store.me.isLoading()) return { kind: 'loading' };
+      const myId = store.myId();
       return {
-        kind: soleConsentAvailable && store.canConfigure() ? 'offer' : 'manual',
+        kind: offers ? 'offer' : 'manual',
         provider,
-        pending: latest?.state === 'requested' ? latest : null,
+        pending,
+        byOther: pending !== null && myId !== null && pending.requested_by !== myId,
         ended: latest === null || latest.state === 'requested' ? null : latest.state,
       };
     }),
@@ -170,9 +188,10 @@ export const AiConsentStore = signalStore(
             );
             saved();
           } else {
-            saved();
-            const profile = await store.identity.getMyProfile(new AbortController().signal);
-            own = profile.id === row.requested_by;
+            const me =
+              store.myId() ?? (await store.identity.getMyProfile(new AbortController().signal)).id;
+            own = me === row.requested_by;
+            if (own) saved();
           }
           const id = row.id;
           await send(`approve:${id}:${own}`, (intent) =>

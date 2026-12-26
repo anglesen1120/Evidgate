@@ -15,7 +15,6 @@ import type { HealingOptInView } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardContent, HlmCardHeader, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmCheckbox } from '@evidgate/ui/checkbox';
-import { HlmLabel } from '@evidgate/ui/label';
 
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import {
@@ -27,7 +26,12 @@ import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedba
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { AiConsentWithdrawDialogComponent } from './ai-consent-withdraw-dialog.component';
-import { consentedProjects, consentFailureText, type ConsentView } from './ai-consent.model';
+import {
+  consentedProjects,
+  consentFailureText,
+  consentRequestIdText,
+  type ConsentView,
+} from './ai-consent.model';
 import { AiConsentStore } from './ai-consent.store';
 
 interface Pill {
@@ -35,7 +39,12 @@ interface Pill {
   readonly label: string;
 }
 
-function statusPill(view: ConsentView): Pill | null {
+function excludes(row: HealingOptInView, project: string | undefined): boolean {
+  const projects = consentedProjects(row.scope);
+  return projects !== null && (project === undefined || !projects.includes(project));
+}
+
+function statusPill(view: ConsentView, currentProject: string | undefined): Pill | null {
   switch (view.kind) {
     case 'loading':
     case 'error':
@@ -51,7 +60,12 @@ function statusPill(view: ConsentView): Pill | null {
         label: $localize`:@@authoring.ai-consent.pill-unconfigured:Not configured`,
       };
     case 'active':
-      return { tone: 'success', label: $localize`:@@authoring.ai-consent.pill-on:AI is on` };
+      return excludes(view.row, currentProject)
+        ? {
+            tone: 'neutral',
+            label: $localize`:@@authoring.ai-consent.pill-off-project:AI is off for this project`,
+          }
+        : { tone: 'success', label: $localize`:@@authoring.ai-consent.pill-on:AI is on` };
     case 'offer':
     case 'manual':
       return view.pending === null
@@ -67,9 +81,9 @@ function scopeText(row: HealingOptInView, currentProject: string | undefined): s
   const projects = consentedProjects(row.scope);
   if (projects === null) return $localize`:@@authoring.ai-consent.scope-all:All projects`;
   const count = projects.length;
-  return currentProject !== undefined && projects.includes(currentProject)
-    ? $localize`:@@authoring.ai-consent.scope-included:Selected projects: ${count}:count:, including this one`
-    : $localize`:@@authoring.ai-consent.scope-excluded:Selected projects: ${count}:count:, not this one`;
+  return excludes(row, currentProject)
+    ? $localize`:@@authoring.ai-consent.scope-excluded:Selected projects: ${count}:count:, not this one`
+    : $localize`:@@authoring.ai-consent.scope-included:Selected projects: ${count}:count:, including this one`;
 }
 
 /** The organization's consent to send test content to the AI provider, and the actions on it. */
@@ -83,7 +97,6 @@ function scopeText(row: HealingOptInView, currentProject: string | undefined): s
     HlmCardHeader,
     HlmCardTitle,
     HlmCheckbox,
-    HlmLabel,
     InlineFeedbackComponent,
     RequestStateComponent,
     RetryAfterComponent,
@@ -111,11 +124,20 @@ export class AiConsentCardComponent {
     source: this.confirmedFor,
     computation: () => false,
   });
-  protected readonly acknowledged = computed(() => this.testData() && this.soleMember());
+  /** Another member's request: this member approves it and claims nothing about being alone. */
+  protected readonly byOther = computed(() => {
+    const view = this.store.view();
+    return view.kind === 'offer' && view.byOther;
+  });
+  protected readonly acknowledged = computed(
+    () => this.testData() && (this.byOther() || this.soleMember()),
+  );
   /** The id of the consent whose withdrawal is being confirmed. */
   protected readonly withdrawing = signal<string | null>(null);
 
-  protected readonly pill = computed(() => statusPill(this.store.view()));
+  protected readonly pill = computed(() =>
+    statusPill(this.store.view(), this.store.session.currentProject()?.id),
+  );
   protected readonly requestStatus = computed(() => {
     const kind = this.store.view().kind;
     return kind === 'loading' || kind === 'error' ? kind : 'ready';
@@ -152,20 +174,19 @@ export class AiConsentCardComponent {
       scope: scopeText(row, this.store.session.currentProject()?.id),
     };
   });
-  protected readonly throttled = computed(() => {
-    const error = this.store.failure()?.error;
-    return error?.kind === 'rate_limited' ||
-      (error?.kind === 'unavailable' && error.retryAfterSeconds !== null)
-      ? error
-      : null;
+  /** The wait panel, while there is still something to retry here. */
+  protected readonly retryPanel = computed(() =>
+    this.store.view().kind === 'offer' && this.store.viewport.canMutate()
+      ? this.store.throttled()
+      : null,
+  );
+  /** The note under every state that leaves AI off. */
+  protected readonly showManualNote = computed(() => {
+    const kind = this.store.view().kind;
+    return kind === 'offer' || kind === 'manual' || kind === 'unconfigured' || kind === 'error';
   });
   protected readonly failureText = consentFailureText;
-
-  protected requestIdText(id: string | null): string | undefined {
-    return id === null
-      ? undefined
-      : $localize`:@@authoring.ai-consent.request-id:Request ID: ${id}:id:`;
-  }
+  protected readonly requestIdText = consentRequestIdText;
 
   protected async turnOn(): Promise<void> {
     if (!this.acknowledged()) return;

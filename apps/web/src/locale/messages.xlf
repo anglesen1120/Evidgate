@@ -734,233 +734,261 @@
           <context context-type="linenumber">67,71</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.ai-consent.offer-pending-other" datatype="html">
+        <source> Another member made the waiting request. Turning AI on approves it. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
+          <context context-type="linenumber">73,76</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.ai-consent.offer-pending" datatype="html">
         <source> A request is already waiting. Turning AI on approves it. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">73,77</context>
+          <context context-type="linenumber">77,81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.manual-pending" datatype="html">
         <source> A request to send test content to <x id="START_TAG_BDI" ctype="x-bdi" equiv-text="&lt;bdi class=&quot;font-medium&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ provider() }}"/><x id="CLOSE_TAG_BDI" ctype="x-bdi" equiv-text="&lt;/bdi&gt;"/> is waiting for a second administrator to approve it. Today this is done through the API. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">78,80</context>
+          <context context-type="linenumber">82,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.manual-admins" datatype="html">
         <source> To turn AI on, one administrator requests consent and a different administrator approves it. Today this is done through the API. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">83,87</context>
+          <context context-type="linenumber">87,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.manual-member" datatype="html">
         <source> An administrator must turn AI on: one administrator requests consent and a different one approves it. Today this is done through the API. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">88,93</context>
+          <context context-type="linenumber">92,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.pending-scope" datatype="html">
         <source> The waiting request covers only selected projects: <x id="INTERPOLATION" equiv-text="{{ pendingProjects() }}"/>. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">94,96</context>
+          <context context-type="linenumber">98,100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.confirmations" datatype="html">
         <source> Confirmations required to turn AI on </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">102,104</context>
+          <context context-type="linenumber">106,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.ack-test-data" datatype="html">
-        <source>Only test data will be sent.</source>
+        <source>I confirm that only test data may be sent: no real personal or production data.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">117,120</context>
+          <context context-type="linenumber">120,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.ack-sole" datatype="html">
-        <source>I am the only member and I approve this myself.</source>
+        <source>I am the only member of this organization and I approve this myself.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">133,138</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.ai-consent.turning-on" datatype="html">
-        <source>Turning AI on…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">148,150</context>
+          <context context-type="linenumber">139,144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.turn-on" datatype="html">
         <source>Turn AI on for the organization</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">151,156</context>
+          <context context-type="linenumber">161,164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.turn-on-selected" datatype="html">
+        <source>Turn AI on for the selected projects</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
+          <context context-type="linenumber">165,170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.turning-on" datatype="html">
+        <source>Turning AI on…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
+          <context context-type="linenumber">173,177</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.tick-one" datatype="html">
+        <source>Tick the box to turn AI on.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
+          <context context-type="linenumber">181,184</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.tick-both" datatype="html">
+        <source>Tick both boxes to turn AI on.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
+          <context context-type="linenumber">185,190</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.narrow" datatype="html">
         <source> Use a wider screen to change consent. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">157,162</context>
+          <context context-type="linenumber">193,198</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">223,229</context>
+          <context context-type="linenumber">259,267</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.provider" datatype="html">
         <source> Provider </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">165,168</context>
+          <context context-type="linenumber">201,204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.mode" datatype="html">
         <source> How it was given </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">173,176</context>
+          <context context-type="linenumber">209,212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.mode-sole" datatype="html">
         <source>By one member alone</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">178,181</context>
+          <context context-type="linenumber">214,217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.mode-two" datatype="html">
         <source>By two members</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">181,186</context>
+          <context context-type="linenumber">217,222</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.approved" datatype="html">
         <source> Approved </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">188,191</context>
+          <context context-type="linenumber">224,227</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.who" datatype="html">
         <source>Who</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">198,200</context>
+          <context context-type="linenumber">234,236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.scope" datatype="html">
         <source> Applies to </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">203,205</context>
+          <context context-type="linenumber">239,241</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.withdraw" datatype="html">
         <source> Withdraw consent </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">219,222</context>
+          <context context-type="linenumber">255,258</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">134,139</context>
+          <context context-type="linenumber">138,143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.manual-authoring" datatype="html">
         <source> Saving guidance does not turn AI on. Manual authoring remains available. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.html</context>
-          <context context-type="linenumber">231,239</context>
+          <context context-type="linenumber">269,275</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.pill-admins" datatype="html">
         <source>Admins only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.pill-unconfigured" datatype="html">
         <source>Not configured</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.pill-off-project" datatype="html">
+        <source>AI is off for this project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.pill-on" datatype="html">
         <source>AI is on</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.pill-off" datatype="html">
         <source>AI is off</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.pill-waiting" datatype="html">
         <source>Awaiting approval</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.scope-all" datatype="html">
         <source>All projects</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.ai-consent.scope-included" datatype="html">
-        <source>Selected projects: <x id="count" equiv-text="count"/>, including this one</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.scope-excluded" datatype="html">
         <source>Selected projects: <x id="count" equiv-text="count"/>, not this one</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.scope-included" datatype="html">
+        <source>Selected projects: <x id="count" equiv-text="count"/>, including this one</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.who-you" datatype="html">
         <source>You</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.who-approved" datatype="html">
         <source>You approved it</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.who-requested" datatype="html">
         <source>You requested it</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
-          <context context-type="linenumber">145</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.ai-consent.request-id" datatype="html">
-        <source>Request ID: <x id="id" equiv-text="id"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-card.component.ts</context>
           <context context-type="linenumber">167</context>
@@ -970,91 +998,105 @@
         <source>Withdraw AI consent?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">62,65</context>
+          <context context-type="linenumber">64,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.withdraw-body" datatype="html">
         <source> AI stops for the whole organization until consent is given again. Cases already written are kept. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">65,69</context>
+          <context context-type="linenumber">67,71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.withdraw-cancel" datatype="html">
         <source> Keep AI on </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">119,124</context>
+          <context context-type="linenumber">122,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.withdrawing" datatype="html">
         <source>Withdrawing…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">132,134</context>
+          <context context-type="linenumber">136,138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.reason" datatype="html">
         <source>Reason</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">156</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.reason-hint" datatype="html">
         <source>Recorded in the audit log. Up to 256 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.reason-required" datatype="html">
         <source>Enter a reason for withdrawing consent.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">207</context>
+          <context context-type="linenumber">229</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.reason-long" datatype="html">
         <source>Use 256 characters or fewer.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent-withdraw-dialog.component.ts</context>
-          <context context-type="linenumber">210</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.ai-consent.error-saved" datatype="html">
-        <source>Your request is saved, but AI is not on yet.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">232</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.error-forbidden" datatype="html">
         <source>The server refused this. Your permission or the member list may have changed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.error-changed" datatype="html">
         <source>The consent changed meanwhile. Check the current status.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.error-unknown" datatype="html">
         <source>No answer from the server. Check the current status, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.error-throttled" datatype="html">
+        <source>Too many requests. Wait before trying again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.error-saved" datatype="html">
+        <source>Your request is saved, but AI is not on yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-consent.error-failed" datatype="html">
         <source>The change was not made. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-consent.request-id" datatype="html">
+        <source>Request ID: <x id="id" equiv-text="id"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-consent.model.ts</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.history-tab" datatype="html">

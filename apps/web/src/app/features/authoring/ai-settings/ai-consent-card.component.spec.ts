@@ -73,16 +73,21 @@ const soleActive = row('active', {
   mode: 'sole_member',
 });
 
-function refusal(kind: ApiErrorKind, status: number): ApiRequestError {
+function refusal(
+  kind: ApiErrorKind,
+  status: number,
+  retryAfterSeconds: number | null = null,
+  requestId: string | null = null,
+): ApiRequestError {
   return new ApiRequestError({
     kind,
     status,
     code: 'x',
     message: 'server text',
-    requestId: null,
+    requestId,
     retryable: kind === 'network',
     details: [],
-    retryAfterSeconds: null,
+    retryAfterSeconds,
   });
 }
 
@@ -173,6 +178,7 @@ describe('AiConsentCardComponent', () => {
     data.list.mockRejectedValueOnce(refusal('network', 0));
     const { harness } = await mount();
     expect(await statusText(harness)).toBe('');
+    expect(await harness.text()).toContain('Manual authoring remains available.');
     await (await harness.retry()).click();
     expect(await statusText(harness)).toBe('AI is off');
     expect(data.list).toHaveBeenCalledTimes(2);
@@ -246,10 +252,64 @@ describe('AiConsentCardComponent', () => {
   ])('approves %s waiting request instead of making a second one', async (_, requester, body) => {
     page = { ...page, items: [row('requested', { requested_by: requester })] };
     const { harness } = await mount();
-    await acknowledge(harness);
+    await harness.check('ai-consent-test-data');
+    if (requester === ME) await harness.check('ai-consent-sole');
     await click(harness);
     expect(data.request).not.toHaveBeenCalled();
     expect(data.approve.mock.calls[0]?.slice(1, 3)).toEqual(['r1', body]);
+  });
+
+  it('asks nothing about being alone when another member made the request', async () => {
+    page = { ...page, items: [row('requested', { requested_by: 'gone' })] };
+    data.approve.mockRejectedValueOnce(refusal('forbidden', 403));
+    const { harness } = await mount();
+    expect(await harness.text()).toContain('Another member made the waiting request.');
+    expect(await harness.text()).not.toContain('I am the only member');
+    await harness.check('ai-consent-test-data');
+    await click(harness);
+    const failed = await (await harness.error())!.text();
+    expect(failed).toContain('The server refused this.');
+    expect(failed).not.toContain('Your request is saved');
+  });
+
+  it.each([
+    ['active', row('active', { scope: { projects: ['p2'] } }), 'AI is off for this project'],
+    ['active', row('active', { scope: { projects: ['p1'] } }), 'AI is on'],
+  ])('reports an %s consent for this project by its scope (%#)', async (_, consent, label) => {
+    page = { ...page, items: [consent] };
+    const { harness } = await mount();
+    expect(await statusText(harness)).toBe(label);
+  });
+
+  it('names selected projects on the button that approves a limited request', async () => {
+    page = { ...page, items: [row('requested', { scope: { projects: ['p2'] } })] };
+    const { harness } = await mount();
+    expect(await (await harness.turnOn())!.text()).toContain(
+      'Turn AI on for the selected projects',
+    );
+  });
+
+  it.each([
+    ['forbidden', 403, 'The server refused this.'],
+    ['conflict', 409, 'The consent changed meanwhile.'],
+  ] as const)('adds the cause when only the approval was %s', async (kind, status, cause) => {
+    data.approve.mockRejectedValueOnce(refusal(kind, status));
+    const { harness } = await mount();
+    await acknowledge(harness);
+    await click(harness);
+    const failed = await (await harness.error())!.text();
+    expect(failed).toContain('saved, but AI is not on yet');
+    expect(failed).toContain(cause);
+  });
+
+  it('leaves the wait panel as the only retry when the server says to wait', async () => {
+    data.request.mockRejectedValueOnce(refusal('rate_limited', 429, 30));
+    const { harness } = await mount();
+    await acknowledge(harness);
+    await click(harness);
+    expect(await (await harness.error())!.text()).toContain('Too many requests.');
+    expect(await harness.turnOn()).toBeNull();
+    expect(await harness.buttons()).toHaveLength(3); // two checkboxes and the panel's retry
   });
 
   it('drops the action and explains when another member joined meanwhile', async () => {
@@ -364,15 +424,27 @@ describe('AiConsentCardComponent', () => {
     expect(await (await harness.turnOn())!.getProperty('disabled')).toBe(true);
   });
 
+  it('closes the confirmation when the screen turns narrow, without withdrawing', async () => {
+    page = { ...page, items: [soleActive] };
+    const { harness } = await mount();
+    await (await harness.withdraw())!.click();
+    expect(document.activeElement?.hasAttribute('data-ai-consent-cancel')).toBe(true);
+    canMutate.set(false);
+    expect(await harness.dialog()).toBeNull();
+    expect(data.revoke).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('ai-consent-status'));
+  });
+
   it('keeps the dialog open with the refusal and keeps consent when cancelled', async () => {
     page = { ...page, items: [soleActive] };
-    data.revoke.mockRejectedValue(refusal('unexpected', 500));
+    data.revoke.mockRejectedValue(refusal('unexpected', 500, null, 'req-9'));
     const { harness } = await mount();
     await (await harness.withdraw())!.click();
     await (await harness.reason()).setInputValue('Trial over');
     await (await harness.reason()).dispatchEvent('input');
     await (await harness.confirm()).click();
     expect(await (await harness.dialog())!.text()).toContain('The change was not made');
+    expect(await (await harness.dialog())!.text()).toContain('Request ID: req-9');
     await (await harness.cancel()).click();
     expect(await harness.dialog()).toBeNull();
     expect(await statusText(harness)).toBe('AI is on');

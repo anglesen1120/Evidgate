@@ -22,6 +22,8 @@ export type ConsentView =
       readonly kind: 'offer' | 'manual';
       readonly provider: string;
       readonly pending: HealingOptInView | null;
+      /** The pending request is known to be another member's. */
+      readonly byOther: boolean;
       readonly ended: EndedState | null;
     }
   | { readonly kind: 'active'; readonly provider: string; readonly row: HealingOptInView };
@@ -39,11 +41,8 @@ export function consentedProjects(scope: HealingOptInView['scope']): readonly un
   return Array.isArray(projects) ? (projects as readonly unknown[]) : [];
 }
 
-export function consentFailureText(failure: ConsentFailure): string {
-  if (failure.requestSaved) {
-    return $localize`:@@authoring.ai-consent.error-saved:Your request is saved, but AI is not on yet.`;
-  }
-  switch (failure.error.kind) {
+function causeText(kind: ApiError['kind']): string | null {
+  switch (kind) {
     case 'forbidden':
       return $localize`:@@authoring.ai-consent.error-forbidden:The server refused this. Your permission or the member list may have changed.`;
     case 'conflict':
@@ -53,7 +52,26 @@ export function consentFailureText(failure: ConsentFailure): string {
     case 'network':
     case 'timeout':
       return $localize`:@@authoring.ai-consent.error-unknown:No answer from the server. Check the current status, then try again.`;
+    case 'rate_limited':
+      return $localize`:@@authoring.ai-consent.error-throttled:Too many requests. Wait before trying again.`;
     default:
-      return $localize`:@@authoring.ai-consent.error-failed:The change was not made. Try again.`;
+      return null;
   }
+}
+
+export function consentFailureText(failure: ConsentFailure): string {
+  const cause = causeText(failure.error.kind);
+  if (failure.requestSaved) {
+    const saved = $localize`:@@authoring.ai-consent.error-saved:Your request is saved, but AI is not on yet.`;
+    return cause === null ? saved : `${saved} ${cause}`;
+  }
+  return (
+    cause ?? $localize`:@@authoring.ai-consent.error-failed:The change was not made. Try again.`
+  );
+}
+
+export function consentRequestIdText(id: string | null): string | undefined {
+  return id === null
+    ? undefined
+    : $localize`:@@authoring.ai-consent.request-id:Request ID: ${id}:id:`;
 }
