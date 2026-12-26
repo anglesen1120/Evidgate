@@ -32,7 +32,7 @@ internal sealed partial class JobLeaseWorld
             services.GetRequiredService<ITenantDb>(),
             services.GetRequiredService<IAuditTrail>(),
             services.GetRequiredService<IOptions<JobLeaseOptions>>(),
-            services.GetRequiredService<IRunStateTransition>(),
+            services.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<ExpiredLeaseSweepOrgTaskHandler>.Instance);
 
     /// <summary>

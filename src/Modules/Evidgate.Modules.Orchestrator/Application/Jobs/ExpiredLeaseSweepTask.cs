@@ -8,6 +8,7 @@ using Evidgate.Modules.Orchestrator.Application.Hosted;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -150,7 +151,7 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
     ITenantDb db,
     IAuditTrail audit,
     IOptions<JobLeaseOptions> options,
-    IRunStateTransition runStates,
+    IServiceScopeFactory scopeFactory,
     ILogger<ExpiredLeaseSweepOrgTaskHandler> logger) : ITransactionlessTaskHandler<ExpiredLeaseOrgPayload>
 {
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
@@ -414,7 +415,11 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
             return null;
         }
 
-        var moved = await runStates
+        // The transition is a scoped service while a task handler is a singleton, so it comes from its own scope; it
+        // joins the ambient tenant transaction and never commits.
+        await using var transitionScope = scopeFactory.CreateAsyncScope();
+        var moved = await transitionScope.ServiceProvider
+            .GetRequiredService<IRunStateTransition>()
             .TransitionAsync(new TransitionRunStateCommand(running.RunId, RunStates.Canceled), cancellationToken)
             .ConfigureAwait(false);
         if (!moved.IsSuccess)
