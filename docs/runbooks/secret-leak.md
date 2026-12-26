@@ -112,9 +112,18 @@ There is no actor filter: follow `cursor` to the last page and keep the entries 
 | `service_identity.create`, `service_identity.rotate` | §3.10 |
 | `membership.role_grant` | the command below |
 | `role.create`, `role.update` | restore the role with `PATCH /v1/roles/<role-id>` or remove its grants `[NOT RUN]` |
+| `auth.link`, `auth.link_move` | remove the added sign-in identity (database commands below) |
 
 ```bash
 curl -sS -X DELETE "${AUTH[@]}" -H "$(KEY)" "$API/v1/orgs/$ORG/memberships/<membership-id>/roles/<role-id>"   # [NOT RUN]
+```
+
+**Sign-in identities outlive sessions.** A stolen session can link the attacker's own Google or Microsoft account, which then signs in as this user. No route removes a link, and the audit entry names only the provider. List the identities and delete every one the person does not recognise (keep theirs); a moved identity keeps its old `linked_at`, so do not filter by date. Then run `revoke-all` again.
+
+```sql
+set role evidgate_owner;
+select id, provider, email_at_provider, linked_at from public.user_identity where user_id = '<user-id>';  -- [NOT RUN]
+delete from public.user_identity where id = '<identity-id>';  -- [NOT RUN]
 ```
 
 **A staff (operator) session:** the routes above do not cover it. As `evidgate_platform_operator`, disable the person with `evidgate.platform_operator_manage('disable', …)` ([disable and incident steps](operator-sign-in.md#disable-and-incident-steps)) `[NOT RUN]`; their open sessions end in the same transaction. Then another operator reviews what was published (`platform_setting.publish`, `GET /internal/operator/settings/<group>`) and the hosted workers (revoke with §3.10), and reads `public.platform_operator_audit` `[NOT RUN]`.
@@ -245,7 +254,7 @@ Stack: throwaway, on the LAN test host, PostgreSQL and SeaweedFS from `infra/com
 | 11:57:37 | previous CI pepper equal to current | start refused: `EVIDGATE:Ci:PreviousPepper must differ from EVIDGATE:Ci:Pepper` |
 | 11:57:49 | owner inventory queries | the live and the deleted webhook rows, both with ciphertext; no tracker, platform or invite-mail rows existed |
 
-Not exercised: the list requests marked `[NOT RUN]` in §3 (as written there), the audit listing, role revoke, member list and removal, operator disable and the staff review, the §4 order as a whole (the drill ran only the ring delete and restart), the kill switch, the boot refusal of a signing key equal to a pepper, the end of agent and hosted tokens on a signing-key change (read from code), operator publish and staff routes, a real AI, mail, sign-in or tracker provider, webhook delivery and the other rows of the §4 table after the ring delete, log purge, database password change.
+Not exercised: the list requests marked `[NOT RUN]` in §3 (as written there), the audit listing, role revoke, sign-in identity removal, member list and removal, operator disable and the staff review, the §4 order as a whole (the drill ran only the ring delete and restart), the kill switch, the boot refusal of a signing key equal to a pepper, the end of agent and hosted tokens on a signing-key change (read from code), operator publish and staff routes, a real AI, mail, sign-in or tracker provider, webhook delivery and the other rows of the §4 table after the ring delete, log purge, database password change.
 
 Defects and gaps found:
 
