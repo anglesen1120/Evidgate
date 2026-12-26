@@ -26,6 +26,41 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
     /// <summary>The filter probes by name.</summary>
     public static TheoryData<string> Names => new(Filters.Keys);
 
+    [Fact]
+    [Attack(AttackClass.ListsAndCursors)]
+    public async Task QueryId_OfAnotherScope_OnASingleObjectRead_FindsNothing()
+    {
+        var home = Red.ListsHome;
+        var own = home.Project.SuiteRevisionIds[0];
+        // The healing switch is read with healing:triage, which only a QA engineer holds.
+        using var client = Red.Factory.MemberClient(home.Org.User("qa_engineer"), home.Org.Id);
+        string[] controls =
+        [
+            $"/v1/suite-revisions/{own}/diff?against={own}",
+            $"/v1/healing/switch?project_id={home.Project.Id}",
+        ];
+        (string Url, Guid Sent)[] probes =
+        [
+            ($"/v1/suite-revisions/{own}/diff?against=", Red.ListsVictim.Project.SuiteRevisionIds[0]),
+            ($"/v1/suite-revisions/{own}/diff?against=", Red.ListsSibling.Project.SuiteRevisionIds[0]),
+            ("/v1/healing/switch?project_id=", Red.ListsVictim.Project.Id),
+        ];
+
+        foreach (var url in controls)
+        {
+            using var response = await client.GetAsync(url, TestContext.Current.CancellationToken);
+            response.IsSuccessStatusCode.ShouldBeTrue($"GET {url}: {response.StatusCode}");
+        }
+
+        foreach (var (prefix, sent) in probes)
+        {
+            var url = prefix + sent;
+            using var response = await client.GetAsync(url, TestContext.Current.CancellationToken);
+            var body = await Red.Victim.AssertNoForeignAsync(response, $"GET {url}", [sent]);
+            ((int)response.StatusCode).ShouldBeInRange(400, 499, $"GET {url}: {body}");
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Names))]
     [Attack(AttackClass.ListsAndCursors)]

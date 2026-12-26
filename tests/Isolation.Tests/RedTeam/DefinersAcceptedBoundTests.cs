@@ -18,7 +18,7 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
     private const int MostRows = 5;
 
     [Fact, Attack(AttackClass.DefinerFunctions)]
-    public async Task NextHostedJobs_ForAWorkerThatDoesNotExist_NamesAtMostFiveIdPairs()
+    public async Task NextHostedJobs_ForAWorkerThatDoesNotExist_NamesFiveIdPairsAndNoMore()
     {
         var platform = Red.Definers.Platform;
         var reason = DefinerCatalogue.AcceptedUnbound["evidgate_resolve.next_hosted_jobs(p_worker uuid, p_claim_key text)"];
@@ -28,7 +28,8 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
             "evidgate_resolve.next_hosted_jobs(@worker, @claim)", ("worker", platform.WorkerId), ("claim", platform.ClaimKey));
         (await own.RunAsync(Red, null)).ShouldContain(row => row.Contains(Red.Definers.Attacker.HostedJobId.ToString()));
 
-        (await CountForAnUnknownWorkerAsync()).ShouldBeLessThanOrEqualTo(MostRows, reason);
+        // Six jobs are queued for the call, so an empty answer cannot pass for a bounded one.
+        (await CountForAnUnknownWorkerAsync()).ShouldBe(MostRows, reason);
     }
 
     [Theory, Attack(AttackClass.DefinerFunctions)]
@@ -98,7 +99,7 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
                 (id, org_id, run_id, shard_id, pool_id, capability_requirement, job_spec_hash, side_effecting,
                  run_namespace, state, epoch, queue_timeout_at, attempt_count, executor)
             select pg_catalog.gen_random_uuid(), j.org_id, j.run_id, 'shard-' || n, j.pool_id, j.capability_requirement,
-                   j.job_spec_hash, j.side_effecting, j.run_namespace, j.state, j.epoch, j.queue_timeout_at,
+                   j.job_spec_hash, j.side_effecting, j.run_namespace, 'queued', 0, j.queue_timeout_at,
                    j.attempt_count, j.executor
               from public.job j, pg_catalog.generate_series(9400, 9405) as n
              where j.id = @job

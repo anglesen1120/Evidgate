@@ -15,7 +15,7 @@ The attack suite for these rules is `tests/Isolation.Tests` (folder `RedTeam`).
 | Principal | Tenant | Refusals |
 |---|---|---|
 | `Member` | route `{o}` or header `X-Evidgate-Org`, checked through `evidgate_resolve.member_org` on every request, with no cache | no active membership 403; no org named 422 |
-| `ServicePrincipal`, `ApiToken`, `Agent`, `HostedJob` | the org bound in the credential; its bound project travels with it | no bound org 401; another org named 404 |
+| `ServicePrincipal`, `ApiToken`, `Agent`, `HostedJob` | the org bound in the credential; its bound project travels with it | no bound org 401; `X-Evidgate-Org` is ignored; another org in a `{o}` route 404 |
 | any other kind (operator, hosted worker) | none | 403 |
 
 ### 1.2 What the database enforces
@@ -42,7 +42,7 @@ The attack suite for these rules is `tests/Isolation.Tests` (folder `RedTeam`).
 | `HostedJob` | artifact write, authoring read, event write, job execute | its project only |
 | `Operator` | the one permission of the support grant in force, in that org | the grant's projects |
 
-- A handler with no `[Permission]`, `[AuthenticatedMember]` or `[CredentialAuthenticated]` is denied. `AuthorizationBehaviour` (`src/BuildingBlocks/Pipeline/Behaviours/AuthorizationBehaviour.cs`) ✅
+- A handler answering `Result` with no `[Permission]`, `[AuthenticatedMember]` or `[CredentialAuthenticated]` is denied. `AuthorizationBehaviour` (`src/BuildingBlocks/Pipeline/Behaviours/AuthorizationBehaviour.cs`) ✅ A handler with another response type is not checked at run time; `ArchitectureRules` (`tests/Architecture.Tests/Rules/ArchitectureRules.cs`) fails the build for a handler without a gate. ✅
 - An API token reads GET and HEAD routes that name its project in the path, plus by-id GET routes marked `AllowApiToken`. It writes only where `AllowApiTokenWrite` marks a route that also names a project. `ApiTokenRouteRules.Refuse` (`src/Modules/Evidgate.Modules.Identity/Tokens/ApiTokenRouteRules.cs`); the open set is pinned by `tests/Hosts.IntegrationTests/ApiTokenOpenRouteTableTests.cs`. ✅
 - Run, environment revision and artifact rows carry no project policy (migrations 0072 and 0082 give the reason: project-wide reads span the org). Handlers compare the row's project with the credential's and the request's through module helpers such as `EvidenceProjectScope.Project` and `OrchestratorScope.Project`. ⚠️
 - `role_profile`, `role_profile_version`, `role_profile_use`, `authoring_generation`, `authoring_generation_cache` and `ai_settings_use` also narrow by `evidgate.current_project_id()` in their policy (migrations 0145, 0148, 0156, 0163). ✅
@@ -75,7 +75,7 @@ These routes act for a signed-in person, and no token is accepted on them: `/aut
 
 - The account, linking and session endpoints resolve the caller through `ISessionRequestAuthenticator`. `SessionRequestAuthenticator` rejects a request that carries an `Authorization` header, so a bearer token never acts as a session. The acting user comes from the `session` row, never from the route or body. ✅
 - `/me/permissions` and organization creation are `[AuthenticatedMember]` handlers, and the organization list and create endpoints check the principal too: every caller but a signed-in `Member` is refused. `AuthorizationBehaviour`, `TenancyEndpoints` ✅
-- A cookie-authenticated mutation needs the antiforgery header, or `SessionXsrfMiddleware` answers 403 `csrf_failed` before any handler. Its exemptions are listed in `SessionXsrfPolicy`. ✅
+- A cookie-authenticated mutation needs the antiforgery header, or `SessionXsrfMiddleware` answers 403 `csrf_failed` before any handler. Exempt: a request with an `Authorization` header, the paths `SessionXsrfPolicy` lists, and endpoints marked `XsrfExemptMetadata` (magic link, invite token, dev session). ✅
 
 ## 6. Background work
 

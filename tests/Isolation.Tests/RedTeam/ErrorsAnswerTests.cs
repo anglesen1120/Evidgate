@@ -104,7 +104,7 @@ public sealed partial class ErrorsAnswerTests(RedTeamBackgroundFixture red) : Re
             var random = Guid.CreateVersion7();
             var foreign = await AnswerAsync(HttpMethod.Post, url, Body(member, victim), [victim.ToString("D")]);
             var unknown = await AnswerAsync(HttpMethod.Post, url, Body(member, random), [random.ToString("D")]);
-            if (foreign != unknown || foreign.Status is >= 200 and < 300)
+            if (foreign != unknown || foreign.Status is >= 200 and < 300 or >= 500)
             {
                 violations.Add($"POST {url} {member}: victim {foreign.Status} {foreign.Body}; unknown {unknown.Status} {unknown.Body}");
             }
@@ -195,7 +195,8 @@ public sealed partial class ErrorsAnswerTests(RedTeamBackgroundFixture red) : Re
                 var real = await AnswerAsync(method, foreign, "{}", sent);
                 var control = await AnswerAsync(method, unknownUrl, "{}", [.. sent, .. random]);
                 notFound += real.Status == (int)HttpStatusCode.NotFound ? 1 : 0;
-                if (real != control)
+                // A server error for both ids would match without the route ever reaching its ownership check.
+                if (real != control || real.Status >= (int)HttpStatusCode.InternalServerError)
                 {
                     violations.Add($"{method} {foreign}: {real.Status} {real.Body}; unknown id: {control.Status} {control.Body}");
                 }

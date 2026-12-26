@@ -21,11 +21,11 @@ public sealed class DefinersTenantScopedTests(RedTeamFixture red) : RedTeamTest(
     public async Task ApiTokenCreatorDisabled_ForAnotherOrgsToken_AnswersAsForNoToken()
     {
         static DefinerCall Call(Guid token) => new("evidgate.api_token_creator_disabled(@id)", ("id", token));
-        var theirs = Red.VictimProject.ActiveTokenId;
+        var theirs = Red.VictimProject.ApiTokenIds[0];
 
         // Their token is live and its creator active, so only the tenant filter can make it read as unknown.
         (await Call(theirs).RunAsync(Red, Red.VictimOrg.Id)).ShouldBe(["false"]);
-        (await Call(Red.HomeProject.ActiveTokenId).RunAsync(Red, Red.Attacker.Id)).ShouldBe(["false"]);
+        (await Call(Red.HomeProject.ApiTokenIds[0]).RunAsync(Red, Red.Attacker.Id)).ShouldBe(["false"]);
 
         foreach (var tenant in new Guid?[] { Red.Attacker.Id, null })
         {

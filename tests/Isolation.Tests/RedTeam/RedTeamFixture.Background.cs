@@ -195,8 +195,8 @@ public partial class RedTeamFixture
         insert into public.job (id, org_id, run_id, shard_id, pool_id, capability_requirement, job_spec_hash,
           side_effecting, run_namespace)
         values (@job, @org, @run, 'shard-99', @pool, '{}'::jsonb, 'sha256:' || repeat('f', 64), false, 'red-team');
-        insert into public.session (id, user_id, expires_at, absolute_expires_at)
-        values (@session, @user, now() + interval '1 day', now() + interval '2 days');
+        insert into public.session (id, user_id, expires_at, absolute_expires_at, cookie_hmac, pepper_version)
+        values (@session, @user, now() + interval '1 day', now() + interval '2 days', @hmac, 1);
         insert into public.hosted_egress_origin (id, org_id, project_id, host, port)
         values (@origin, @org, @project, 'victim.example.test', 443);
         insert into public.tracker_issue_operation (id, org_id, project_id, connection_id, provider,
@@ -223,6 +223,7 @@ public partial class RedTeamFixture
             ("run", VictimProject.RunIds[0]),
             ("user", VictimOrg.Admin.UserId),
             ("member", VictimOrg.Admin.MembershipId),
+            ("hmac", RandomNumberGenerator.GetBytes(32)),
         ];
 
         await ExecuteAsync(db, RouteRowsSql, cancellationToken, parameters).ConfigureAwait(false);

@@ -126,9 +126,13 @@ internal static class ListsRoutes
             "/v1/projects/{p}/webhook-endpoints/{e}", "/v1/releases/{id}", "/v1/runs/{r}", "/v1/suites/{s}",
             "/v1/templates/{t}",
         ]),
+        ("one comparison of two revisions, attacked through its query in the filter tests",
+        [
+            "/v1/suite-revisions/{r}/diff",
+        ]),
         ("one settings, head, decision or summary object of its scope",
         [
-            "/v1/manual-runs/{r}/summary", "/v1/me", "/v1/me/permissions", "/v1/orgs/{o}/ai-credit",
+            "/v1/healing/switch", "/v1/manual-runs/{r}/summary", "/v1/me", "/v1/me/permissions", "/v1/orgs/{o}/ai-credit",
             "/v1/orgs/{o}/notification-preferences", "/v1/projects/{p}/ai-settings",
             "/v1/projects/{p}/artifact-kind-policy", "/v1/projects/{p}/authoring/inputs/upload-policy",
             "/v1/projects/{p}/policies/head", "/v1/projects/{p}/policy-activation", "/v1/projects/{p}/retention",

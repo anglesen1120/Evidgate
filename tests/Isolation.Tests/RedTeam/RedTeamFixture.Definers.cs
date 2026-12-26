@@ -9,7 +9,7 @@ namespace Isolation.Tests.RedTeam;
 /// <param name="DueWaiverId">An approved waiver whose expiry has passed.</param>
 /// <param name="EvaluationId">An evaluation with a dead-lettered webhook delivery.</param>
 /// <param name="DeliveryId">That delivery.</param>
-/// <param name="HostedJobId">A queued job a hosted worker may claim.</param>
+/// <param name="HostedJobId">A leased hosted job; a queued one would be discarded by the claim probe of another test.</param>
 /// <param name="OutboxId">An undispatched outbox row with a finished task beside it.</param>
 /// <param name="ApiTokenPrefix">The lookup prefix of the project's active API token.</param>
 /// <param name="IngestPrefix">The lookup prefix of an ingest token.</param>
@@ -113,7 +113,7 @@ public partial class RedTeamFixture
         var rows = new DefinerOrgRows(
             Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            await ScalarAsync<string>(db, transaction, "select prefix from public.api_token where id = @id", token, ("id", project.ActiveTokenId)),
+            await ScalarAsync<string>(db, transaction, "select prefix from public.api_token where id = @id", token, ("id", project.ApiTokenIds[0])),
             Prefix(),
             await ScalarAsync<string>(
                 db, transaction, "select prefix from public.test_report_share where id = @id", token, ("id", project.ReportShareId)),
@@ -210,7 +210,9 @@ public partial class RedTeamFixture
             command.Parameters.AddWithValue(name, value);
         }
 
-        return (T)(await command.ExecuteScalarAsync(token).ConfigureAwait(false))!;
+        return await command.ExecuteScalarAsync(token).ConfigureAwait(false) is T value
+            ? value
+            : throw new InvalidOperationException($"the seed finds no value: {sql}");
     }
 
     // A dead letter, a due waiver, an outbox row with its finished task, an ingest token and a pending invite with its account.
@@ -252,7 +254,7 @@ public partial class RedTeamFixture
         insert into public.job
             (id, org_id, run_id, shard_id, pool_id, capability_requirement, job_spec_hash, side_effecting, run_namespace, state, epoch,
              queue_timeout_at, attempt_count, executor)
-        values (@job, @org, @run, 'shard-9301', null, '{}'::jsonb, 'sha256:' || repeat('d', 64), false, 'redteam', 'queued', 0,
+        values (@job, @org, @run, 'shard-9301', null, '{}'::jsonb, 'sha256:' || repeat('d', 64), false, 'redteam', 'leased', 1,
                 now() + interval '1 day', 1, 'hosted')
         """;
 
