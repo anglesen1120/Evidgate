@@ -1,0 +1,236 @@
+{
+  "cases": [
+    {
+      "name": "assertion_member",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        },
+        "assertion": "toBeVisible"
+      }
+    },
+    {
+      "name": "action_member",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        },
+        "action": "click"
+      }
+    },
+    {
+      "name": "value_member",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        },
+        "input": "secret"
+      }
+    },
+    {
+      "name": "skip_member",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        },
+        "skip": true
+      }
+    },
+    {
+      "name": "no_new_locator",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        }
+      }
+    },
+    {
+      "name": "role_without_name",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "exact": true
+        }
+      }
+    },
+    {
+      "name": "role_with_value",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save",
+          "value": "x",
+          "exact": true
+        }
+      }
+    },
+    {
+      "name": "label_with_name",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "label",
+          "value": "x",
+          "name": "y",
+          "exact": true
+        }
+      }
+    },
+    {
+      "name": "xpath_strategy",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "xpath",
+          "value": "//a",
+          "exact": true
+        }
+      }
+    },
+    {
+      "name": "step_zero",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 0,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        }
+      }
+    },
+    {
+      "name": "second_step",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        },
+        "steps": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}

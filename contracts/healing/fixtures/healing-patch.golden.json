@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "name": "role_renamed",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 3,
+        "old_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save order",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "exact": true
+        }
+      },
+      "context_hash": "sha256:2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "rule_version": "locator-rules-v1",
+      "patch_canonical": "{\"base_content_hash\":\"sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a\",\"base_script_revision\":\"0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"new_locator\":{\"exact\":true,\"name\":\"Save the order\",\"role\":\"button\",\"strategy\":\"role\"},\"old_locator\":{\"exact\":true,\"name\":\"Save order\",\"role\":\"button\",\"strategy\":\"role\"},\"schema_version\":1,\"step_no\":3}",
+      "candidate_hash": "sha256:58f294b793e9ba7be7a874308e04a0d456f8fbae3c094db8876d4293c6a30fc2"
+    },
+    {
+      "name": "label_renamed_non_ascii",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 1,
+        "old_locator": {
+          "strategy": "label",
+          "value": "Ghi chú đơn",
+          "exact": true
+        },
+        "new_locator": {
+          "strategy": "label",
+          "value": "Ghi chú đơn hàng",
+          "exact": true
+        }
+      },
+      "context_hash": "sha256:2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "rule_version": "locator-rules-v1",
+      "patch_canonical": "{\"base_content_hash\":\"sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a\",\"base_script_revision\":\"0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"new_locator\":{\"exact\":true,\"strategy\":\"label\",\"value\":\"Ghi chú đơn hàng\"},\"old_locator\":{\"exact\":true,\"strategy\":\"label\",\"value\":\"Ghi chú đơn\"},\"schema_version\":1,\"step_no\":1}",
+      "candidate_hash": "sha256:ded8ef77f1ad128001f48bf7af4f68b24b53a2f4a28fcf3e68d2237f63e513f8"
+    },
+    {
+      "name": "testid_from_history",
+      "patch": {
+        "schema_version": 1,
+        "base_script_revision": "0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "base_content_hash": "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "step_no": 200,
+        "old_locator": {
+          "strategy": "css",
+          "value": "#save",
+          "exact": false
+        },
+        "new_locator": {
+          "strategy": "testid",
+          "value": "save-order",
+          "exact": false
+        }
+      },
+      "context_hash": "sha256:2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "rule_version": "locator-rules-v1",
+      "patch_canonical": "{\"base_content_hash\":\"sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a\",\"base_script_revision\":\"0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"new_locator\":{\"exact\":false,\"strategy\":\"testid\",\"value\":\"save-order\"},\"old_locator\":{\"exact\":false,\"strategy\":\"css\",\"value\":\"#save\"},\"schema_version\":1,\"step_no\":200}",
+      "candidate_hash": "sha256:90eff0dc171c5969d9e382dc8f5ef733210aa41b46be223d84232df9a345c041"
+    }
+  ]
+}

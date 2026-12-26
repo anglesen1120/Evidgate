@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evidgate.dev/contracts/healing/healing-patch.v1.json",
+  "title": "Healing patch",
+  "description": "A proposed change of exactly one locator in one step of an approved script revision. It can name nothing else: no assertion, action, input value or skip. The stored file is the RFC 8785 canonical form, at most 65536 bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "base_script_revision", "base_content_hash", "step_no", "old_locator", "new_locator"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "base_script_revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "base_content_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "step_no": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "old_locator": { "$ref": "#/$defs/locator" },
+    "new_locator": { "$ref": "#/$defs/locator" }
+  },
+  "$defs": {
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "exact"],
+      "properties": {
+        "strategy": { "enum": ["role", "label", "testid", "text", "css"] },
+        "role": { "type": "string", "pattern": "^[a-z]{1,40}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "exact": { "type": "boolean" }
+      },
+      "if": { "properties": { "strategy": { "const": "role" } } },
+      "then": { "required": ["role", "name"], "not": { "required": ["value"] } },
+      "else": { "required": ["value"], "not": { "anyOf": [{ "required": ["role"] }, { "required": ["name"] }] } }
+    }
+  }
+}

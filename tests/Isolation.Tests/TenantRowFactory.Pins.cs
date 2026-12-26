@@ -15,6 +15,8 @@ internal sealed partial class TenantRowFactory
             or ("public.job", "job_pool_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
+            // A candidate id requires its incident (0054 CHECK), so the incident is filled when the candidate moves.
+            or ("public.healing_llm_call", "healing_llm_call_incident_fk", "healing_llm_call_candidate_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)
             && string.Equals(foreignKey, "tracker_issue_operation_manual_result_fk", StringComparison.Ordinal)
             && corruptedForeignKey is not ("tracker_issue_operation_attempt_fk" or "tracker_issue_operation_test_case_fk"));
@@ -50,6 +52,16 @@ internal sealed partial class TenantRowFactory
         if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
         {
             values["resolved_at"] = DateTimeOffset.UtcNow;
+        }
+    }
+
+    // A call that names an incident or candidate is not an authoring generation (0054 CHECK); the CHECK (23514)
+    // would otherwise answer before the foreign key (23503) under test.
+    private static void ApplyHealingCallRules(string table, Dictionary<string, object> values)
+    {
+        if (string.Equals(table, "public.healing_llm_call", StringComparison.Ordinal) && values.ContainsKey("incident_id"))
+        {
+            values["purpose"] = "candidate_generation";
         }
     }
 
