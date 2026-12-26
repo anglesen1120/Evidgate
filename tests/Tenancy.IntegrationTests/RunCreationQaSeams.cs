@@ -32,6 +32,16 @@ internal sealed class ThrowingOutboxWriter : IOutboxWriter
         string idempotencyKey,
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("simulated crash after slot registration, before commit");
+
+    /// <inheritdoc />
+    public Task<bool> TryEnqueueAsync(
+        string taskType,
+        string payloadJson,
+        string aggregateType,
+        Guid aggregateId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("simulated crash after slot registration, before commit");
 }
 
 /// <summary>

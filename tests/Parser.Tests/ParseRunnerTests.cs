@@ -327,7 +327,7 @@ public sealed class ParseRunnerTests
     {
         var defaults = new ParseRunnerOptions();
 
-        defaults.OutOfProcess.ShouldBeFalse();
+        defaults.OutOfProcess.ShouldBeTrue();
         defaults.ChildPath.ShouldBe(ParseRunnerOptions.DefaultChildPath);
         defaults.CpuSeconds.ShouldBe(20);
         defaults.WallClockSeconds.ShouldBe(30);
@@ -428,7 +428,10 @@ public sealed class ParseRunnerTests
     [Fact]
     public void Registration_Follows_The_OutOfProcess_Flag()
     {
-        var offServices = ComposeServices(new Dictionary<string, string?>());
+        var offServices = ComposeServices(new Dictionary<string, string?>
+        {
+            [$"{ParseRunnerOptions.SectionName}:{nameof(ParseRunnerOptions.OutOfProcess)}"] = "false",
+        });
         using var off = offServices.BuildServiceProvider();
 
         off.GetService<IParseRunner>().ShouldBeNull();

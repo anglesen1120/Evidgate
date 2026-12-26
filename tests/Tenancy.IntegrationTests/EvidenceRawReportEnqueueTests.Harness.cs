@@ -35,9 +35,9 @@ public sealed partial class EvidenceRawReportEnqueueTests
         }
     }
 
-    private async Task<World> StartAsync(bool outOfProcess)
+    private async Task<World> StartAsync(bool outOfProcess, string? dedicatedDatabase = null)
     {
-        var database = await _fixture.SharedDatabaseAsync();
+        var database = dedicatedDatabase ?? await _fixture.SharedDatabaseAsync();
         var api = _hosts.RealResolver(database);
         Guid org;
         Guid project;
@@ -206,7 +206,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
     {
         await _fixture.ExecuteAsync(world.Database, $$"""
             insert into public.artifact_kind_policy (id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled)
-            values ('{{Guid.CreateVersion7()}}', '{{world.Org}}', '{{world.Project}}', '{{kind}}', {{Cap}}, array['{{mediaType}}']::text[], 'normal', true)
+            values ('{{Guid.CreateVersion7()}}', '{{world.Org}}', '{{world.Project}}', '{{kind}}', {{Cap}}, array['{{mediaType.Split(';')[0].ToLowerInvariant()}}']::text[], 'normal', true)
             on conflict (org_id, project_id, kind) do nothing
             """);
 

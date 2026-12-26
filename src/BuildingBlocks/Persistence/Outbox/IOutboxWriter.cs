@@ -45,4 +45,17 @@ public interface IOutboxWriter
         Guid aggregateId,
         string idempotencyKey,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As <see cref="EnqueueAsync"/>, but a key already taken adds nothing and leaves the transaction usable: for a
+    /// producer that a redelivered task runs again and that has no row of its own to tell it so.
+    /// </summary>
+    /// <returns><see langword="true"/> when this call added the row.</returns>
+    Task<bool> TryEnqueueAsync(
+        string taskType,
+        string payloadJson,
+        string aggregateType,
+        Guid aggregateId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default);
 }

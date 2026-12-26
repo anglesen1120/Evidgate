@@ -136,6 +136,7 @@ The binding text of A1–A7 and W1–W9 now lives in one place: [`docs/engineeri
 
 | Need | Use | Location |
 |---|---|---|
+| The built parse child's path for a test that starts a Worker or the runner | `ParseChildAssembly.Locate()` | `tests/Shared/ParseChildAssembly.cs` |
 | Keyset cursor encode/decode | `KeysetCursor` | `src/BuildingBlocks/SharedKernel/Api/KeysetCursor.cs` |
 | `ETag` of a versioned row and the `If-Match` that answers it | `EntityTag.ForVersion`, `EntityTag.ReadIfMatch` | `src/BuildingBlocks/SharedKernel/Api/EntityTag.cs` |
 | Read a `capability.v1` document outside adapter registration, refusing what registration refuses | `ICapabilityReader` | `src/Modules/Evidgate.Modules.Ingestion.Contracts/CapabilityReading.cs` |

@@ -12,4 +12,7 @@ public sealed class TaskRetryException : Exception
         : base(errorCode) => MinimumDelay = minimumDelay;
 
     public TimeSpan MinimumDelay { get; }
+
+    /// <summary>A lower attempt cap than the row's for this failure, so one repeating failure cannot hold a queue slot for long.</summary>
+    public int? AttemptCap { get; init; }
 }

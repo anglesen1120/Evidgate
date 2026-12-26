@@ -247,6 +247,9 @@ internal enum ReconcileDisposition
     /// <c>queued|running → incomplete</c> edge.
     /// </summary>
     ComparedOverdue,
+
+    /// <summary>A report of the run is still being parsed; the task is retried until it has ended.</summary>
+    AwaitsReport,
 }
 
 /// <summary>The result of one reconcile attempt; the run state is never changed by T2.1/T2.2.</summary>

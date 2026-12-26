@@ -18133,6 +18133,7 @@ components:
       required:
         - items
         - next_cursor
+        - unread
       properties:
         items:
           type: array
@@ -18142,6 +18143,68 @@ components:
         next_cursor:
           type: [string, 'null']
           description: The opaque cursor of the next page, or `null` on the last page.
+        unread:
+          type: array
+          maxItems: 200
+          description: >-
+            The uploaded reports whose results are not in the run, the same on
+            every page: those still missing first, then those a later upload
+            replaced. A report without `replaced_by` keeps `artifact_missing` in
+            the run's evidence. An HTML page whose upload was refused for its
+            transfer is not listed: a page carries no results.
+          items:
+            $ref: '#/components/schemas/UnreadRunReport'
+    UnreadRunReport:
+      type: object
+      additionalProperties: false
+      description: One uploaded report of the run whose results were not read.
+      required:
+        - raw_report_artifact_id
+        - execution_key
+        - attempt_no
+        - reason
+        - replaced_by
+      properties:
+        raw_report_artifact_id:
+          type: string
+          format: uuid
+          description: The `artifact.id` of the uploaded report.
+        execution_key:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: The planned execution the report was uploaded for.
+        attempt_no:
+          type: integer
+          minimum: 1
+          description: The attempt the report was uploaded for.
+        reason:
+          type: string
+          enum:
+            - pending
+            - rejected
+            - malformed
+            - gave_up
+            - skipped
+            - producer_unknown
+            - producer_ambiguous
+            - producer_invalid
+            - parser_unavailable
+          description: >-
+            `pending`: the parse has not ended. `rejected`: the file was refused
+            as unsafe or over a limit. `malformed`: the parser could not read it.
+            `gave_up`: every parse attempt failed. `skipped`: the parse ended
+            without writing results. `producer_unknown`: the manifest names no
+            producer and the file is not HTML; name it in the manifest's
+            `shard_plan.shards[].producer_hint`. `producer_ambiguous`: the shards
+            name different producers. `producer_invalid`: the producer word is
+            not lowercase letters, digits and `-`. `parser_unavailable`: the
+            parser is registered but this worker has not loaded it.
+        replaced_by:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            The later report of the same execution and attempt that was read in
+            its place, or `null` while this one still counts as missing.
     RunReport:
       type: object
       additionalProperties: false

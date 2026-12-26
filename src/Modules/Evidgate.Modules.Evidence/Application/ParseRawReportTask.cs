@@ -362,9 +362,8 @@ internal sealed partial class ParseRawReportHandler(
         {
             if (!ParseRunRejection.TryMap(failed, out var failure))
             {
-                // SpawnFailed: no child existed, so the report was never judged; the queue retries with backoff.
-                throw new InvalidOperationException(
-                    "the parse child could not be started, so the raw report was not judged; the task is retried");
+                // No child, or a kill from outside: the report was never judged.
+                throw ParseRunRejection.Retry(failed);
             }
 
             LogRefused(logger, payload.ArtifactId, failure);
