@@ -40,8 +40,12 @@ done <<<"$RUN_IDS"
 RUN_VALUES="$(printf '%s\n' "$RUN_IDS" | sed "s/.*/('&'::uuid)/" | paste -sd, -)"
 ENDED_MS="$(node -p "Date.parse(process.argv[1])" "$(jq -r .endedAt "$RESULT")")"
 
+# No handler claims these two run notifications, so their rows stay queued for good and are not
+# work still to drain; they are counted and printed after the drain instead.
+UNCONSUMED="'orchestrator.run.created', 'orchestrator.run.state_changed'"
 DRAIN_SQL="with r(id) as (values $RUN_VALUES)
-select (select count(*) from public.task where state in ('queued', 'retry', 'active') and (state = 'active' or available_at <= now())),
+select (select count(*) from public.task where state in ('queued', 'retry', 'active') and (state = 'active' or available_at <= now())
+          and not (state = 'queued' and attempts = 0 and task_type in ($UNCONSUMED))),
        (select count(*) from public.outbox where dispatched_at is null),
        (select count(*) from public.task where state = 'dead_letter'),
        (select count(*) from r where not exists (
@@ -107,7 +111,9 @@ printf 'drain: %s after burst end (%.1f s)\n' "$([ "$drained" = true ] && echo d
   "$(awk -v a="$NOW_MS" -v b="$ENDED_MS" 'BEGIN { printf "%.1f", (a - b) / 1000 }')"
 lg_psql -At -F ' ' -c "select 'last non-schedule task finished', to_char(max(updated_at) at time zone 'UTC', 'HH24:MI:SS.MS')
   from public.task where state = 'done' and schedule_name is null" \
-  -c "select 'dead-lettered tasks', count(*) from public.task where state = 'dead_letter'"
+  -c "select 'dead-lettered tasks', count(*) from public.task where state = 'dead_letter'" \
+  -c "select 'queued with no consumer', task_type, count(*) from public.task
+  where state = 'queued' and task_type in ($UNCONSUMED) group by task_type order by task_type"
 printf 'burst ended at %s (result.json)\n' "$(jq -r .endedAt "$RESULT")"
 
 if [ "$drained" != true ]; then
