@@ -121,6 +121,22 @@ describe('feature tree writes on the authoring page', () => {
     expect(await (await form.failure())!.text()).toContain('The parent node no longer exists.');
   });
 
+  it('marks the submit button unavailable while the server wait runs', async () => {
+    const { fixture, page, data } = await render({ write: true });
+    data.nodes.update.mockRejectedValueOnce(refusal('rate_limited', 429, undefined, 30));
+
+    await (await page.actionsFor(PAYMENTS.node_id)).click();
+    await (await page.menuItem('data-node-rename')).click();
+    const form = (await dialog(fixture))!;
+    await form.type(0, 'Billing');
+    const submit = await form.submit();
+    expect(await submit.getAttribute('aria-disabled')).toBeNull();
+    await submit.click();
+    await fixture.whenStable();
+
+    expect(await submit.getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('asks before it deletes, with Cancel focused and nothing sent', async () => {
     const { fixture, page, data } = await render({ write: true });
 

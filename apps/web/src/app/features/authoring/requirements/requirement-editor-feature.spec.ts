@@ -7,7 +7,9 @@ import { Router } from '@angular/router';
 import type { NodeDto, RequirementListItemDto } from '@evidgate/sdk';
 
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
+import { ApiRequestError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
+import { apiError } from '../../../shared/testing/http-data.testing';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { AuthoringDataService } from '../authoring-data.service';
@@ -37,6 +39,7 @@ class FieldHarness extends ComponentHarness {
   readonly choose = this.locatorFor('[data-feature-choose]');
   readonly clear = this.locatorForOptional('[data-feature-clear]');
   readonly current = this.locatorFor('[data-feature-current]');
+  readonly retry = this.locatorFor('[data-feature-retry]');
   readonly rawId = this.locatorForOptional('input#requirement-feature_node_id');
   readonly save = this.locatorFor('button[type="submit"]');
 }
@@ -140,6 +143,35 @@ describe('requirement feature field', () => {
     await (await harness.clear())!.click();
     expect(await (await harness.current()).text()).not.toContain('Checkout');
     expect(await harness.clear()).toBeNull();
+  });
+
+  it('does not read the feature again before the server wait is over', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      data.getRequirement.mockResolvedValue(headOf({ feature_node_id: feature.node_id }));
+      authoring.listTree.mockRejectedValueOnce(
+        new ApiRequestError({
+          ...apiError('rate_limited', 429).error,
+          retryable: true,
+          retryAfterSeconds: 30,
+        }),
+      );
+      const { harness } = await mount('r1');
+      const retry = await harness.retry();
+
+      await retry.click();
+      expect(authoring.listTree).toHaveBeenCalledTimes(1);
+      expect(await retry.getAttribute('aria-disabled')).toBe('true');
+      expect(await retry.text()).toBe('Retry available after the wait');
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await retry.getAttribute('aria-disabled')).toBeNull();
+      await retry.click();
+      expect(await (await harness.current()).text()).toContain('Payments / Checkout');
+      expect(authoring.listTree).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sends a writer with an empty tree to create the first feature', async () => {

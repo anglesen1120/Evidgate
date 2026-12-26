@@ -13835,417 +13835,432 @@
           <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shared.retry-after.waiting" datatype="html">
+        <source>Retry available after the wait</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/conflict/retry-after.component.ts</context>
+          <context context-type="linenumber">43,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/conflict/retry-after.component.ts</context>
+          <context context-type="linenumber">77,81</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.requirements.editor.picker-title" datatype="html">
         <source>Choose a feature</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.picker-body" datatype="html">
         <source>Pick the part of the feature tree this requirement describes.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.picker-empty-title" datatype="html">
         <source>No feature yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.picker-empty-body" datatype="html">
         <source>Create the first feature, then come back to choose it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.picker-empty-reader" datatype="html">
         <source>Someone who can edit the feature tree has to create one first.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.picker-create-first" datatype="html">
         <source>Create the first feature</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.external-ref" datatype="html">
         <source>External reference</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.external-ref-hint" datatype="html">
         <source>Letters, digits, and . _ : / # -, up to 128 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.body" datatype="html">
         <source>Body</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.body-hint" datatype="html">
         <source>Plain text. The body is stored exactly as typed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.body-count" datatype="html">
         <source><x id="count" equiv-text="count"/> of <x id="limit" equiv-text="REQUIREMENT_BODY_LIMIT"/> characters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.reason" datatype="html">
         <source>Reason for change</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.reason-hint" datatype="html">
         <source>Optional. Recorded in the version history.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.save" datatype="html">
         <source>Save requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.saving" datatype="html">
         <source>Saving</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.saved" datatype="html">
         <source>Saved as version <x id="versionNo" equiv-text="versionNo"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.save-failed" datatype="html">
         <source>The requirement could not be saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.no-changes" datatype="html">
         <source>No changes to save.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.parent-choice" datatype="html">
         <source>Parent requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.choice-none" datatype="html">
         <source>None</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.choice-other" datatype="html">
         <source>Enter an ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.node-module" datatype="html">
         <source>Module</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.node-feature" datatype="html">
         <source>Feature</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.node-category" datatype="html">
         <source>Category</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.node-sub-category" datatype="html">
         <source>Sub-category</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.waiting" datatype="html">
         <source>Saving is paused. Try again in <x id="seconds" equiv-text="seconds"/> seconds.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.requirement-id" datatype="html">
         <source>Requirement ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.version" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-required" datatype="html">
         <source>This field is required.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-kind" datatype="html">
         <source>Choose a requirement kind from the list.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-reference" datatype="html">
         <source>Use letters, digits, and . _ : / # -, up to 128 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-body-limit" datatype="html">
         <source>Shorten the body to <x id="limit" equiv-text="REQUIREMENT_BODY_LIMIT"/> characters or fewer.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-text-limit" datatype="html">
         <source>Shorten this to <x id="limit" equiv-text="limit"/> characters or fewer.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-id" datatype="html">
         <source>Enter a complete 36-character ID.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-too-long" datatype="html">
         <source>This value is too long.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-format" datatype="html">
         <source>This value is not in the expected format.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-characters" datatype="html">
         <source>Remove characters that cannot be saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-cycle" datatype="html">
         <source>This parent would create a loop. Choose a different parent.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-missing-parent" datatype="html">
         <source>No requirement with this ID is available in this project.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-missing-feature" datatype="html">
         <source>The chosen feature is no longer available in this project. Choose another one.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-refused" datatype="html">
         <source>The server did not accept this value.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.error-too-large" datatype="html">
         <source>This body is too large to save. Shorten it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.conflict-title" datatype="html">
         <source>This requirement changed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.conflict-body" datatype="html">
         <source>Someone saved a newer version while you were editing. Your draft is kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.keep-editing" datatype="html">
         <source>Keep editing draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.view-latest" datatype="html">
         <source>View latest version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.latest-heading" datatype="html">
         <source>Latest saved version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.latest-title" datatype="html">
         <source>Latest title</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.latest-body" datatype="html">
         <source>Latest body</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.replace-draft" datatype="html">
         <source>Replace draft with latest</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.confirm-replace" datatype="html">
         <source>Confirm replace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.editor.confirm-replace-body" datatype="html">
         <source>Replacing discards your unsaved edits.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.label" datatype="html">
         <source>Requirement tree</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.outside-group" datatype="html">
         <source>Parent outside loaded records</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.load-more" datatype="html">
         <source>Load more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.loading-more" datatype="html">
         <source>Loading more</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.incomplete" datatype="html">
         <source>Showing loaded relationships; more requirements may exist.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.tree.load-more-error" datatype="html">
         <source>Could not load more requirements. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.list.caption" datatype="html">
@@ -47492,17 +47507,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/conflict/retry-after.component.ts</context>
           <context context-type="linenumber">41,43</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.retry-after.waiting" datatype="html">
-        <source>Retry available after the wait</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/conflict/retry-after.component.ts</context>
-          <context context-type="linenumber">43,46</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/conflict/retry-after.component.ts</context>
-          <context context-type="linenumber">77,81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.retry-after.error-code" datatype="html">

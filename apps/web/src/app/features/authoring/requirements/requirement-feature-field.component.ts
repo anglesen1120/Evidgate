@@ -16,6 +16,7 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmLabel } from '@evidgate/ui/label';
 
 import { isApiRequestError } from '../../../core/http/api-error';
+import { createRetryAfterWait } from '../../../core/http/retry';
 import { FieldFeedbackComponent } from '../../../shared/forms/field-feedback.component';
 import type { FieldFeedback } from '../../../shared/forms/form-feedback';
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
@@ -97,9 +98,10 @@ import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
           class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           data-feature-retry
           [variant]="'ghost'"
-          (click)="selection.reload()"
+          [attr.aria-disabled]="retryReady() ? null : true"
+          (click)="retry()"
         >
-          {{ copy.featureRetry }}
+          {{ retryReady() ? copy.featureRetry : copy.featureRetryWait }}
         </button>
       }
     </div>
@@ -136,13 +138,25 @@ export class RequirementFeatureFieldComponent {
       .join(' '),
   );
 
+  private readonly wait = createRetryAfterWait();
+  protected readonly retryReady = this.wait.ready;
   protected readonly selection = resource({
     params: () => {
       const nodeId = this.value();
       return nodeId ? { projectId: this.scope().projectId, nodeId } : undefined;
     },
-    loader: ({ params, abortSignal }) =>
-      this.authoring.listTree(params.projectId, { nodeId: params.nodeId }, abortSignal),
+    loader: async ({ params, abortSignal }) => {
+      try {
+        return await this.authoring.listTree(
+          params.projectId,
+          { nodeId: params.nodeId },
+          abortSignal,
+        );
+      } catch (error) {
+        if (isApiRequestError(error)) this.wait.start(error.error.retryAfterSeconds);
+        throw error;
+      }
+    },
   });
   /** Root-first titles down to the chosen node; `null` while it is read or unreadable. */
   protected readonly names = computed(() => {
@@ -165,6 +179,12 @@ export class RequirementFeatureFieldComponent {
   protected readonly retryable = computed(
     () => this.value() !== '' && this.selection.status() === 'error' && !!this.error()?.retryable,
   );
+
+  protected retry(): void {
+    if (!this.wait.ready()) return;
+    this.wait.clear();
+    this.selection.reload();
+  }
 
   protected choose(nodeId: string): void {
     this.open.set(false);

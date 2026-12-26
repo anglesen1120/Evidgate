@@ -19,6 +19,7 @@ export const REQUIREMENTS_EDITOR_COPY = {
   featureGone: $localize`:@@authoring.requirements.editor.feature-gone:The chosen feature is no longer in the tree.`,
   featureFailed: $localize`:@@authoring.requirements.editor.feature-failed:The chosen feature could not be loaded.`,
   featureRetry: $localize`:@@authoring.requirements.editor.feature-retry:Try loading the feature again`,
+  featureRetryWait: $localize`:@@shared.retry-after.waiting:Retry available after the wait`,
   pickerTitle: $localize`:@@authoring.requirements.editor.picker-title:Choose a feature`,
   pickerBody: $localize`:@@authoring.requirements.editor.picker-body:Pick the part of the feature tree this requirement describes.`,
   pickerEmptyTitle: $localize`:@@authoring.requirements.editor.picker-empty-title:No feature yet`,

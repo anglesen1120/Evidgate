@@ -142,7 +142,7 @@ function titleProblem(value: string): string | null {
               data-tree-write-submit
               [variant]="deleting() ? 'destructive' : 'default'"
               [attr.aria-busy]="writes.busy()"
-              [attr.aria-disabled]="writes.busy() || gone() ? true : null"
+              [attr.aria-disabled]="writes.busy() || gone() || !writes.retryReady() ? true : null"
             >
               {{ writes.busy() ? copy.saving : submitLabel() }}
             </button>
